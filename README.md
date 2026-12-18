@@ -1,4 +1,30 @@
-# ExpertBridge AI · 0.5
+# ExpertBridge AI · 0.6
+
+## المختبر العملي
+
+افتح `/#lab` لتجربة 24 حالة هندسية و12 حالة مهنية بالعربية والإنجليزية. كل قسم يحتوي على أربع حالات قصيرة. تظهر القراءات والوثائق الحسابية قبل الإجابة، ثم خطوات الحل وسؤال للمناقشة. الغرض تعليمي. كل الرموز والقراءات افتراضية ولا تصف معدّات موقع بعينه.
+
+* `/#lab/protection/0` · CT ratio and comparison of relay and primary-side readings
+* `/#lab/loop/0` · Instrument scaling and display deviation
+* `/#lab/logic/0` · Two AND gates, command and independent feedback, with a sandbox after scoring
+* `/#lab/pump/0` · Pump pressure differences across two observation times
+* `/#lab/power/0` · Gas turbine energy and weighted average power
+* `/#lab/commission/0` · Instrument, junction box and I/O document matching
+* Site English, procurement and SQL are also available from the practice page.
+
+Each case has three checks. The results page compares first and best scores, offers a new variant, and prepares a review question. The approved directory can filter by specialty. The question can be edited before requesting a booking. Invitation fragments can carry a case ID and variant, never scores or the answer list. Copy the invitation immediately after creation to include that context. The optional calendar export uses UTC times, a generic title and the sessions page. It does not include the appointment ID, names or topic. Re-export calendar entries manually if the booking changes.
+
+Browser progress for unsigned visitors is device-specific. Guest records are memory-only. Registered users have one compact private database row per topic with a first score, best score, last three checks, variant, attempt count and last submission UUID. Raw practice answers are transient. This is self-assessment only. Prepared questions may disclose skills chosen for review to a recipient if shared.
+
+### Engineering references
+
+* [Schneider Electric, P3U, current transformer ratio](https://download.se.com/files?p_Doc_Ref=P3U_en_M-NAM&p_File_Name=P3U_en_M_J006_ANSI_web.pdf&p_enDocType=User+guide#page=45)
+* [NI, scaling linear current signals](https://knowledge.ni.com/KnowledgeArticleDetails?id=kA00Z000000PASfSAO)
+* [Siemens, bit logic](https://docs.tia.siemens.cloud/r/simatic_s7_1200_manual_collection_enus_20/basic-instructions/bit-logic-operations/bit-logic-instructions)
+* [KSB, differential pressure](https://www.ksb.com/en-global/centrifugal-pump-lexicon/article/differential-pressure-1118054)
+* [EIA, measuring energy and power](https://www.eia.gov/energyexplained/electricity/measuring-electricity.php)
+
+## Using the pilot
 
 تجربة عربية وإنجليزية للتعلّم الفردي. تصفّح الدورات أو اختر «أنشئ موعداً خاصاً» واستخدم اسماً مستعاراً. أرسل الرابط لشخص موثوق، ثم افتح «جلساتي» وأكّد طلب الحجز. يمكن للطرفين دخول الغرفة من عشر دقائق قبل البداية حتى نهاية الموعد. عند التجربة على نفس الجهاز استخدم نافذتين منفصلتين إحداهما خاصة.
 
@@ -19,7 +45,7 @@ Open http://127.0.0.1:3000 in your browser. Without Supabase the server offers p
 Run one Node web service. The build command is `npm ci --ignore-scripts && npm test`. The start command is `npm start`. Bind to the Render-provided PORT. Use /healthz for liveness. Check /api/health separately for a database catalog read. A successful catalog read alone does not validate email delivery.
 
 * Set SUPABASE_URL to your https project origin and SUPABASE_PUBLISHABLE_KEY to a publishable project key in the service environment. Do not supply a privileged database or service role key.
-* The existing test database already has the migrations. Only for a new Supabase project, apply db/001_initial_schema.sql, db/002_booking_availability.sql and db/beta.sql in that order, each once, before exposing the service. In Supabase Authentication configure the public HTTPS app origin and redirect allowlist. Keep email verification on and validate delivery with a controlled address before public enrollment. A verified user returns to the sign-in form. This preview has no in-app password recovery. Run tests/roles.sql only in a disposable test project as one transaction. It rolls back its fixtures.
+* The existing test database already has the migrations. Only for a new Supabase project, apply db/001_initial_schema.sql, db/002_booking_availability.sql, db/beta.sql, db/004_practice.sql and db/005_practice_policy.sql in that order, each once, before exposing the service. In Supabase Authentication configure the public HTTPS app origin and redirect allowlist. Keep email verification on and validate delivery with a controlled address before public enrollment. A verified user returns to the sign-in form. This preview has no in-app password recovery. Run tests/roles.sql and tests/practice.sql only in a disposable test project as one transaction. It rolls back its fixtures.
 * The optional OpenAI assistant stays off without OPENAI_API_KEY. Enabling it is a separate billing and privacy decision. If enabled, explicit requests from signed-in users send the selected lesson and question to the Responses API. The separate review plan works from quiz results without an AI service.
 * No payments or recording of calls. Courses include 12 short lessons with checks, one 30-second silent explanatory video in two languages and an interactive current simulator. The material is for study. It does not authorize field operations or certification.
 

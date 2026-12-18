@@ -97,3 +97,23 @@ test('temporary identities and invitation links expire',()=>{
 });
 
 
+
+
+test('practice scores recomputed, isolated, idempotent and purged on guest exit',async()=>{
+ const a=client(),b=client();
+ const sample={track:'protection',variant:0,answers:['٨٠','٢٤٠',0],marks:7,run:crypto.randomUUID()};
+ await a('practice',sample,401);
+ await a('trial',{name:'Lab A'});await b('trial',{name:'Lab B'});
+ const scores=await a('practice',sample);
+ assert.deepEqual(scores.protection,{first:2,marks:3,best:2,variant:0,attempts:1});
+ assert.deepEqual(await a('practice',sample),scores);
+ await a('practice',{...sample,answers:[1,2,9]},400);
+ assert.deepEqual((await b('state')).practice,{});
+ assert.deepEqual((await a('state')).practice,scores);
+ const better=await a('practice',{...sample,answers:[80,240,1],run:crypto.randomUUID()});
+ assert.deepEqual(better.protection,{first:2,marks:7,best:3,variant:0,attempts:2});
+ await a('logout',{});
+ assert.equal((await a('state')).practice,null);
+});
+
+

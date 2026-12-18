@@ -6,6 +6,7 @@ import {extname} from 'node:path';
 import {Problem,insist,clean,trialStore} from './trial.mjs';
 import * as cloud from './cloud.mjs';
 import {courses,lookup} from '../public/lessons.mjs';
+import {grade,advance} from '../public/practice.mjs';
 const base=new URL('../public/',import.meta.url);
 const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff':'font/woff','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
 const files=new Map();
@@ -101,11 +102,11 @@ async function handler(req,res){
  if(s&&s.until<=Date.now()){drop(handle);s=null}
  const run=(op,a={})=>s.guest?trial.action(s.guest,op,a):cloud.action(s,op,a);
  if(['GET','HEAD'].includes(req.method)){
-  if(path==='/healthz')return json(res,{ok:true,version:'0.5.0',accounts:cloud.enabled});
+  if(path==='/healthz')return json(res,{ok:true,version:'0.6.0',accounts:cloud.enabled});
   if(path==='/api/health'){
    limited('health'+ip,15);
    const ok=await cloud.check().catch(()=>false);
-   return json(res,{version:'0.5.0',database:ok?'connected':'unavailable',trial:true},ok?200:503);
+   return json(res,{version:'0.6.0',database:ok?'connected':'unavailable',trial:true},ok?200:503);
   }
   if(!path.startsWith('/api/'))return serveFile(req,res,path);
   limited('get'+ip,180);
@@ -114,7 +115,8 @@ async function handler(req,res){
    if(s){
     try{user=await run('dashboard')}catch(e){if(e.status!==401)throw e;drop(handle);attach(res,null)}
    }
-   return json(res,{user,cloud:cloud.enabled,ai:!!user&&!user.trial&&ai});
+   const practice=!user?null:s.guest?(s.practice||{}):await cloud.action(s,'practice');
+   return json(res,{user,practice,cloud:cloud.enabled,ai:!!user&&!user.trial&&ai});
   }
   if(path==='/api/experts') return json(res,cloud.enabled?await cloud.directory():[]);
   if(/^\/api\/film\/(en|ar)$/.test(path)){
@@ -147,6 +149,22 @@ async function handler(req,res){
   const user=await cloud.action(t,'dashboard');attach(res,{...t,user:user.uid});return json(res,{ok:true});
  }
  insist(s,'sign_in',401);
+ if(op==='practice'){
+  limited('practice'+handle,40);
+  const {track,variant,answers,run:runId}=a;
+  const marks=grade(track,variant,answers);
+  insist(marks!==null&&typeof runId==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(runId));
+  if(s.guest){
+   trial.action(s.guest,'dashboard');
+   s.lastRun??={};
+   if(s.lastRun[track]!==runId){
+    s.practice=advance(s.practice||{},track,variant,marks);
+    s.lastRun[track]=runId;
+   }
+   return json(res,s.practice);
+  }
+  return json(res,await cloud.action(s,'practice',{track,variant,marks,run:runId}));
+ }
  if(op==='coach')return json(res,await coach(a,s));
  if(op==='signal'){
   limited('signal'+handle,160);
@@ -196,7 +214,7 @@ export function makeServer(){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||3000);
  makeServer().listen(port,process.env.RENDER?'0.0.0.0':'127.0.0.1',async()=>{
-  console.log('ExpertBridge 0.5 • listening on '+port);
+  console.log('ExpertBridge 0.6 • listening on '+port);
   if(cloud.enabled)console.log('Course catalog:',await cloud.check().catch(()=>false)?'4 tracks online':'connection needs review');
  });
 }

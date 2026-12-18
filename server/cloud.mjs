@@ -41,6 +41,7 @@ export async function action(session,op,args={}) {
   session.sync??=sb('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}).then(d=>Object.assign(session,tokens(d))).finally(()=>{delete session.sync});
   await session.sync;
  }
+ if(op==='practice')return sb('/rest/v1/rpc/eb_practice',{payload:args},session.access);
  return sb('/rest/v1/rpc/eb_action',{op,args},session.access);
 }
 export const directory=()=>sb('/rest/v1/experts?select=user_id,display_name,category,headline_ar,headline_en,bio_ar,bio_en,experience_years&is_approved=eq.true&accepting_bookings=eq.true&rate_iqd=eq.0&limit=60');
