@@ -117,3 +117,15 @@ test('practice scores recomputed, isolated, idempotent and purged on guest exit'
 });
 
 
+test('Fieldwise routes and migrations are private, guests cannot sync', async()=>{
+ const visitor=client();
+ for(const path of ['/fieldwise/ui.mjs','/fieldwise/model.mjs','/fieldwise/records.mjs','/fieldwise/ui.css','/service.mjs','/icon-192.png','/app.webmanifest']){
+  const r=await fetch(base+path);assert.equal(r.status,200,path);
+ }
+ for(const path of ['/fieldwise/standalone/server.py','/db/006_fieldwise.sql','/server/cloud.mjs'])assert.equal((await fetch(base+path)).status,404);
+ await visitor('fieldwise',{op:'list'},401);
+ await visitor('trial',{name:'FwTest'});
+ await visitor('fieldwise',{op:'save',viewer:'somebody'},403);
+ await visitor('fieldwise',{op:'list'},403);
+ await visitor('logout',{});
+});

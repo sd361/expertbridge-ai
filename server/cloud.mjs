@@ -3,7 +3,7 @@ export const enabled = !!process.env.SUPABASE_URL && !!process.env.SUPABASE_PUBL
 const key=process.env.SUPABASE_PUBLISHABLE_KEY;
 const base=process.env.SUPABASE_URL;
 if(enabled && (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(base)||!key.startsWith('sb_publishable_'))) throw Error('Expected a Supabase URL and publishable key');
-const known=['sign_in','forbidden','state','outside_window','enroll_first','invalid','unavailable','overlap','invalid_time','limit','pending','approval_required'];
+const known=['sign_in','forbidden','state','outside_window','enroll_first','invalid','unavailable','overlap','invalid_time','limit','stale_report','pending','approval_required'];
 export async function sb(path,body,token,method) {
  insist(enabled,'cloud_off',503);
  const headers={apikey:key,'Content-Type':'application/json'};
@@ -41,6 +41,7 @@ export async function action(session,op,args={}) {
   session.sync??=sb('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}).then(d=>Object.assign(session,tokens(d))).finally(()=>{delete session.sync});
   await session.sync;
  }
+ if(op==='fieldwise')return sb('/rest/v1/rpc/eb_fieldwise',args,session.access);
  if(op==='practice')return sb('/rest/v1/rpc/eb_practice',{payload:args},session.access);
  return sb('/rest/v1/rpc/eb_action',{op,args},session.access);
 }

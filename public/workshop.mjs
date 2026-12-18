@@ -48,7 +48,7 @@ export function workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer,
   return `<div class="labcards">${items.map(a=>{
    const r=state[a.id];
    return `<a class="casecard ${a.id}" href="#${vis(a.id,fresh(a.id))}">
-    <div class="tileicon">${I(a.icon,25)}</div><div class="casewords"><div class="row"><small dir="ltr">${a.code}</small>${r?`<small class="marks" dir="ltr">${points(r.marks)} / 3</small>`:''}</div><h3>${tr(a.label)}</h3><p>${tr(a.summary)}</p></div><span class="east">${arrow()}</span></a>`;
+    <div class="tileicon">${I(a.icon,25)}</div><div class="casewords"><div class="row"><small dir="ltr">${a.code}</small>${r?`<small class="marks" dir="ltr">${points(r.marks)} / 3</small>`:''}</div><h3>${tr(a.label)}</h3><p>${tr(a.summary).replace('4–20 mA','<bdi dir="ltr">4–20 mA</bdi>')}</p></div><span class="east">${arrow()}</span></a>`;
   }).join('')}</div>`;
  }
  function rail(){
@@ -96,7 +96,7 @@ export function workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer,
   return `<div class="row labcrumb">${link('lab',t('كل التمارين','All exercises'),'LibraryBig','bare')}<div class="actions">${btn('shareCase',t('نسخ رابط التمرين','Copy case link'),'Link','bare',key)}</div></div>
    <div class="row section labheading"><div><small>${tr(c.meta.label)}</small><h1>${c.title}</h1></div>
    <nav-block class="variants"><b>${t('الحالة','Case')}</b>${[0,1,2,3].map(n=>`<a href="#${vis(id,n)}" ${n===v?'aria-current="page"':''}>${n+1}</a>`).join('')}</nav-block></div>
-   <div class="briefgrid"><div class="reading">${reference(c)}${past?link('review/'+id,t('عرض آخر نتيجة','View latest result'),'ChartNoAxesCombined','bare'):''}
+   <div class="briefgrid"><div class="reading">${reference(c)}${tracks.includes(c.meta)?link('field/'+id,t('راجع قراءاتك في Fieldwise','Review readings in Fieldwise'),'Gauge','bare'):''}${past?link('review/'+id,t('عرض آخر نتيجة','View latest result'),'ChartNoAxesCombined','bare'):''}
    <p class="hint">${t('كل القيم تدريبية. لا تعتمدها كإعدادات أو تعليمات موقع.','Simulated readings only. Never use these as field settings or instructions.')}</p></div>
    <form class="panel stack workform" data-form="practice" data-track="${id}" data-v="${v}" data-run="${working.run}">
    ${c.steps.map((s,i)=>task(s,i,working.values)).join('')}
@@ -135,6 +135,7 @@ export function workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer,
    }).join('')}</div>
    ${c.compose?`<div class="panel stack"><h3>${t('النموذج المكتمل','Complete example')}</h3><p class="calcline" dir="ltr">${esc(c.steps.map(s=>s.options[s.answer]).join(c.compose))}</p></div>`:''}
    ${practiceBox(c)}
+   ${tracks.includes(c.meta)?link('field/'+id,t('ارجع إلى قراءات Fieldwise','Return to Fieldwise'),'Gauge','btn soft'):''}
    <div class="actions">${link(vis(id,c.v),t('أعد نفس الحالة','Repeat this case'),'RefreshCw','btn soft')}${['loop','sql','english','bids'].includes(id)?link('lesson/'+id+'-'+Math.max(0,bad),t('راجع الدرس','Review lesson'),'BookOpen','bare'):''}</div>
    </div>
    <aside class="stack"><div class="panel stack consult"><small>${I('UsersRound',18)} ${t('من التمرين إلى الجلسة','From practice to mentoring')}</small>

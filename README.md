@@ -1,4 +1,22 @@
-# ExpertBridge AI · 0.6
+# ExpertBridge × Fieldwise · 0.7
+
+One main repository and one Node service. The integrated web app is served at [ExpertBridge](https://expertbridge-sd361.onrender.com/#field). The same user session works for practice, consultations, reports and sessions.
+
+## الدليل السريع
+
+* افتح [الميدان](https://expertbridge-sd361.onrender.com/#field) وجرّب مثالاً أو أدخل قراءات من سجلّ تعليمي. لا توصّل أي جهاز بالمنصّة. أداة اقتراح القسم تستخدم كلمات دالّة، والحسابات تتم داخل المتصفح.
+* تنقل «حلّ تمرين مشابه» موضوع التدريب ورقم حالة افتراضية. تبقى القراءات والوصف والتقارير خارج رابط التمرين وخارج سؤال الخبير التلقائي.
+* افتح [التقارير](https://expertbridge-sd361.onrender.com/#reports) لإنشاء مسودة، والمعاينة، والتنزيل بصيغة JSON أو الطباعة. الحفظ الخاص بالحساب اختياري ويتطلّب تسجيل الدخول. تُفقد المسودات المؤقتة عند إعادة التحميل أو تغيير الحساب.
+* لا تُدخل بيانات مواقع سرية. حقول الفحص لتوثيق الملاحظات. لا يصدر النظام تصريح عمل ولا يحدّد صلاحية المعدّة للتشغيل.
+* لاستيراد تقرير قديم افتح رابط Fieldwise السابق في المتصفح الأصلي، نزّل ملف تقاريرك، ثم استورد الملف داخل التقارير في التطبيق الموحّد. راجع كل مسودة قبل أن تختار حفظها. الحسابات وكلمات السر والرسائل والمرفقات القديمة لا تنتقل.
+
+## Repository layout
+
+* `public/fieldwise/` contains the bilingual calculators, local CSV reader and report editor. The CSV reader handles one header with four ordered columns and simple comma-separated data rows. No quoting. Use decimal points. Numeric comparisons use the idealized models explained in the exercises.
+* `server/main.mjs`, `server/cloud.mjs` and `db/006_fieldwise.sql` provide owner-only report access with explicit saves, up to 100 reports per user. Revisions prevent stale writes. New installations need this migration after 005. Exercise the transaction in `tests/fieldwise.sql` against a test project.
+* `fieldwise/standalone/` preserves the original Python PWA from `sd361/fieldwise-ai` at `12214f0db21ca85d8aad3e32b977d148b71773be` (tree `a525270776c7076b6ebaadfe336250f3c1762463`). It includes the original document-assisted AI and separate sign-in for reference. Its assets, database, service worker and Python runtime are outside the public root and are never started by the integrated server. Keep future work in this repository. No data or account migration is automatic.
+* The installable app caches a fixed allow-list of public UI files after a successful visit. The browser cache excludes API calls, account data, reports, rooms and uploads. Bump the cache version in `public/service.mjs` with any shell change. Close older tabs to activate the new worker. Calls, account access and private data require a network connection.
+
 
 ## المختبر العملي
 

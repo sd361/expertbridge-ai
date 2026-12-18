@@ -6,6 +6,7 @@ import {extname} from 'node:path';
 import {Problem,insist,clean,trialStore} from './trial.mjs';
 import * as cloud from './cloud.mjs';
 import {courses,lookup} from '../public/lessons.mjs';
+import {payload} from '../public/fieldwise/records.mjs';
 import {grade,advance} from '../public/practice.mjs';
 const base=new URL('../public/',import.meta.url);
 const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff':'font/woff','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
@@ -56,7 +57,7 @@ function json(res,value,code=200){
 }
 function serveFile(req,res,path){
  const name=path==='/'?'index.html':path.slice(1);
- insist(/^[a-zA-Z0-9_-]+\.(html|css|woff|svg|png|mjs|webmanifest)$/.test(name),'not_found',404);
+ insist(/^(?:fieldwise\/)?[a-zA-Z0-9_-]+\.(html|css|woff|svg|png|mjs|webmanifest)$/.test(name),'not_found',404);
  if(!files.has(name)){
   let data;try{data=readFileSync(new URL(name,base))}catch{throw new Problem('not_found',404)}
   files.set(name,data);
@@ -102,11 +103,11 @@ async function handler(req,res){
  if(s&&s.until<=Date.now()){drop(handle);s=null}
  const run=(op,a={})=>s.guest?trial.action(s.guest,op,a):cloud.action(s,op,a);
  if(['GET','HEAD'].includes(req.method)){
-  if(path==='/healthz')return json(res,{ok:true,version:'0.6.0',accounts:cloud.enabled});
+  if(path==='/healthz')return json(res,{ok:true,version:'0.7.0',accounts:cloud.enabled});
   if(path==='/api/health'){
    limited('health'+ip,15);
    const ok=await cloud.check().catch(()=>false);
-   return json(res,{version:'0.6.0',database:ok?'connected':'unavailable',trial:true},ok?200:503);
+   return json(res,{version:'0.7.0',database:ok?'connected':'unavailable',trial:true},ok?200:503);
   }
   if(!path.startsWith('/api/'))return serveFile(req,res,path);
   limited('get'+ip,180);
@@ -131,7 +132,7 @@ async function handler(req,res){
    && (!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'forbidden',403);
  const op=path.slice(5);
  limited('post'+ip,450);
- const a=await body(req,op==='signal'?70000:6000);
+ const a=await body(req,op==='signal'?70000:op==='fieldwise'?24000:6000);
  if(op==='logout'){
   if(s&&!s.guest)await cloud.sb('/auth/v1/logout?scope=local',{},s.access,'POST').catch(()=>{});
   drop(handle);attach(res,null);return json(res,{ok:true});
@@ -149,6 +150,13 @@ async function handler(req,res){
   const user=await cloud.action(t,'dashboard');attach(res,{...t,user:user.uid});return json(res,{ok:true});
  }
  insist(s,'sign_in',401);
+ if(op==='fieldwise'){
+  insist(!s.guest,'forbidden',403);
+  limited('fw'+handle,45);
+  insist(a.viewer===s.user,'sign_in',401);
+  const input=payload(a);insist(input);
+  return json(res,await cloud.action(s,'fieldwise',{op:a.op,payload:input}));
+ }
  if(op==='practice'){
   limited('practice'+handle,40);
   const {track,variant,answers,run:runId}=a;
@@ -214,7 +222,7 @@ export function makeServer(){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||3000);
  makeServer().listen(port,process.env.RENDER?'0.0.0.0':'127.0.0.1',async()=>{
-  console.log('ExpertBridge 0.6 • listening on '+port);
+  console.log('ExpertBridge + Fieldwise 0.7 • listening on '+port);
   if(cloud.enabled)console.log('Course catalog:',await cloud.check().catch(()=>false)?'4 tracks online':'connection needs review');
  });
 }

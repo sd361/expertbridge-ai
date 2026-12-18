@@ -1,3 +1,5 @@
+import {fieldwise} from './fieldwise/ui.mjs';
+import {question,track} from './fieldwise/model.mjs';
 import {workshop} from './workshop.mjs';
 import {areas,findArea,parseCaseTag} from './practice.mjs';
 import {downloadCalendar} from './calendar.mjs';
@@ -42,6 +44,7 @@ function message(e){
  unavailable:t('هذا الموعد لم يعد متاحاً.','This time is no longer available.'),
  overlap:t('لديك موعد آخر في هذا الوقت. اختر وقتاً مختلفاً.','That time overlaps another slot. Choose a different time.'),
  invalid_time:t('اختر وقتاً قادماً ضمن المدة المسموحة.','Choose a future time inside the allowed window.'),
+ stale_report:t('التقرير تغيّر. نزّل نسختك ثم أعد فتح النسخة المحفوظة للمقارنة.','This record has changed. Download your version and reopen the saved copy to compare.'),
  invalid:t('تحقّق من الحقول وحاول مرة أخرى.','Check the fields and try again.'),
  outside_window:t('تفتح الغرفة قبل الموعد بعشر دقائق وتُغلق عند نهايته.','Rooms open ten minutes early and close at the end.'),
  limit:t('بلغت حدّ الطلبات. حاول لاحقاً.','Too many requests. Please try again later.'),
@@ -68,13 +71,13 @@ function toast(msg){
 }
 function chrome(section){
  document.documentElement.dir=t('rtl','ltr');document.documentElement.lang=t('ar','en');
- const items=[['home','House',t('الرئيسية','Home')],['lab','CircuitBoard',t('المختبر','Practice')],['courses','LibraryBig',t('الدورات','Courses')],['experts','UsersRound',t('الخبراء','Experts')],['sessions','CalendarDays',t('جلساتي','Sessions')],['plan','Target',t('خطتي','My plan')]];
- const active=({review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
+ const items=[['home','House',t('الرئيسية','Home')],['field','Gauge',t('الميدان','Field')],['lab','CircuitBoard',t('المختبر','Practice')],['courses','LibraryBig',t('الدورات','Courses')],['experts','UsersRound',t('الخبراء','Experts')],['sessions','CalendarDays',t('جلساتي','Sessions')],['plan','Target',t('خطتي','My plan')]];
+ const active=({reports:'field',record:'field',inspection:'field',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
  document.title=(items.find(x=>x[0]===active)?.[2]||'ExpertBridge')+' | ExpertBridge AI';
  $('#header').innerHTML=`<div class="wrap top"><a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt="">ExpertBridge <sup>AI</sup></a>
  <nav>${items.map(([p,ic,txt])=>`<a href="#${p}" ${active===p?'aria-current="page"':''}>${I(ic,19)}${txt}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}</nav>
  <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'','btn sign')}</div></div>`;
- $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Beta 0.6</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
+ $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.7</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
 }
 function gallery(){
  return `<div class="grid">${courses.filter(c=>selected==='all'||selected===c.category).map(c=>{
@@ -99,6 +102,7 @@ function home(){
  <div class="stack">${b?link('sessions',t('إدارة الحجز','Manage booking'),'CalendarDays'):btn('slot',t('أنشئ موعداً خاصاً','Create private slot'),'CalendarPlus')}${user?link('sessions',t('عرض جلساتي','All sessions')+' '+arrow(),'','bare'):btn('guest',t('جرّب بدون إيميل','Try without email'),'','bare')}</div></section>
  </div>
  ${started&&prompt?`<div class="row prompt"><span>${I('BookOpenCheck')} ${t('تابع تعلّمك','Continue learning')} · ${tr(lookup(prompt).u.name)}</span>${link('lesson/'+prompt,t('متابعة','Continue')+' '+arrow(),'','bare')}</div>`:''}
+ ${fw.banner()}
  ${lab.rail()}
  <div class="row section"><h2>${t('الدورات القصيرة','Short courses')}</h2>${link('courses',t('كل الدورات','All courses')+' '+arrow(),'','bare')}</div>${gallery()}`;
 }
@@ -168,7 +172,7 @@ function welcome(title,sub,target='',mode=''){
 async function experts(){
  const [,key,v]=url(),area=findArea(key);
  const all=await api('experts'),list=area?all.filter(x=>x.category===area.category):all;
- const ref=area&&/^[0-3]$/.test(v)?'/'+key+'/'+v:'';
+ const ref=area&&/^[0-3]$/.test(v)?'/'+key+'/'+v+(url()[3]==='field'&&track(key)?'/field':''):'';
  const share=area&&ref?btn('withFriend',t('تدرّب مع صديق','Practise with a friend'),'CalendarPlus','btn',key+'-'+v):plus();
  const picker='<div class="filters">'+link('experts',t('الكل','All'),'',area?'btn plain':'btn')+areas.map(a=>link('experts/'+a.id+(a===area&&ref?'/'+v:''),tr(a.label),'',area===a?'btn':'btn plain')).join('')+'</div>';
  const apply=()=>user?.approved?plus():user?.application?note(t('حالة طلبك','Application status')+' • '+esc(({submitted:t('تم الاستلام','Received'),reviewing:t('قيد المراجعة','In review'),approved:t('مقبول','Approved'),rejected:t('غير مقبول','Declined')})[user.application])):btn('apply',t('تقدّم كخبير','Apply as an expert'),'UserRoundPlus');
@@ -178,7 +182,7 @@ async function experts(){
 }
 async function book(mode,id,expert=false){
  const path=url(),[track,version]=path.slice(expert?2:3);
- const prefill=track&&/^[0-3]$/.test(version)?lab.prompt(track,version,expert):'';
+ const prefill=track&&/^[0-3]$/.test(version)?(expert&&path[4]==='field'?question(track,+version,en):lab.prompt(track,version,expert)):'';
  const top=head(expert?t('احجز مع خبير','Book an expert'):t('دعوة إلى جلسة خاصة','Private invitation'),zone());
  if(!/^[\da-f-]{36}$/.test(id)||!['cloud','trial'].includes(mode))return missing();
  if(!user)return top+welcome(mode==='trial'?t('انضم باسم مستعار','Join with an alias'):t('سجّل الدخول لعرض الموعد','Sign in for details'),mode==='trial'?trialNote():t('الدعوة للحسابات الدائمة. يظهر اسمك للمضيف عند طلب الحجز.','Account required. The host sees your display name when you book.'),'',mode);
@@ -206,7 +210,8 @@ async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
  if(call){call.close();call=null}
  $('#dialog').close();chrome(section);
- const routes={home,lab:()=>lab.page(a,b),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ fw.checkUser();
+ const routes={home,field:()=>fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):fw.banner()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{html=await (Object.hasOwn(routes,section)?routes[section]():missing())}
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
@@ -253,6 +258,7 @@ function applyForm(){
 
 
 
+const fw=fieldwise({t,tr,esc,btn,link,head,note,api,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
 const lab=workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
 const go=dest=>{if(location.hash==='#'+dest)return render();location.hash=dest};
 async function join(course){
@@ -261,13 +267,14 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act.startsWith('fw-'))return fw.act(act.slice(3),id);
  if(act==='calendar')return downloadCalendar(user?.bookings.find(b=>b.id===id));
  if(act==='print')return window.print();
  if(act==='copyBrief'||act==='shareCase')return lab.copy(act,id);
  if(act==='withFriend')return slotForm(id);
  if(act==='close')return dialog.close();
  if(act==='lang'){en=!en;save('eb-en',en);return render()}
- if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ هذا المتصفح اللغة وإجابات الزائر فقط. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
+ if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise مؤقتة. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings are temporary. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
  if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});lab.erase();return render()}return}
  if(act==='account')return modal(esc(user.name),`<div class="stack">${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
  if(act==='logout'){await api('logout',{});user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;dialog.close();return go('home')}
@@ -294,6 +301,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op?.startsWith('fw-'))return fw.submit(form);
  const a=Object.fromEntries(new FormData(form));
  if(['trial','signup','login'].includes(op)){
   const result=await api(op,{...a,lang:t('ar','en')});
@@ -346,7 +354,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
- lab.listen(e.target);
+ lab.listen(e.target);fw.listen(e.target);
  if(e.target.id==='currentInput'){
   current=+e.target.value;
   $('#needle').setAttribute('transform',`rotate(${(current-12)*16.25})`);
@@ -356,6 +364,7 @@ document.addEventListener('input',e=>{
   $('#dialArc').setAttribute('stroke-dasharray',scaled(current,0,100)+' 100');
  }
 });
+document.addEventListener('change',e=>{if(e.target.matches('[data-fw-csv],[data-fw-import]'))fw.files(e.target)});
 window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('pagehide',()=>call?.close());
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
@@ -375,6 +384,7 @@ if(/(?:access_token=|refresh_token=|error_description=|[?&]code=)/.test(location
  history.replaceState({},'',location.pathname);
  toast(t('ارجع لتسجيل الدخول باستخدام بريدك.','Return to sign in with your email.'));
 }
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/service.mjs',{scope:'/'}).catch(()=>{});
 try{await sync()}catch{off=true}
 await render();
 setInterval(poll,9000);

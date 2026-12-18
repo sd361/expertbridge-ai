@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: fieldwise-ai-trial
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: COOKIE_SECURE
+        value: '1'
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
