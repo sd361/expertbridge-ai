@@ -1,0 +1,355 @@
+import {courses,unitKey,lookup,scaled,nextLesson} from './lessons.mjs';
+import {I} from './icons.mjs';
+import {artwork,dial} from './art.mjs';
+import {connect} from './room.mjs';
+
+const $=s=>document.querySelector(s);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let en=get('eb-en',false), local=get('eb-learn',{}), conf={cloud:false,ai:false}, user=null;
+let selected='all', version=0, off=false, busy=false, call=null, toastTimer, current=12;
+const t=(a,b)=>en?b:a, tr=pair=>pair[+en], esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+const url=()=>location.hash.slice(1).split('/'), progress=()=>user?.progress||local;
+const score=c=>c.units.filter((u,i)=>progress()[unitKey(c,i)]===true).length;
+const openBooking=b=>['requested','confirmed'].includes(b.status)&&Date.parse(b.end)>Date.now();
+const upcoming=()=>user?.bookings.filter(openBooking)||[];
+const arrow=()=>I(t('ArrowLeft','ArrowRight'),17);
+const cat=k=>({electrical:t('أجهزة القياس','Instrumentation'),english:t('اللغة الإنجليزية','English'),contracts:t('العقود والمشتريات','Procurement'),software:t('البرمجة','Programming')})[k]||'';
+const link=(to,txt,icon='',css='btn')=>`<a href="#${to}" class="${css}">${icon?I(icon,18):''}${txt}</a>`;
+const btn=(act,txt,icon='',css='btn',data='')=>`<button type="button" class="${css}" data-act="${act}" data-id="${esc(data)}">${icon?I(icon,18):''}${txt}</button>`;
+const head=(title,sub='',right='')=>`<div class="row section"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${right}</div>`;
+const note=(text,icon='Info')=>`<div class="note">${I(icon,18)}<div>${text}</div></div>`;
+const plus=(target='sessions')=>btn('slot',t('أنشئ موعداً','Create a slot'),'Plus','btn',target);
+const nice=d=>new Intl.DateTimeFormat(t('ar-IQ-u-nu-latn','en-GB'),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(d));
+const when=b=>`<span class="when">${I('CalendarClock',17)} <bdi>${esc(nice(b.start))}</bdi> · ${(Date.parse(b.end)-Date.parse(b.start))/60000} ${t('د','min')}</span>`;
+const zone=()=>`${t('حسب توقيت جهازك','Your time zone')} • <bdi>${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</bdi>`;
+const hasCloud=()=>user&&!user.trial;
+const status=s=>({requested:t('بانتظار التأكيد','Requested'),confirmed:t('مؤكد','Confirmed'),completed:t('مكتمل','Completed'),cancelled:t('ملغي','Cancelled')})[s]||'';
+const trialNote=()=>t('استخدم اسماً مستعاراً. تُحذف تجربة الضيف ومواعيدها بعد 4 ساعات أو عند الخروج أو إعادة تشغيل الخادم، أيها أسبق.','Use an alias. Guest data and bookings expire after four hours, on sign-out or when the server restarts, whichever comes first.');
+function message(e){
+ const code=e?.message||e;
+ return ({
+ sign_in:t('انتهت الجلسة، سجّل الدخول من جديد.','Session expired. Please sign in again.'),
+ verify_email:t('فعّل بريدك الإلكتروني أولاً.','Confirm your email first.'),
+ signup_failed:t('تعذّر التسجيل. تحقّق من بريدك وكلمة المرور أو جرّب الدخول.','Registration failed. Check the email and password or try signing in.'),
+ wrong_credentials:t('تحقق من البريد وكلمة المرور.','Check your email and password.'),
+ forbidden:t('هذا الإجراء متاح لأصحاب الحجز فقط.','Only the booking participants can do that.'),
+ state:t('تغيّرت حالة الحجز. حدّث المواعيد.','Booking changed. Refresh your sessions.'),
+ unavailable:t('هذا الموعد لم يعد متاحاً.','This time is no longer available.'),
+ overlap:t('لديك موعد آخر في هذا الوقت. اختر وقتاً مختلفاً.','That time overlaps another slot. Choose a different time.'),
+ invalid_time:t('اختر وقتاً قادماً ضمن المدة المسموحة.','Choose a future time inside the allowed window.'),
+ invalid:t('تحقّق من الحقول وحاول مرة أخرى.','Check the fields and try again.'),
+ outside_window:t('تفتح الغرفة قبل الموعد بعشر دقائق وتُغلق عند نهايته.','Rooms open ten minutes early and close at the end.'),
+ limit:t('بلغت حدّ الطلبات. حاول لاحقاً.','Too many requests. Please try again later.'),
+ offline:t('الاتصال غير متاح حالياً. أعد المحاولة.','Unable to connect. Please try again.'),
+ cloud_off:t('الحسابات الدائمة غير متاحة حالياً.','Accounts are temporarily unavailable.'),
+ pending:t('لديك طلب سابق.','You already have an application.'),
+ signed_in:t('لديك جلسة دخول مفتوحة. حدّث الصفحة.','Already signed in. Refresh this page.')
+ })[code]||t('تعذّر إتمام الطلب. أعد المحاولة.','Could not complete the request. Please try again.');
+}
+async function api(op,data){
+ let r;
+ try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
+ catch{throw Error('offline')}
+ const answer=await r.json().catch(()=>({error:'offline'}));
+ if(!r.ok||answer.error)throw Error(answer.error||'offline');
+ return answer;
+}
+async function sync(){
+ const r=await api('state');user=r.user;conf={cloud:r.cloud,ai:r.ai};off=false;
+}
+function toast(msg){
+ clearTimeout(toastTimer);const el=$('#toast');el.hidden=false;el.textContent=msg;
+ toastTimer=setTimeout(()=>el.hidden=true,4300);
+}
+function chrome(section){
+ document.documentElement.dir=t('rtl','ltr');document.documentElement.lang=t('ar','en');
+ const items=[['home','House',t('الرئيسية','Home')],['courses','LibraryBig',t('الدورات','Courses')],['experts','UsersRound',t('الخبراء','Experts')],['sessions','CalendarDays',t('جلساتي','Sessions')],['plan','Target',t('خطتي','My plan')]];
+ const active=({invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
+ document.title=(items.find(x=>x[0]===active)?.[2]||'ExpertBridge')+' | ExpertBridge AI';
+ $('#header').innerHTML=`<div class="wrap top"><a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt="">ExpertBridge <sup>AI</sup></a>
+ <nav>${items.map(([p,ic,txt])=>`<a href="#${p}" ${active===p?'aria-current="page"':''}>${I(ic,19)}${txt}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}</nav>
+ <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'','btn sign')}</div></div>`;
+ $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Beta 0.5</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
+}
+function gallery(){
+ return `<div class="grid">${courses.filter(c=>selected==='all'||selected===c.category).map(c=>{
+  const n=score(c),i=c.units.findIndex((_,i)=>progress()[unitKey(c,i)]!==true);
+  return `<a href="#lesson/${unitKey(c,Math.max(i,0))}" class="card">${artwork(c.id)}
+   <div class="pad"><small>${cat(c.category)}</small><h3>${tr(c.title)}</h3><p>${tr(c.sub)}</p>
+   ${n?`<progress max="3" value="${n}"></progress>`:''}
+   <div class="row"><span class="when">${I('BookOpen',16)} ${n?`${n} / 3 ${t('مكتمل','complete')}`:t('٣ دروس','3 lessons')}</span><span class="circle">${arrow()}</span></div></div></a>`;
+ }).join('')}</div>`;
+}
+function home(){
+ const b=upcoming()[0], prompt=nextLesson(progress(),user?.enrolled.at(-1)), started=Object.keys(progress()).length>0;
+ return `<div class="row hello"><h1>${user?`${t('أهلاً،','Hello,')} <bdi>${esc(user.name)}</bdi>`:t('ماذا تحب أن تتعلّم اليوم؟','What would you like to learn today?')}</h1>
+ ${started?link('plan',`${Object.values(progress()).filter(Boolean).length} / 12 ${t('درساً','lessons')}`,'Target','bare'):''}</div>
+ <div class="feature">
+ <section class="hero"><div class="intro"><span class="eyebrow">${I('SlidersHorizontal',17)}${t('مختبر تفاعلي','Interactive lab')}</span>
+ <h2>${t('شلون تقرأ إشارة<br><bdi dir="ltr">4–20 mA</bdi>؟','How do you read a<br>4–20 mA signal?')}</h2>
+ <p>${t('حرّك المؤشر وشوف شلون يتغيّر الضغط على مقياس من 0 إلى 10 بار.','Move the slider to see how pressure changes on a 0–10 bar gauge.')}</p>
+ ${link('lesson/loop-0',t('ابدأ الدرس','Start lesson'),'Play','btn white')}</div>${dial(t,current)}</section>
+ <section class="panel meet"><div class="row"><span class="block-icon">${I(b?'CalendarCheck':'Video',25)}</span><small class="tag">${b?status(b.status):t('جلسة فردية','One-to-one')}</small></div>
+ <div><h2>${b?esc(b.other):t('تعلّم مع صديق','Learn with a friend')}</h2>${b?`${when(b)}<p>${esc(b.topic.slice(0,65))}</p>`:`<p>${t('حدّد موعداً وأرسل رابطاً خاصاً. بعد تأكيد الحجز، التَقيا بالصوت أو الفيديو.','Pick a time and share a private link. Confirm the request, then meet by voice or video.')}</p>`}</div>
+ <div class="stack">${b?link('sessions',t('إدارة الحجز','Manage booking'),'CalendarDays'):btn('slot',t('أنشئ موعداً خاصاً','Create private slot'),'CalendarPlus')}${user?link('sessions',t('عرض جلساتي','All sessions')+' '+arrow(),'','bare'):btn('guest',t('جرّب بدون إيميل','Try without email'),'','bare')}</div></section>
+ </div>
+ ${started&&prompt?`<div class="row prompt"><span>${I('BookOpenCheck')} ${t('تابع تعلّمك','Continue learning')} · ${tr(lookup(prompt).u.name)}</span>${link('lesson/'+prompt,t('متابعة','Continue')+' '+arrow(),'','bare')}</div>`:''}
+ <div class="row section"><h2>${t('المسارات التعليمية','Learning paths')}</h2>${link('courses',t('كل الدورات','All courses')+' '+arrow(),'','bare')}</div>${gallery()}`;
+}
+function coursePage(){
+ return head(t('الدورات','Courses'),t('اختر مساراً. في كل درس مثال وتمرين وسؤال قصير.','Each lesson includes an example, an exercise and a quick check.'))+
+ `<div class="filters">${['all',...courses.map(c=>c.category)].map(k=>btn('filter',k==='all'?t('الكل','All'):cat(k),'',k===selected?'btn':'btn plain',k)).join('')}</div>`+gallery();
+}
+function lesson(x){
+ const {c,u,i,key}=x, joined=user?.enrolled.includes(c.id), next=c.units[i+1]?`lesson/${unitKey(c,i+1)}`:'plan', done=progress()[key];
+ const result=done===undefined?'':`<div class="explain ${done?'correct':''}" role="status"><b>${done?t('إجابة صحيحة','Correct'):t('راجع الفكرة وجرّب مجدداً','Review and try again')}</b><p>${tr(u.why)}</p>${done?link(next,(i===2?t('عرض خطتي','View my plan'):t('الدرس التالي','Next lesson'))+' '+arrow()):''}</div>`;
+ return `${head(tr(c.title),cat(c.category),link('courses',t('كل الدورات','All courses'),'LibraryBig','bare'))}
+ <div class="split"><aside class="panel syllabus"><div class="row"><h3>${t('الدروس','Lessons')}</h3><small>${score(c)} / 3</small></div>
+ <progress value="${score(c)}" max="3"></progress>${c.units.map((p,j)=>link('lesson/'+unitKey(c,j),tr(p.name),progress()[unitKey(c,j)]?'CircleCheck':'CirclePlay',j===i?'step now':'step')).join('')}
+ <p class="hint">${user?user.trial?t('التقدّم مؤقت للضيف.','Guest progress is temporary.'):t('تُحفظ النتائج في حسابك.','Results saved to your account.'):t('النتائج في هذا المتصفح. سجّل الدخول قبل الحل لحفظها بحسابك.','Results stay in this browser. Sign in before answering to save to your account.')}</p></aside>
+ <div class="stack"><article class="panel article"><small>${t('الدرس','Lesson')} ${i+1} / 3</small><h2>${tr(u.name)}</h2><p>${tr(u.body)}</p>
+ ${c.id==='loop'&&i<2?`<section class="lab">${dial(t,current)}<div><small>${t('مقياس خطّي','Linear scale')}</small><h3 dir="ltr">4–20 mA → 0–10 bar</h3><p dir="ltr">(mA − 4) ÷ 16 × 10</p></div></section>`:''}
+ ${note(tr(u.task),'Lightbulb')}
+ ${key==='loop-0'?`<div class="clip"><h3>${I('MonitorPlay')} ${t('شرح مرئي صامت · 30 ثانية','Visual walkthrough · 30s, silent')}</h3>${joined?`<video playsinline controls preload="metadata" aria-label="${tr(u.name)}" src="/api/film/${t('ar','en')}"></video>`:btn('join',t('انضم مجاناً لمشاهدة الفيديو','Join free to watch'),'Play','btn soft',c.id)}</div>`:''}
+ </article>
+ <form class="panel stack" data-form="answer" id="quiz"><h3>${tr(u.question)}</h3>${u.options.map((pair,k)=>`<label class="option"><input type="radio" name="option" value="${k}" required><bdi>${tr(pair)}</bdi></label>`).join('')}<div><button class="btn">${t('تحقق من الإجابة','Check answer')}</button></div>${result}</form></div></div>`;
+}
+function plan(){
+ let p=progress(), count=Object.values(p).filter(Boolean).length, next=nextLesson(p,user?.enrolled.at(-1)), x=lookup(next||'loop-0');
+ return head(t('خطتي التعليمية','My learning plan'),t('الأولوية للأسئلة التي أخطأت فيها، ثم الدروس المتبقية.','Review missed questions first, then continue unfinished lessons.'))+
+ `<div class="split"><aside class="panel stack"><h2>${count} / 12 ${t('درساً','lessons')}</h2>
+ ${courses.map(c=>`<a class="line" href="#lesson/${unitKey(c,0)}"><span class="row">${tr(c.title)} <small>${score(c)}/3</small></span><progress max="3" value="${score(c)}"></progress></a>`).join('')}
+ ${user?`<form class="stack" data-form="goal"><label>${t('هدفي هذا الأسبوع','My goal this week')}<textarea name="goal" maxlength="160">${esc(user.goal)}</textarea></label><button class="btn soft">${t('حفظ الهدف','Save goal')}</button></form>`:note(t('نتائج الزائر تبقى على هذا الجهاز.','Visitor progress stays on this device.'))+btn('erase',t('امسح التقدّم المحلي','Clear local progress'),'','bare')}</aside>
+ <div class="stack"><article class="panel article"><small>${next?p[next]===false?t('بحاجة إلى مراجعة','Needs review'):t('الخطوة المقترحة','Recommended next'):t('أكملت جميع الدروس','All lessons complete')}</small>
+ <h2>${next?tr(x.u.name):t('طبّق ما تعلّمته مع زميل','Practise with a partner')}</h2>
+ ${next?`<p>${tr(x.c.title)}</p>${note(tr(x.u.task),'Lightbulb')}${link('lesson/'+next,t('افتح الدرس','Open lesson')+' '+arrow())}`:plus()}</article>
+ <article class="panel stack"><h3>${I('Sparkles')} ${t('المساعد الدراسي','Study assistant')}</h3>
+ ${conf.ai?`<form class="stack" data-form="coach"><label>${tr(x.u.name)}<textarea name="question" required minlength="3" maxlength="500"></textarea></label><p>${t('يُرسل السؤال ونص الدرس إلى OpenAI. لا تكتب معلومات شخصية.','Your question and lesson are sent to OpenAI. Omit personal data.')}</p><input type="hidden" name="lesson" value="${x.key}"><button class="btn">${t('اسأل','Ask')}</button><p id="reply"></p></form>`:`<p>${t('خطة المراجعة تعتمد على نتائجك. المحادثة بالذكاء الاصطناعي غير مفعّلة في هذه التجربة.','Your results guide the review plan. Generative AI chat is off in this preview.')}</p>`}</article></div></div>`;
+}
+
+
+
+
+function invitation(s){return location.origin+'/#invite/'+(user.trial?'trial':'cloud')+'/'+s.id}
+function slotCard(s){
+ return `<article class="panel stack"><div class="row"><small>${s.private?t('دعوة خاصة','Private invitation'):t('موعد عام','Public slot')}</small>${btn('withdraw',t('حذف الموعد','Remove'),'X','bare red',s.id)}</div>
+ ${when(s)}${s.private?`<div class="copy"><input aria-label="${t('رابط الدعوة','Invitation link')}" readonly dir="ltr" value="${esc(invitation(s))}">${btn('copy',t('نسخ الرابط','Copy link'),'Copy','btn soft',s.id)}</div><p class="hint">${t('شارك الرابط مع شخص تثق به فقط. انتظر طلبه هنا ثم أكّد الحجز.','Share only with someone you trust. Wait for their request here and confirm it.')}</p>`:''}</article>`;
+}
+function bookingCard(b){
+ let live=openBooking(b), before=Date.parse(b.start)-Date.now(), buttons='';
+ if(live&&b.status==='requested'&&b.host)buttons+=btn('confirm',t('تأكيد الحجز','Confirm'),'Check','btn',b.id);
+ if(live&&b.status==='confirmed'&&before<=600000)buttons+=link('room/'+b.id,t('دخول الجلسة','Join room'),'Video');
+ if(live&&before>0&&(b.host||user.trial||before>86400000))buttons+=btn('cancel',t('إلغاء الحجز','Cancel'),'','btn plain red',b.id);
+ if(!live&&b.host&&b.status==='confirmed')buttons+=btn('complete',t('تحديد كمكتمل','Mark complete'),'Check','btn soft',b.id);
+ return `<div class="panel stack"><div class="row"><small>${b.host?t('أنت المضيف','Hosting'):t('أنت المتعلّم','Learning')}</small><span class="tag">${!live&&!['completed','cancelled'].includes(b.status)?t('انتهى الوقت','Ended'):status(b.status)}</span></div><h3><bdi>${esc(b.other)}</bdi></h3>${when(b)}<p dir="auto">${esc(b.topic)}</p>
+ ${live&&b.status==='confirmed'&&before>600000?`<p>${t('تفتح الغرفة قبل الموعد بعشر دقائق.','Rooms open ten minutes before the start.')}</p>`:''}${buttons?`<div class="actions">${buttons}</div>`:''}</div>`;
+}
+function sessions(){
+ const start=head(t('جلساتي','My sessions'),zone(),`<div class="actions">${user?btn('refresh',t('تحديث','Refresh'),'RefreshCw','bare'):''}${plus()}</div>`);
+ if(!user)return start+welcome(t('أرسل دعوة لجلسة خاصة','Invite a learning partner'),t('اختر وقت الجلسة وشارك الرابط مع صديقك، ثم أكّد طلبه هنا.','Choose a time, share your link, then confirm the request here.'),'slot');
+ let past=user.bookings.filter(b=>!openBooking(b));
+ return start+(user.trial?note(trialNote()):note(t('يمكن للمتعلّم الإلغاء قبل أكثر من 24 ساعة. يمكن للمضيف الإلغاء حتى بدء الجلسة.','Learners can cancel more than 24 hours ahead. Hosts can cancel before the start.')))+`
+ <div id="agenda"><div class="two"><section class="stack"><h2>${t('الحجوزات','Bookings')}</h2>${upcoming().map(bookingCard).join('')||`<div class="panel empty">${I('CalendarDays',32)}<p>${t('ما عندك حجوزات قادمة. ستظهر طلبات الحجز هنا تلقائياً.','No upcoming bookings. New requests will appear here automatically.')}</p>${link('experts',t('استكشف الخبراء','Explore experts')+' '+arrow(),'','bare')}</div>`}</section>
+ <section class="stack"><h2>${t('مواعيدي المتاحة','My available slots')}</h2>${user.slots.map(slotCard).join('')||`<div class="panel empty">${I('CalendarPlus',32)}<p>${t('أنشئ موعداً حتى يصلك طلب حجز.','Add a slot to receive a booking request.')}</p>${plus()}</div>`}</section></div>
+ ${past.length?`<details><summary>${t('السجل','History')} (${past.length})</summary><div class="two">${past.reverse().map(bookingCard).join('')}</div></details>`:''}</div>`;
+}
+function welcome(title,sub,target='',mode=''){
+ return `<article class="panel empty center"><span class="block-icon">${I('UsersRound',28)}</span><h2>${title}</h2><p>${sub}</p><div class="actions">${mode!=='cloud'?btn('guest',t('الدخول كضيف','Continue as guest'),'UserRound','btn',target):''}${mode!=='trial'&&conf.cloud?btn('auth',t('حساب دائم','Use account'),'CircleUserRound',mode==='cloud'?'btn':'btn soft',target):''}</div>${mode==='cloud'&&!conf.cloud?note(message('cloud_off')):''}</article>`;
+}
+async function experts(){
+ const list=await api('experts');
+ const apply=()=>user?.approved?plus():user?.application?note(t('حالة طلبك','Application status')+' • '+esc(({submitted:t('تم الاستلام','Received'),reviewing:t('قيد المراجعة','In review'),approved:t('مقبول','Approved'),rejected:t('غير مقبول','Declined')})[user.application])):btn('apply',t('تقدّم كخبير','Apply as an expert'),'UserRoundPlus');
+ return head(t('الخبراء','Experts'),t('الجلسات العامة في النسخة التجريبية مجانية.','Public sessions are free during the beta.'),apply())+
+ (list.length?`<div class="two">${list.map(x=>`<article class="panel stack"><small>${cat(x.category)}</small><h2>${esc(x.display_name)}</h2><b>${esc(t(x.headline_ar,x.headline_en))}</b><p>${esc(t(x.bio_ar,x.bio_en))}</p>${link('book/'+x.user_id,t('الأوقات المتاحة','Available times'),'CalendarDays')}</article>`).join('')}</div>`:
+ `<section class="panel empty center"><span class="block-icon">${I('UsersRound',28)}</span><h2>${t('باب التقديم للخبراء مفتوح','Expert applications are open')}</h2><p>${t('ماكو خبراء متاحين حالياً. تُراجع الطلبات قبل عرض الأسماء. تگدر الآن تستضيف جلسة خاصة مع زميل.','No experts are available yet. Profiles are reviewed before publication. You can host a private session with a colleague now.')}</p>${plus()}</section>`);
+}
+async function book(mode,id,expert=false){
+ const top=head(expert?t('احجز مع خبير','Book an expert'):t('دعوة إلى جلسة خاصة','Private invitation'),zone());
+ if(!/^[\da-f-]{36}$/.test(id)||!['cloud','trial'].includes(mode))return missing();
+ if(!user)return top+welcome(mode==='trial'?t('انضم باسم مستعار','Join with an alias'):t('سجّل الدخول لعرض الموعد','Sign in for details'),mode==='trial'?trialNote():t('الدعوة للحسابات الدائمة. يظهر اسمك للمضيف عند طلب الحجز.','Account required. The host sees your display name when you book.'),'',mode);
+ if((mode==='trial')!==!!user.trial)return top+note(mode==='trial'?t('دعوة ضيف. افتح الرابط في نافذة خاصة باسم مستعار.','This is a guest invite. Open it in a private window.'):t('هذا الحجز يتطلب حساباً دائماً. افتح الرابط في نافذة خاصة وسجّل الدخول.','Account required. Open this link in a private window and sign in.'))+link('sessions',t('جلساتي','My sessions'));
+ if(user.slots.some(s=>s.id===id)||upcoming().some(b=>b.slot===id))return top+note(t('هذا الموعد موجود في جلساتك.','This is already on your calendar.'))+link('sessions',t('جلساتي','My sessions'));
+ const slots=await api('availability',expert?{expert:id}:{invite:id});
+ if(!slots.length)return top+note(t('لا يوجد وقت متاح. قد تكون الدعوة منتهية أو محجوزة.','No slots available. This invitation may have expired or already been claimed.'))+link('sessions',t('جلساتي','My sessions'));
+ const policy=t('سيظهر الاسم والموضوع للمضيف. لا تُدخل معلومات حساسة. الحجز يحتاج تأكيده.','The host sees your name and topic and must confirm. Leave out sensitive details.')+(!user.trial?t(' إلغاء المتعلّم متاح قبل الموعد بأكثر من 24 ساعة.',' Learners can cancel more than 24 hours ahead.'):'');
+ return top+`<form class="panel stack compact" data-form="book"><h2>${esc(slots[0].name)}</h2>${slots.map((s,i)=>`<label class="option"><input type="radio" required name="id" value="${s.id}" ${i?'':'checked'}>${when(s)}</label>`).join('')}<label>${t('موضوع الجلسة','Session topic')}<textarea name="topic" required minlength="3" maxlength="500" placeholder="${t('مثلاً، مراجعة إشارات القياس','For example, review instrument signals')}"></textarea></label>${note(policy)}<button class="btn">${t('طلب الحجز','Request booking')}</button></form>`;
+}
+
+
+
+
+function room(id){
+ const b=upcoming().find(x=>x.id===id&&x.status==='confirmed'&&Date.parse(x.start)-600000<=Date.now());
+ if(!b)return note(message('outside_window'))+link('sessions',t('جلساتي','Sessions'));
+ return head(esc(b.other),when(b),link('sessions',t('الخروج','Leave'),'PhoneOff','btn plain red'))+
+ `<div class="panel stack">${note(t('الاتصال مباشر بين الجهازين. قد يظهر عنوان الشبكة للطرف الآخر ويُستخدم خادم STUN من Google للاتصال. التطبيق لا يسجّل المكالمة.','Direct calls may reveal your network address to your peer and use a Google STUN server. The app does not record calls.'),'LockKeyhole')}
+ <div class="stage"><video id="remote" autoplay playsinline></video><video id="self" autoplay muted playsinline></video><p id="callStatus" role="status">${t('اختر طريقة الدخول','Choose how to join')}</p></div><div id="controls" class="actions">
+ ${btn('video',t('صوت وفيديو','Video call'),'Video','btn',id)}${btn('audio',t('صوت فقط','Audio only'),'Mic','btn soft',id)}</div></div>`;
+}
+function missing(){return `<div class="panel stack">${t('الرابط غير صالح.','Invalid link.')}${link('home',t('الرئيسية','Home'))}</div>`}
+async function render(top=false){
+ const id=++version,[page='home',a,b]=url(), section=page||'home';
+ if(call){call.close();call=null}
+ $('#dialog').close();chrome(section);
+ const routes={home,courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ let html;
+ try{html=await (Object.hasOwn(routes,section)?routes[section]():missing())}
+ catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
+ if(id!==version)return;
+ $('#main').innerHTML=(off?note(message('offline'))+btn('refresh',t('تحديث','Refresh'),'RefreshCw'):'')+html;
+ if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
+}
+const dialog=$('#dialog');
+function modal(title,body){
+ dialog.innerHTML=`<div class="row"><h2 id="dialogTitle">${title}</h2>${btn('close',t('إغلاق','Close'),'X','bare')}</div>${body}<p class="red" id="formError" role="alert"></p>`;
+ if(!dialog.open)dialog.showModal();
+}
+function logForm(type='login',next=''){
+ const guest=type==='trial',up=type==='signup', name=t('الاسم الظاهر','Display name');
+ const title=guest?t('تجربة كضيف','Try as a guest'):up?t('حساب جديد','Create account'):t('تسجيل الدخول','Sign in');
+ if(!guest&&!conf.cloud)return modal(title,note(message('cloud_off'))+btn('guest',t('جرّب كضيف','Try as guest'),'','btn',next));
+ const invite=url()[0]==='invite';
+ modal(title,`<form class="stack" data-form="${type}" data-next="${next}">
+ ${guest?note(trialNote()):''}${guest||up?`<label>${guest?t('اسم مستعار','Alias'):name}<input autocomplete="nickname" name="name" required minlength="2" maxlength="50"></label>`:''}
+ ${!guest?`<label>${t('البريد الإلكتروني','Email')}<input dir="ltr" type="email" name="email" required autocomplete="email" maxlength="245"></label><label>${t('كلمة المرور','Password')}<input type="password" name="password" required dir="ltr" autocomplete="${up?'new':'current'}-password" minlength="10" maxlength="128"></label><p class="hint">${t('10 أحرف على الأقل.','At least 10 characters.')}${up?t(' الاسم الظاهر يراه من تحجز معه.',' Your booking partner will see your display name.'):''}</p>`:''}
+ <button class="btn">${guest?t('متابعة كضيف','Continue as guest'):title}</button>
+ ${!guest?btn(up?'auth':'signup',up?t('عندي حساب','Already registered'):t('إنشاء حساب جديد','Create account'),'','bare',next):''}
+ ${!guest&&!invite&&next!=='apply'?btn('guest',t('تجربة بدون إيميل','Try without email'),'UserRound','btn plain',next):''}
+ ${guest&&conf.cloud&&!invite?btn('auth',t('استخدام حساب دائم','Use an account'),'','bare',next):''}</form>`);
+}
+function slotForm(){
+ if(!user)return logForm('trial','slot');
+ const localDate=n=>{const d=new Date(n);return new Date(n-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+ const now=Date.now();
+ modal(t('موعد جديد','New time slot'),`<form data-form="slot" class="stack"><label>${t('تاريخ ووقت البدء','Start time')}<input dir="ltr" required type="datetime-local" name="start" min="${localDate(now+60000)}" max="${localDate(user.trial?user.expires-1800000:now+180*86400000)}" value="${localDate(now+360000)}"></label>
+ <small>${zone()}</small><label>${t('المدة','Length')}<select name="minutes">${[30,45,60].map(n=>`<option value="${n}">${n} ${t('دقيقة','min')}</option>`).join('')}</select></label>
+ ${user.approved?`<label class="option"><input type="checkbox" name="public">${t('إظهار في دليل الخبراء','List in expert directory')}</label>`:''}
+ ${note((user.trial?t('اختر موعداً ينتهي قبل','Pick a slot ending by')+' '+esc(nice(user.expires))+'. ':'')+t('الرابط الخاص يتيح لصاحبه رؤية اسمك والوقت وطلب الحجز. تفتح الغرفة قبل الموعد بعشر دقائق بعد تأكيدك.','Anyone with the private link can see your display name and time and request a booking. Rooms open ten minutes early after confirmation.'))}
+ <button class="btn">${t('حفظ الموعد','Save slot')}</button></form>`);
+}
+function applyForm(){
+ if(!user)return logForm('login','apply');
+ if(user.trial)return modal(t('حساب دائم مطلوب','Account needed'),note(t('للتقديم اخرج من تجربة الضيف أو افتح نافذة خاصة وسجّل الدخول.','Sign out of guest mode or sign in from a private window.')));
+ modal(t('طلب الانضمام كخبير','Expert application'),`<form class="stack" data-form="apply"><label>${t('التخصص','Specialty')}<select name="category">${courses.map(c=>`<option value="${c.category}">${cat(c.category)}</option>`).join('')}</select></label><label>${t('الخبرة وماذا ستعلّم','Experience and teaching topics')}<textarea required minlength="20" maxlength="1200" name="text"></textarea></label>${note(t('اكتب 20 حرفاً على الأقل. لا تُرفق بيانات اتصال أو وثائق شخصية. يبقى الطلب خاصاً لحين المراجعة.','At least 20 characters. Omit contact details and identity documents. Applications are reviewed privately.'))}<button class="btn">${t('إرسال الطلب','Apply')}</button></form>`);
+}
+
+
+
+
+const go=dest=>{if(location.hash==='#'+dest)return render();location.hash=dest};
+async function join(course){
+ if(!user)return logForm('trial','join');
+ if(!user.enrolled.includes(course))user=await api('enroll',{course});
+ await render();$('.clip')?.scrollIntoView({block:'center'});
+}
+async function click(act,id,el){
+ if(act==='close')return dialog.close();
+ if(act==='lang'){en=!en;save('eb-en',en);return render()}
+ if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ هذا المتصفح اللغة وإجابات الزائر فقط. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
+ if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});return render()}return}
+ if(act==='account')return modal(esc(user.name),`<div class="stack">${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
+ if(act==='logout'){await api('logout',{});user=null;conf.ai=false;dialog.close();return go('home')}
+ if(act==='auth'||act==='guest'||act==='signup')return logForm(act==='auth'?'login':act==='guest'?'trial':act,id);
+ if(act==='filter'){selected=id;return render()}
+ if(act==='join')return join(id);
+ if(act==='apply')return applyForm();
+ if(act==='slot')return slotForm();
+ if(act==='refresh'){await sync();return render()}
+ if(act==='copy'){
+  const field=el.closest('.copy').querySelector('input');
+  field.select();
+  try{await navigator.clipboard.writeText(field.value);toast(t('تم نسخ الرابط','Link copied'))}
+  catch{toast(t('الرابط محدّد. انسخه يدوياً.','Link selected. Copy it manually.'))}
+  return;
+ }
+ if(['confirm','cancel','withdraw','complete'].includes(act)){
+  if(['withdraw','cancel'].includes(act)&&!confirm(t('تأكيد الإلغاء؟','Confirm cancellation?')))return;
+  user=await api(act,{id});await render();toast(t('تم تحديث المواعيد','Calendar updated'));return;
+ }
+ if(act==='audio'||act==='video'){call?.close();call=connect({id,video:act==='video',t,api,btn,message});return}
+ if(act==='mute'||act==='camera')call?.toggle(act);
+ if(act==='leave')return render();
+}
+async function submit(form){
+ const {form:op,next}=form.dataset;
+ const a=Object.fromEntries(new FormData(form));
+ if(['trial','signup','login'].includes(op)){
+  const result=await api(op,{...a,lang:t('ar','en')});
+  form.reset();
+  if(result.verify)return modal(t('تحقّق من بريدك','Check your inbox'),note(t('إذا وصلك رابط التأكيد، افتحه ثم ارجع لهنا وسجّل الدخول. إذا كان لديك حساب، ادخل مباشرة.','If you receive a confirmation link, open it and return here to sign in. Existing users can sign in directly.'))+btn('auth',t('تسجيل الدخول','Sign in'),'','btn',next));
+  await sync();await render();
+  if(next==='join')return join('loop');
+  if(next==='slot')return slotForm();
+  if(next==='apply')return applyForm();
+  return;
+ }
+ if(op==='answer'){
+  const x=lookup(url()[1]);if(!x)return;
+  if(user){
+   if(!user.enrolled.includes(x.c.id))user=await api('enroll',{course:x.c.id});
+   user=await api('answer',{course:x.c.id,lesson:x.key,option:+a.option});
+  }else{local[x.key]=+a.option===x.u.answer;save('eb-learn',local)}
+  await render();$('.explain')?.scrollIntoView({block:'center'});return;
+ }
+ if(op==='coach'){
+  const result=await api(op,{...a,lang:t('ar','en')});
+  if($('#reply'))$('#reply').textContent=result.answer;
+  return;
+ }
+ if(op==='slot'){
+  const start=new Date(a.start);
+  user=await api('slot',{start:start.toISOString(),end:new Date(+start+(+a.minutes)*60000).toISOString(),private:!a.public});
+ }else user=await api(op,a);
+ dialog.close();
+ if(op==='book'||op==='slot')await go('sessions');else await render();
+ toast(op==='book'?t('بانتظار تأكيد المضيف','Waiting for host confirmation'):t('تم الحفظ','Saved'));
+}
+async function guard(el,fn){
+ if(busy)return;
+ busy=true;el.disabled=true;el.setAttribute('aria-busy','true');
+ if($('#formError'))$('#formError').textContent='';
+ try{await fn()}catch(e){
+  if(e.message==='sign_in'){user=null;await render()}
+  if(dialog.open)$('#formError').textContent=message(e);else toast(message(e));
+ }finally{busy=false;el.disabled=false;el.removeAttribute('aria-busy')}
+}
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');
+ if(el)guard(el,()=>click(el.dataset.act,el.dataset.id,el));
+ else if(e.target.closest('a')&&dialog.open)dialog.close();
+});
+document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
+document.addEventListener('input',e=>{
+ if(e.target.id==='currentInput'){
+  current=+e.target.value;
+  $('#needle').setAttribute('transform',`rotate(${(current-12)*16.25})`);
+  $('#dialNum').textContent=scaled(current).toFixed(2);
+  $('#current').textContent=current.toFixed(1)+' mA';
+  $('#percent').textContent=+scaled(current,0,100).toFixed(1)+'%';
+  $('#dialArc').setAttribute('stroke-dasharray',scaled(current,0,100)+' 100');
+ }
+});
+window.addEventListener('hashchange',()=>render(true));
+window.addEventListener('pagehide',()=>call?.close());
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+async function poll(){
+ if(!user||!['sessions','home',''].includes(url()[0])||dialog.open||busy||document.hidden)return;
+ const before=JSON.stringify(user),id=version;
+ try{
+  const r=await api('state');
+  if(id!==version||dialog.open||busy)return;
+  const changed=JSON.stringify(r.user)!==before||off;
+  user=r.user;off=false;
+  if(changed||url()[0]==='sessions'&&user?.bookings.some(b=>b.status==='confirmed')&&!document.querySelector('.copy input:focus'))await render();
+ }catch{if(!off){off=true;toast(message('offline'))}}
+}
+if(/(?:access_token=|refresh_token=|error_description=|[?&]code=)/.test(location.href)){
+ history.replaceState({},'',location.pathname);
+ toast(t('ارجع لتسجيل الدخول باستخدام بريدك.','Return to sign in with your email.'));
+}
+try{await sync()}catch{off=true}
+await render();
+setInterval(poll,9000);
+
+
