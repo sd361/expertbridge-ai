@@ -10,6 +10,14 @@ One main repository and one Node service. The integrated web app is served at [E
 * لا تُدخل بيانات مواقع سرية. حقول الفحص لتوثيق الملاحظات. لا يصدر النظام تصريح عمل ولا يحدّد صلاحية المعدّة للتشغيل.
 * لاستيراد تقرير قديم افتح رابط Fieldwise السابق في المتصفح الأصلي، نزّل ملف تقاريرك، ثم استورد الملف داخل التقارير في التطبيق الموحّد. راجع كل مسودة قبل أن تختار حفظها. الحسابات وكلمات السر والرسائل والمرفقات القديمة لا تنتقل.
 
+## اسأل خبير
+
+يفتح زر «اسأل خبير» من الدرس أو التمرين أو شاشة مراجعة عطل أو أحد بنود الفحص. تراجع نص سؤالك قبل إرساله، وتقدر تحفظه كملف. يظهر خبراء التخصّص المعتمدون المتاحون في الدليل. إذا لم يتوفّر أحد، يمكنك دعوة شخص تعرفه بنفسك إلى جلسة خاصة. الرابط يشمل حالة تدريبية مرتبطة، ويظل نصّك في هذا التبويب حتى تضغط إرسال. بعد التأكيد، استخدم «جلساتي» للدخول بالمحادثة أو الصوت أو الفيديو. الدعوات الخاصة لا تثبت مؤهّلات الشخص.
+
+### Private messages
+
+Apply `db/007_discussions.sql` after 006 on new projects. Run `tests/discussions.sql` only in a disposable test database. The discussion RPC checks the learner, approved mentor and specialty. It cannot query inspection records. Messages are stored for the participants with a limit of 80 per conversation. Closing a discussion makes it read-only. No automatic routing to a third party or email. Use Sessions → Messages to review replies. A separate confirmed room permits 60 recent in-memory messages, including for guests, until expiry, inactivity or a restart. Nothing is automatically sent.
+
 ## Repository layout
 
 * `public/fieldwise/` contains the bilingual calculators, local CSV reader and report editor. The CSV reader handles one header with four ordered columns and simple comma-separated data rows. No quoting. Use decimal points. Numeric comparisons use the idealized models explained in the exercises.

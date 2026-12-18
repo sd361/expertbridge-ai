@@ -7,7 +7,7 @@ import {Problem,insist,clean,trialStore} from './trial.mjs';
 import * as cloud from './cloud.mjs';
 import {courses,lookup} from '../public/lessons.mjs';
 import {payload} from '../public/fieldwise/records.mjs';
-import {grade,advance} from '../public/practice.mjs';
+import {grade,advance,findArea} from '../public/practice.mjs';
 const base=new URL('../public/',import.meta.url);
 const mime={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff':'font/woff','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.png':'image/png'};
 const files=new Map();
@@ -150,6 +150,21 @@ async function handler(req,res){
   const user=await cloud.action(t,'dashboard');attach(res,{...t,user:user.uid});return json(res,{ok:true});
  }
  insist(s,'sign_in',401);
+ if(op==='discuss'){
+  insist(!s.guest,'forbidden',403);
+  insist(a.viewer===s.user,'sign_in',401);
+  limited('discuss'+handle,45);
+  const {op:mode}=a, data={};
+  insist(['list','read','start','reply','close'].includes(mode));
+  const uuid=x=>{insist(typeof x==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x));return x};
+  if(mode==='start'){
+   limited('ask'+handle,10,600);
+   insist(findArea(a.area)&&['field','report','lesson','lab','topic'].includes(a.kind)&&Number.isInteger(a.variant)&&a.variant>=0&&a.variant<=3);
+   Object.assign(data,{mentor:uuid(a.mentor),area:a.area,kind:a.kind,variant:a.variant});
+  }else if(mode!=='list')data.id=uuid(a.id);
+  if(mode==='reply'||mode==='start')Object.assign(data,{text:clean(a.text,mode==='start'?3:1,800),nonce:uuid(a.nonce)});
+  return json(res,await cloud.action(s,'discuss',{op:mode,payload:data}));
+ }
  if(op==='fieldwise'){
   insist(!s.guest,'forbidden',403);
   limited('fw'+handle,45);
@@ -174,7 +189,7 @@ async function handler(req,res){
   return json(res,await cloud.action(s,'practice',{track,variant,marks,run:runId}));
  }
  if(op==='coach')return json(res,await coach(a,s));
- if(op==='signal'){
+ if(op==='signal'||op==='roomtext'){
   limited('signal'+handle,160);
   const key=clean(a.id,36,36);insist(/^[a-f0-9-]{36}$/.test(key));
   // Never send a peer address to someone outside the active, confirmed booking.
@@ -183,6 +198,19 @@ async function handler(req,res){
   let room=rooms.get(key);
   if(!room){room={expiry:Date.parse(member.expires),seq:0,messages:[]};rooms.set(key,room)}
   room.last=Date.now();
+  if(op==='roomtext'){
+   room.chat??=[];
+   if(a.text!==undefined){
+    limited('roomtext'+handle,30);
+    const text=clean(a.text,1,800);
+    const nonce=clean(a.nonce,36,36);
+    if(!room.chat.some(m=>m.side===side&&m.nonce===nonce)){
+     room.chat.push({side,text,nonce,at:new Date().toISOString()});
+     if(room.chat.length>60)room.chat.shift();
+    }
+   }
+   return json(res,{messages:room.chat.map(m=>({mine:m.side===side,at:m.at,text:m.text}))});
+  }
   if(a.kind){
    insist(['hello','offer','answer','bye'].includes(a.kind));
    insist(!(member.host&&a.kind==='answer')&&!(!member.host&&a.kind==='offer'),'forbidden',403);

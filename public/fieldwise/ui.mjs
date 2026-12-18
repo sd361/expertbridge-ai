@@ -33,10 +33,11 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
   const res=row.done?analyze(id,row.raw,english()):null;
   if(!res||res.error)return `<div class="fw-display"><div class="row"><bdi dir="ltr">FIELDWISE / ${track(id).code}</bdi>${I(track(id).icon,28)}</div><h2>${s.name}</h2>
     <div class="fw-formula" dir="ltr">${s.model}</div><p>${s.basis}</p></div>${evidence(s)}
+    ${link('ask/'+id+'/0/field',t('اسأل خبير','Ask a mentor'),'UsersRound','btn fw-green')}
     ${link('lab/'+id+'/0',t('افتح التمرين مباشرة','Go straight to practice'),'Play','btn soft')}`;
   return `${summary(res)}${evidence(s)}<section class="panel stack fw-choice">
    <small>ExpertBridge · ${tr(track(id).label)}</small><h3>${t('سؤال للمناقشة','Discussion question')}</h3><p>${res.question}</p>
-   ${link(res.lab,t('حلّ تمرين مشابه','Try a related exercise'),'CircuitBoard')}${link('experts/'+id+'/'+res.v+'/field',t('ابحث عن خبير','Find a mentor'),'Search','btn soft')}
+   ${link(res.lab,t('حلّ تمرين مشابه','Try a related exercise'),'CircuitBoard')}${link('ask/'+id+'/'+res.v+'/field',t('اسأل خبير','Ask a mentor'),'Search','btn soft')}
    ${btn('withFriend',t('تدرّب مع زميل','Practise with a colleague'),'UsersRound','bare',id+'-'+res.v)}
    <p class="hint">${t('ينتقل موضوع تدريبي فقط. وصفك وقراءاتك والتقرير تبقى خاصة.','Only a training topic is used. Your observations and reports stay private.')}</p></section>`;
  }
@@ -116,8 +117,8 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
     <label>${t('حالة التقرير','Report status')}<select name="status"><option value="Draft">${status('Draft')}</option><option value="Completed" ${d.status==='Completed'?'selected':''}>${status('Completed')}</option></select></label>${fields}</div>
     ${d.readings.length?summary(analyze(d.track,d.readings,english())):''}
     <details ${d.values.some(Boolean)||d.track==='protection'?'open':''}><summary>${t('نتائج فحص القاطع الاختيارية','Optional circuit breaker test records')}</summary>
-    ${tests.map(([ar,en,unit],i)=>`<div class="fw-grid"><label>${t(ar,en)} <bdi>${unit}</bdi><input dir="auto" name="v${i}" maxlength="110" value="${esc(d.values[i])}"></label><label>${t('حالة الفحص','Test status')}<select name="s${i}">${states.map((v,k)=>`<option ${v===d.statuses[i]?'selected':''} value="${v}">${choices()[k]}</option>`).join('')}</select></label></div>`).join('')}</details>
-    <p class="hint">${hint()}</p><div class="actions"><button class="btn fw-green">${I('ClipboardList',18)} ${t('حفظ مؤقت ومعاينة','Keep temporarily and preview')}</button>${link('reports',t('التقارير','Reports'),'','bare')}</div></form></div>`;
+    ${tests.map(([ar,en,unit],i)=>`<div class="fw-grid"><label>${t(ar,en)} <bdi>${unit}</bdi><input dir="auto" name="v${i}" maxlength="110" value="${esc(d.values[i])}"></label><label>${t('حالة الفحص','Test status')}<select name="s${i}">${states.map((v,k)=>`<option ${v===d.statuses[i]?'selected':''} value="${v}">${choices()[k]}</option>`).join('')}</select></label></div>${link('ask/'+(i===2?'logic':'protection')+'/'+i+'/test',t('اسأل خبير عن ','Ask a mentor about ')+t(ar,en),'UsersRound','bare fw-test-ask')}`).join('')}</details>
+    <p class="hint">${hint()}</p><div class="actions"><button class="btn fw-green">${I('ClipboardList',18)} ${t('حفظ مؤقت ومعاينة','Keep temporarily and preview')}</button>${link('ask/'+d.track+'/0/report',t('اسأل خبير','Ask a mentor'),'UsersRound','btn soft report-ask')}${link('reports',t('التقارير','Reports'),'','bare')}</div></form></div>`;
  }
  function record(){
   if(!edit||!normalize(edit.body))return link('reports',t('افتح التقارير','Open reports'),'ClipboardList');
@@ -135,6 +136,7 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
   <div class="fw-doc stack noprint">
   <div class="actions">${authenticated()?action('save',t('حفظ خاص بحسابي','Save to my account'),'LockKeyhole','btn fw-green'):''}${action('download',t('تنزيل ملف خاص','Download private file'),'ArrowUpRight','btn soft')}${btn('print',t('طباعة / PDF','Print / PDF'),'ClipboardList','btn plain')}${link('inspection',t('تعديل','Edit'),'','bare')}${action('remove',t('حذف','Delete'),'X','bare red')}</div>
   <p class="hint">${storage()}</p>
+  ${link('ask/'+d.track+'/'+(out?.v||0)+'/report',t('اسأل خبير','Ask a mentor'),'UsersRound','btn fw-green')}
   ${link(out?.lab||'lab/'+d.track+'/0',t('تدرّب على حالة مشابهة','Practise a related case'),'CircuitBoard','btn soft')}</div></div>`;
  }
  function listen(el){
@@ -142,6 +144,7 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
   if(form?.dataset.form==='fw-route'){symptom=el.value;matches=null}
   if(form?.dataset.form==='fw-doc'&&edit){
    const key=el.name;
+   if(key==='track'&&track(el.value))form.querySelector('.report-ask')?.setAttribute('href','#ask/'+el.value+'/0/report');
    if(/^v[0-3]$/.test(key))edit.body.values[+key[1]]=el.value;
    else if(/^s[0-3]$/.test(key))edit.body.statuses[+key[1]]=el.value;
    else if(Object.hasOwn(limits,key)||key==='status'||key==='track'&&!edit.body.readings.length)edit.body[key]=el.value;

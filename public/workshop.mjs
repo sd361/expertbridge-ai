@@ -96,7 +96,7 @@ export function workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer,
   return `<div class="row labcrumb">${link('lab',t('كل التمارين','All exercises'),'LibraryBig','bare')}<div class="actions">${btn('shareCase',t('نسخ رابط التمرين','Copy case link'),'Link','bare',key)}</div></div>
    <div class="row section labheading"><div><small>${tr(c.meta.label)}</small><h1>${c.title}</h1></div>
    <nav-block class="variants"><b>${t('الحالة','Case')}</b>${[0,1,2,3].map(n=>`<a href="#${vis(id,n)}" ${n===v?'aria-current="page"':''}>${n+1}</a>`).join('')}</nav-block></div>
-   <div class="briefgrid"><div class="reading">${reference(c)}${tracks.includes(c.meta)?link('field/'+id,t('راجع قراءاتك في Fieldwise','Review readings in Fieldwise'),'Gauge','bare'):''}${past?link('review/'+id,t('عرض آخر نتيجة','View latest result'),'ChartNoAxesCombined','bare'):''}
+   <div class="briefgrid"><div class="reading">${reference(c)}${link('ask/'+id+'/'+v+'/lab',t('اسأل خبير','Ask a mentor'),'UsersRound','btn soft')}${tracks.includes(c.meta)?link('field/'+id,t('راجع قراءاتك في Fieldwise','Review readings in Fieldwise'),'Gauge','bare'):''}${past?link('review/'+id,t('عرض آخر نتيجة','View latest result'),'ChartNoAxesCombined','bare'):''}
    <p class="hint">${t('كل القيم تدريبية. لا تعتمدها كإعدادات أو تعليمات موقع.','Simulated readings only. Never use these as field settings or instructions.')}</p></div>
    <form class="panel stack workform" data-form="practice" data-track="${id}" data-v="${v}" data-run="${working.run}">
    ${c.steps.map((s,i)=>task(s,i,working.values)).join('')}
@@ -142,7 +142,7 @@ export function workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer,
    <h3>${t('سؤالك للخبير','Your question for a mentor')}</h3>
    <div class="casebrief" id="briefText">${esc(message)}</div>
    ${btn('copyBrief',t('نسخ السؤال مع رابط التمرين','Copy question and exercise link'),'Copy','btn soft',id+'-'+c.v)}
-   ${link('experts/'+id+'/'+c.v,t('ابحث عن خبير بالتخصّص','Find a specialist'),'Search')}
+   ${link('ask/'+id+'/'+c.v+'/lab',t('اسأل خبير','Ask a mentor'),'Search')}
    ${btn('withFriend',t('تدرّب مع صديق','Practise with a friend'),'CalendarPlus','btn plain',id+'-'+c.v)}
    <p class="hint">${t('نسخ السؤال يشمل موضوع المراجعة. دعوة الصديق تفتح نفس الحالة بدون إجاباتك أو درجتك.','The question includes your review topic. Friend invitations open the same case without answers or scores.')}</p></div>
    <details class="panel viewdata"><summary>${t('بيانات التمرين','Case data')}</summary>${reference(c)}</details></aside></div>`;

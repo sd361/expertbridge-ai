@@ -79,3 +79,27 @@ test('offline manifest contains the whole public shell, no account endpoints',()
  assert.ok(names.includes('fieldwise/ui.mjs')&&names.includes('app.mjs'));
  for(const path of names)assert.ok(!path.startsWith('api')&&!path.includes('..')&&readFileSync(new URL('../public/'+(path||'index.html'),import.meta.url)).length>1);
 });
+
+import {context,consultations} from '../public/consultations.mjs';
+import {courses} from '../public/lessons.mjs';
+import {areas} from '../public/practice.mjs';
+test('mentor matching across every lesson, exercise, report and field section',async()=>{
+ for(const en of [false,true]){
+  for(const course of courses)for(const [v,u] of course.units.entries()){
+   const c=context(course.id,v,'lesson',en);
+   assert.equal(c.category,course.category);assert.equal(c.title,u.name[+en]);
+   assert.equal(c.back,'lesson/'+course.id+'-'+v);
+  }
+  for(const a of areas)for(let i=0;i<4;i++)assert.equal(context(a.id,i,'lab',en).category,a.category);
+  for(const a of tracks)for(const mode of ['field','report'])assert.equal(context(a.id,0,mode,en).category,a.category);
+ }
+ assert.equal(context('sql',3,'lesson'),null);assert.equal(context('sql',0,'report'),null);
+ const mentors=[{user_id:randomUUID(),category:'logic',display_name:'ControlsTutor'},{user_id:randomUUID(),category:'power',display_name:'GeneratorTutor'}];
+ const noop=()=>'',options={t:(a,b)=>b,tr:p=>p[1],api:async()=>mentors,viewer:()=>({uid:'demo'}),english:()=>true,btn:noop,link:noop,esc:String,note:String,head:noop};
+ const desk=consultations(options);
+ const x=await desk.ask('logic','0','field');
+ assert.match(x,/ControlsTutor/);assert.doesNotMatch(x,/GeneratorTutor/);
+ const empty=await desk.ask('loop','0','lesson');
+ assert.match(empty,/No approved mentor/);
+ assert.doesNotMatch(empty,/ControlsTutor|GeneratorTutor|name="mentor"/);
+});

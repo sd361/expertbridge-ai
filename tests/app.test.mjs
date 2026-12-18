@@ -61,7 +61,18 @@ test('single booking winner, no outsider, room lifecycle and rebooking',async()=
  assert.deepEqual((await unknown('state')).user.bookings,[]);
  await learner('confirm',{id},409);
  await host('signal',{id},403);
+ await host('roomtext',{id},403);
  await host('confirm',{id});
+ await unknown('roomtext',{id},403);
+ const nonce=crypto.randomUUID();
+ const msg={id,nonce,text:'Can you clarify this?'};
+ assert.equal((await host('roomtext',msg)).messages.length,1);
+ assert.equal((await host('roomtext',msg)).messages.length,1);
+ const received=(await learner('roomtext',{id})).messages[0];
+ assert.equal(received.mine,false);assert.equal(received.text,msg.text);assert.equal(received.nonce,undefined);
+ await learner('roomtext',{id,text:'Yes',nonce:crypto.randomUUID()});
+ assert.equal((await host('roomtext',{id})).messages[1].text,'Yes');
+ await learner('discuss',{op:'list'},403);
  await unknown('signal',{id},403);
  await learner('signal',{id,kind:'hello'});
  assert.equal((await host('signal',{id,kind:'hello'})).messages[0].kind,'hello');
@@ -70,7 +81,7 @@ test('single booking winner, no outsider, room lifecycle and rebooking',async()=
  assert.equal((await learner('signal',{id})).messages.at(-1).kind,'offer');
  await learner('signal',{id,kind:'answer',sdp:'v=0'});
  assert.equal((await host('signal',{id})).messages.at(-1).kind,'answer');
- await learner('cancel',{id});await host('signal',{id},403);
+ await learner('cancel',{id});await host('signal',{id},403);await host('roomtext',{id},403);
  await book(second);
  await host('logout',{});assert.equal((await host('state')).user,null);
  assert.deepEqual((await second('state')).user.bookings,[]);

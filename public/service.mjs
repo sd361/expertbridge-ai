@@ -1,6 +1,6 @@
 // Only the public, immutable-in-content shell belongs in this cache.
-const VERSION='eb-shell-v7-1';
-const assets=['/','/index.html','/app.mjs','/art.mjs','/icons.mjs','/lessons.mjs','/practice.mjs','/workshop.mjs','/calendar.mjs','/room.mjs','/style.css','/practice.css','/Regular.woff','/Bold.woff','/mark.svg','/app.webmanifest','/icon-192.png','/icon-512.png','/fieldwise/ui.mjs','/fieldwise/model.mjs','/fieldwise/records.mjs','/fieldwise/ui.css'];
+const VERSION='eb-shell-v7-2';
+const assets=['/','/index.html','/app.mjs','/consultations.mjs','/art.mjs','/icons.mjs','/lessons.mjs','/practice.mjs','/workshop.mjs','/calendar.mjs','/room.mjs','/style.css','/practice.css','/Regular.woff','/Bold.woff','/mark.svg','/app.webmanifest','/icon-192.png','/icon-512.png','/fieldwise/ui.mjs','/fieldwise/model.mjs','/fieldwise/records.mjs','/fieldwise/ui.css'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(VERSION);
  await cache.addAll(assets.map(url=>new Request(url,{credentials:'omit',cache:'reload'})));

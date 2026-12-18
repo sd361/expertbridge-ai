@@ -1,3 +1,4 @@
+import {consultations} from './consultations.mjs';
 import {fieldwise} from './fieldwise/ui.mjs';
 import {question,track} from './fieldwise/model.mjs';
 import {workshop} from './workshop.mjs';
@@ -45,6 +46,7 @@ function message(e){
  overlap:t('لديك موعد آخر في هذا الوقت. اختر وقتاً مختلفاً.','That time overlaps another slot. Choose a different time.'),
  invalid_time:t('اختر وقتاً قادماً ضمن المدة المسموحة.','Choose a future time inside the allowed window.'),
  stale_report:t('التقرير تغيّر. نزّل نسختك ثم أعد فتح النسخة المحفوظة للمقارنة.','This record has changed. Download your version and reopen the saved copy to compare.'),
+ mentor_unavailable:t('هذا الخبير غير متاح لهذا التخصّص الآن.','This specialist is currently unavailable for this topic.'),
  invalid:t('تحقّق من الحقول وحاول مرة أخرى.','Check the fields and try again.'),
  outside_window:t('تفتح الغرفة قبل الموعد بعشر دقائق وتُغلق عند نهايته.','Rooms open ten minutes early and close at the end.'),
  limit:t('بلغت حدّ الطلبات. حاول لاحقاً.','Too many requests. Please try again later.'),
@@ -56,7 +58,7 @@ function message(e){
 }
 async function api(op,data){
  let r;
- try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
+ try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store',signal:AbortSignal.timeout(14000)}:{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
  catch{throw Error('offline')}
  const answer=await r.json().catch(()=>({error:'offline'}));
  if(!r.ok||answer.error)throw Error(answer.error||'offline');
@@ -72,7 +74,7 @@ function toast(msg){
 function chrome(section){
  document.documentElement.dir=t('rtl','ltr');document.documentElement.lang=t('ar','en');
  const items=[['home','House',t('الرئيسية','Home')],['field','Gauge',t('الميدان','Field')],['lab','CircuitBoard',t('المختبر','Practice')],['courses','LibraryBig',t('الدورات','Courses')],['experts','UsersRound',t('الخبراء','Experts')],['sessions','CalendarDays',t('جلساتي','Sessions')],['plan','Target',t('خطتي','My plan')]];
- const active=({reports:'field',record:'field',inspection:'field',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
+ const active=({ask:'experts',inbox:'sessions',discussion:'sessions',reports:'field',record:'field',inspection:'field',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
  document.title=(items.find(x=>x[0]===active)?.[2]||'ExpertBridge')+' | ExpertBridge AI';
  $('#header').innerHTML=`<div class="wrap top"><a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt="">ExpertBridge <sup>AI</sup></a>
  <nav>${items.map(([p,ic,txt])=>`<a href="#${p}" ${active===p?'aria-current="page"':''}>${I(ic,19)}${txt}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}</nav>
@@ -120,6 +122,7 @@ function lesson(x){
  <div class="stack"><article class="panel article"><small>${t('الدرس','Lesson')} ${i+1} / 3</small><h2>${tr(u.name)}</h2><p>${tr(u.body)}</p>
  ${c.id==='loop'&&i<2?`<section class="lab">${dial(t,current)}<div><small>${t('مقياس خطّي','Linear scale')}</small><h3 dir="ltr">4–20 mA → 0–10 bar</h3><p dir="ltr">(mA − 4) ÷ 16 × 10</p></div></section>`:''}
  ${note(tr(u.task),'Lightbulb')}
+ ${ask.callout(c.id,i,'lesson')}
  ${key==='loop-0'?`<div class="clip"><h3>${I('MonitorPlay')} ${t('شرح مرئي صامت · 30 ثانية','Visual walkthrough · 30s, silent')}</h3>${joined?`<video playsinline controls preload="metadata" aria-label="${tr(u.name)}" src="/api/film/${t('ar','en')}"></video>`:btn('join',t('انضم مجاناً لمشاهدة الفيديو','Join free to watch'),'Play','btn soft',c.id)}</div>`:''}
  </article>
  <form class="panel stack" data-form="answer" id="quiz"><h3>${tr(u.question)}</h3>${u.options.map((pair,k)=>`<label class="option"><input type="radio" name="option" value="${k}" required><bdi>${tr(pair)}</bdi></label>`).join('')}<div><button class="btn">${t('تحقق من الإجابة','Check answer')}</button></div>${result}</form>${link('lab/'+c.id,t('طبّق الدرس على حالة عملية','Try a practical case'),'CircuitBoard','btn soft')}</div></div>`;
@@ -158,7 +161,7 @@ function bookingCard(b){
  ${live&&b.status==='confirmed'&&before>600000?`<p>${t('تفتح الغرفة قبل الموعد بعشر دقائق.','Rooms open ten minutes before the start.')}</p>`:''}${buttons?`<div class="actions">${buttons}</div>`:''}</div>`;
 }
 function sessions(){
- const start=head(t('جلساتي','My sessions'),zone(),`<div class="actions">${user?btn('refresh',t('تحديث','Refresh'),'RefreshCw','bare'):''}${plus()}</div>`);
+ const start=head(t('جلساتي','My sessions'),zone(),`<div class="actions">${ask.inboxLink()}${user?btn('refresh',t('تحديث','Refresh'),'RefreshCw','bare'):''}${plus()}</div>`);
  if(!user)return start+welcome(t('أرسل دعوة لجلسة خاصة','Invite a learning partner'),t('اختر وقت الجلسة وشارك الرابط مع صديقك، ثم أكّد طلبه هنا.','Choose a time, share your link, then confirm the request here.'),'slot');
  let past=user.bookings.filter(b=>!openBooking(b));
  return start+(user.trial?note(trialNote()):note(t('يمكن للمتعلّم الإلغاء قبل أكثر من 24 ساعة. يمكن للمضيف الإلغاء حتى بدء الجلسة.','Learners can cancel more than 24 hours ahead. Hosts can cancel before the start.')))+`
@@ -176,13 +179,13 @@ async function experts(){
  const share=area&&ref?btn('withFriend',t('تدرّب مع صديق','Practise with a friend'),'CalendarPlus','btn',key+'-'+v):plus();
  const picker='<div class="filters">'+link('experts',t('الكل','All'),'',area?'btn plain':'btn')+areas.map(a=>link('experts/'+a.id+(a===area&&ref?'/'+v:''),tr(a.label),'',area===a?'btn':'btn plain')).join('')+'</div>';
  const apply=()=>user?.approved?plus():user?.application?note(t('حالة طلبك','Application status')+' • '+esc(({submitted:t('تم الاستلام','Received'),reviewing:t('قيد المراجعة','In review'),approved:t('مقبول','Approved'),rejected:t('غير مقبول','Declined')})[user.application])):btn('apply',t('تقدّم كخبير','Apply as an expert'),'UserRoundPlus');
- return head(t('الخبراء','Experts'),t('الجلسات العامة في النسخة التجريبية مجانية.','Public sessions are free during the beta.'),apply())+picker+(area&&ref?note(t('عند اختيار موعد، نجهّز سؤال التمرين في خانة الموضوع لتراجعه قبل إرسال طلبك.','Pick a time to review and edit your practice question before submitting.')):'')+
+ return head(t('الخبراء','Experts'),t('الجلسات العامة في النسخة التجريبية مجانية.','Public sessions are free during the beta.'),'<div class="actions">'+ask.inboxLink()+apply()+'</div>')+picker+(area&&ref?note(t('عند اختيار موعد، نجهّز سؤال التمرين في خانة الموضوع لتراجعه قبل إرسال طلبك.','Pick a time to review and edit your practice question before submitting.')):'')+
  (list.length?`<div class="two">${list.map(x=>`<article class="panel stack"><small>${cat(x.category)}</small><h2>${esc(x.display_name)}</h2><b>${esc(t(x.headline_ar,x.headline_en))}</b><p>${esc(t(x.bio_ar,x.bio_en))}</p>${link('book/'+x.user_id+ref,t('الأوقات المتاحة','Available times'),'CalendarDays')}</article>`).join('')}</div>`:
  `<section class="panel empty center"><span class="block-icon">${I('UsersRound',28)}</span><h2>${t('باب التقديم للخبراء مفتوح','Expert applications are open')}</h2><p>${t('ماكو خبراء متاحين ضمن هذا الاختيار حالياً. تُراجع الطلبات قبل عرض الأسماء. تگدر الآن تستضيف جلسة خاصة مع زميل.','No experts match this selection yet. Profiles are reviewed before publication. You can host a private session with a colleague now.')}</p>${share}</section>`);
 }
 async function book(mode,id,expert=false){
  const path=url(),[track,version]=path.slice(expert?2:3);
- const prefill=track&&/^[0-3]$/.test(version)?(expert&&path[4]==='field'?question(track,+version,en):lab.prompt(track,version,expert)):'';
+ const prefill=track&&/^[0-3]$/.test(version)?(expert&&path[4]==='consult'?(ask.bookingText(track,version)||lab.prompt(track,version,false)):expert&&path[4]==='field'?question(track,+version,en):lab.prompt(track,version,expert)):'';
  const top=head(expert?t('احجز مع خبير','Book an expert'):t('دعوة إلى جلسة خاصة','Private invitation'),zone());
  if(!/^[\da-f-]{36}$/.test(id)||!['cloud','trial'].includes(mode))return missing();
  if(!user)return top+welcome(mode==='trial'?t('انضم باسم مستعار','Join with an alias'):t('سجّل الدخول لعرض الموعد','Sign in for details'),mode==='trial'?trialNote():t('الدعوة للحسابات الدائمة. يظهر اسمك للمضيف عند طلب الحجز.','Account required. The host sees your display name when you book.'),'',mode);
@@ -203,20 +206,21 @@ function room(id){
  return head(esc(b.other),when(b),link('sessions',t('الخروج','Leave'),'PhoneOff','btn plain red'))+
  `<div class="panel stack">${note(t('الاتصال مباشر بين الجهازين. قد يظهر عنوان الشبكة للطرف الآخر ويُستخدم خادم STUN من Google للاتصال. التطبيق لا يسجّل المكالمة.','Direct calls may reveal your network address to your peer and use a Google STUN server. The app does not record calls.'),'LockKeyhole')}
  <div class="stage"><video id="remote" autoplay playsinline></video><video id="self" autoplay muted playsinline></video><p id="callStatus" role="status">${t('اختر طريقة الدخول','Choose how to join')}</p></div><div id="controls" class="actions">
- ${btn('video',t('صوت وفيديو','Video call'),'Video','btn',id)}${btn('audio',t('صوت فقط','Audio only'),'Mic','btn soft',id)}</div></div>`;
+ ${btn('video',t('صوت وفيديو','Video call'),'Video','btn',id)}${btn('audio',t('صوت فقط','Audio only'),'Mic','btn soft',id)}</div></div>${ask.room(b)}`;
 }
 function missing(){return `<div class="panel stack">${t('الرابط غير صالح.','Invalid link.')}${link('home',t('الرئيسية','Home'))}</div>`}
 async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
  if(call){call.close();call=null}
  $('#dialog').close();chrome(section);
- fw.checkUser();
- const routes={home,field:()=>fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):fw.banner()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ fw.checkUser();ask.identity();
+ const routes={home,ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):fw.banner()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{html=await (Object.hasOwn(routes,section)?routes[section]():missing())}
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
  if(id!==version)return;
  $('#main').innerHTML=(off?note(message('offline'))+btn('refresh',t('تحديث','Refresh'),'RefreshCw'):'')+html;
+ if(section==='room'||section==='discussion')ask.poll();
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
 const dialog=$('#dialog');
@@ -260,6 +264,7 @@ function applyForm(){
 
 const fw=fieldwise({t,tr,esc,btn,link,head,note,api,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
 const lab=workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
+const ask=consultations({t,tr,esc,btn,link,note,head,api,viewer:()=>user,english:()=>en,go:dest=>go(dest),toast,render,nice,lab,slotForm});
 const go=dest=>{if(location.hash==='#'+dest)return render();location.hash=dest};
 async function join(course){
  if(!user)return logForm('trial','join');
@@ -267,6 +272,7 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act.startsWith('ask-'))return ask.action(act,id);
  if(act.startsWith('fw-'))return fw.act(act.slice(3),id);
  if(act==='calendar')return downloadCalendar(user?.bookings.find(b=>b.id===id));
  if(act==='print')return window.print();
@@ -274,9 +280,9 @@ async function click(act,id,el){
  if(act==='withFriend')return slotForm(id);
  if(act==='close')return dialog.close();
  if(act==='lang'){en=!en;save('eb-en',en);return render()}
- if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise مؤقتة. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings are temporary. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
+ if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise مؤقتة. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings are temporary. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
  if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});lab.erase();return render()}return}
- if(act==='account')return modal(esc(user.name),`<div class="stack">${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
+ if(act==='account')return modal(esc(user.name),`<div class="stack">${ask.inboxLink()}${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
  if(act==='logout'){await api('logout',{});user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;dialog.close();return go('home')}
  if(act==='auth'||act==='guest'||act==='signup')return logForm(act==='auth'?'login':act==='guest'?'trial':act,id);
  if(act==='filter'){selected=id;return render()}
@@ -301,6 +307,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op==='chat'||op==='ask')return ask.submit(form);
  if(op?.startsWith('fw-'))return fw.submit(form);
  const a=Object.fromEntries(new FormData(form));
  if(['trial','signup','login'].includes(op)){
@@ -332,7 +339,7 @@ async function submit(form){
   const start=new Date(a.start);
   user=await api('slot',{start:start.toISOString(),end:new Date(+start+(+a.minutes)*60000).toISOString(),private:!a.public});
   const added=user.slots.find(s=>Date.parse(s.start)===+start);
-  if(added&&form.dataset.activity)inviteCases.set(added.id,'/'+form.dataset.activity);
+  if(added&&form.dataset.activity){inviteCases.set(added.id,'/'+form.dataset.activity);ask.remember(added.id,form.dataset.activity)}
  }else user=await api(op,a);
  dialog.close();
  if(op==='book'||op==='slot')await go('sessions');else await render();
@@ -348,13 +355,14 @@ async function guard(el,fn){
  }finally{busy=false;el.disabled=false;el.removeAttribute('aria-busy')}
 }
 document.addEventListener('click',e=>{
+ if(e.target.closest('a[href$="/consult"]'))ask.rememberBooking();
  const el=e.target.closest('[data-act]');
  if(el)guard(el,()=>click(el.dataset.act,el.dataset.id,el));
  else if(e.target.closest('a')&&dialog.open)dialog.close();
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
- lab.listen(e.target);fw.listen(e.target);
+ lab.listen(e.target);fw.listen(e.target);ask.capture(e.target);
  if(e.target.id==='currentInput'){
   current=+e.target.value;
   $('#needle').setAttribute('transform',`rotate(${(current-12)*16.25})`);
@@ -388,3 +396,4 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/service.mjs',
 try{await sync()}catch{off=true}
 await render();
 setInterval(poll,9000);
+setInterval(ask.poll,5000);
