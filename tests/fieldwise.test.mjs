@@ -103,3 +103,52 @@ test('mentor matching across every lesson, exercise, report and field section',a
  assert.match(empty,/No approved mentor/);
  assert.doesNotMatch(empty,/ControlsTutor|GeneratorTutor|name="mentor"/);
 });
+
+function makeDesk(overrides){
+ const noop=()=>'';
+ return consultations({t:(a,b)=>b,tr:p=>p[1],api:async()=>[],viewer:()=>null,
+  english:()=>true,btn:noop,link:noop,esc:String,note:String,head:noop,...overrides});
+}
+test('editing a lesson question opens the right invitation without sharing the draft',async t=>{
+ const opened=[],requests=[];
+ let viewer=null;
+ const desk=makeDesk({slotForm:key=>opened.push(key),viewer:()=>viewer,api:async op=>{requests.push(op);return []}});
+ const form={dataset:{form:'ask',area:'loop',variant:'0',kind:'lesson',nonce:randomUUID()},
+  elements:{question:{value:'  My private question  '}}};
+ globalThis.document={querySelector:selector=>selector==='form[data-form="ask"]'?form:null};
+ globalThis.location={hash:'#ask/loop/0/lesson'};
+ t.after(()=>{delete globalThis.document;delete globalThis.location});
+ desk.capture({form,name:'question'});
+ assert.match(await desk.ask('loop',0,'lesson'),/My private question/);
+ assert.doesNotMatch(await desk.ask('loop',0,'field'),/My private question/);
+ await desk.action('ask-invite');
+ assert.deepEqual(opened,['loop-0']);
+ viewer={uid:randomUUID(),trial:true};desk.identity();
+ desk.remember('slot','loop/0');
+ assert.match(desk.room({host:true,slot:'slot'}),/My private question/);
+ assert.doesNotMatch(desk.room({host:false,slot:'slot'}),/My private question/);
+ assert.deepEqual(requests,['experts','experts']);
+ viewer=null;desk.identity();
+ assert.doesNotMatch(desk.room({host:true,slot:'slot'}),/My private question/);
+ assert.doesNotMatch(await desk.ask('loop',0,'lesson'),/My private question/);
+});
+
+test('only an explicit submission sends a breaker question to the selected mentor',async t=>{
+ const mentor=randomUUID(),uid=randomUUID(),thread=randomUUID(),sent=[],routes=[];
+ const desk=makeDesk({viewer:()=>({uid}),go:route=>routes.push(route),
+  api:async(op,data)=>{if(op==='experts')return [];sent.push({op,data});return {id:thread}}});
+ const form={dataset:{form:'ask',area:'protection',variant:'0',kind:'test',nonce:randomUUID()},
+  elements:{question:{value:'Explain this insulation test'}},isConnected:true};
+ const NativeFormData=globalThis.FormData;
+ globalThis.FormData=class {constructor(f){assert.equal(f,form)}get(name){assert.equal(name,'mentor');return mentor}};
+ t.after(()=>{globalThis.FormData=NativeFormData});
+ desk.capture({form,name:'question'});
+ assert.match(await desk.ask('protection',0,'test'),/Explain this insulation test/);
+ assert.doesNotMatch(await desk.ask('protection',0,'report'),/Explain this insulation test/);
+ assert.deepEqual(sent,[]);
+ await desk.submit(form);
+ assert.deepEqual(sent,[{op:'discuss',data:{op:'start',viewer:uid,mentor,kind:'report',
+  area:'protection',variant:0,text:'Explain this insulation test',nonce:form.dataset.nonce}}]);
+ assert.deepEqual(routes,['discussion/'+thread]);
+ assert.doesNotMatch(await desk.ask('protection',0,'test'),/Explain this insulation test/);
+});

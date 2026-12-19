@@ -82,10 +82,12 @@ export function consultations({t,tr,esc,btn,link,note,head,api,viewer,english,go
     </section>${list.length?`<section class="panel stack"><h3>${t('موعد مع خبير مسجّل','Book a listed mentor')}</h3>${list.map(e=>link('book/'+e.user_id+'/'+id+'/'+c.variant+'/consult',escName(e.display_name)+' · '+t('عرض المواعيد','View times'),'CalendarDays','btn soft')).join('')}</section>`:''}
     ${link('experts/'+id,t('دليل التخصّص والتقديم كخبير','Directory and mentor applications'),'UsersRound','bare')}</aside></div>`;
  }
- const readForm=f=>{
-  const c=context(f.dataset.area,+f.dataset.variant,f.dataset.kind,english());
-  const data={text:f.elements.question.value.trim(),nonce:f.dataset.nonce};
-  saved.set(keyOf({...c,kind:form.dataset.kind}),data);return {c,data};
+ const readForm=form=>{
+  const {area,variant,kind,nonce}=form.dataset;
+  const c=context(area,+variant,kind,english());
+  const data={text:form.elements.question.value.trim(),nonce};
+  // A breaker test becomes a report on the server, but has its own local draft.
+  saved.set(keyOf({...c,kind}),data);return {c,data};
  };
  let pending=null;
  function remember(slot,key){if(pending?.key===key&&location.hash.startsWith('#ask/'))slotDrafts.set(slot,pending);pending=null}
