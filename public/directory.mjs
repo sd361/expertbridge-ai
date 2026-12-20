@@ -1,7 +1,7 @@
 import {I} from './icons.mjs';
 import {scene,symbol} from './plant-art.mjs';
 import {phases,departments,branches,section,fromPath,isPhase,department,searchSections,stageAsk} from './phases.mjs';
-import {equipment,kitFor} from './fieldwise/equipment.mjs';
+import {equipment,kitFor,matchingKit} from './fieldwise/equipment.mjs';
 import {findArea} from './practice.mjs';
 
 // Task-specific tools are offered only where the calculator actually fits the topic.
@@ -38,13 +38,13 @@ export function directory({t,tr,btn,link,english}){
    ${symbol(d.icon,22)}<span>${discLabel(d)}${english()?'':`<small dir="ltr">${d.name[1]}</small>`}</span>
    </a>`).join('')}</div>`;
  }
- function card(s,search=false){
-  const b=s.branch;
-  return `<a class="topic-link" href="#stage/${s.path}">
+ function card(s,search=false,match){
+  const b=s.branch,kit=b.id==='lab'?match:null;
+  return `<a class="topic-link" href="#stage/${s.path}${kit?'/'+kit.id:''}">
   <span class="topic-symbol sym-${b.icon}">${symbol(b.icon,30)}</span>
   <span class="topic-desc">${search?`<small>${tr(s.phase.name)} · ${tr(s.dept.name)}</small>`:''}
-  <span class="topic-name"><strong>${tr(b.name)}</strong>${english()?'':`<span dir="ltr">${b.name[1]}</span>`}</span>
-  <span class="topic-goal">${tr(s.summary)}</span></span><i>${arrow()}</i></a>`;
+  <span class="topic-name"><strong>${tr(kit?.name||b.name)}</strong>${english()?'':`<span dir="ltr">${(kit||b).name[1]}</span>`}</span>
+  <span class="topic-goal">${kit?tr(b.name):tr(s.summary)}</span></span><i>${arrow()}</i></a>`;
  }
  function quick(){
   return `<div class="shortcuts">
@@ -60,7 +60,7 @@ export function directory({t,tr,btn,link,english}){
   if(!phase||!dept)return missing();
   return `<div class="directory">
    <div class="path-heading"><div><h1>${t('مراحل المشروع','Project phases')}</h1><p>${t('اختَر المرحلة، وبعدها التخصص اللي تشتغل عليه.','Choose the project phase and your discipline.')}</p></div>
-   <label class="topic-search">${I('Search',20)}<input type="search" id="section-search" dir="auto" autocomplete="off" maxlength="70" aria-label="${t('بحث في الأقسام','Search sections')}" placeholder="${t('ابحث عن قسم أو معدّة، مثل PMS','Search sections or equipment, e.g. PMS')}"></label></div>
+   <label class="topic-search">${I('Search',20)}<input type="search" id="section-search" dir="${t('rtl','ltr')}" autocomplete="off" maxlength="70" aria-label="${t('بحث في الأقسام','Search sections')}" placeholder="${t('ابحث عن قسم أو معدّة','Find a section or equipment')}"></label></div>
    <div id="path-content">${nav(phase,dept)}
     <div class="topic-grid">${branches[dept.id].map(b=>card(section(phase.id,dept.id,b.id))).join('')}</div>
    </div>
@@ -72,8 +72,8 @@ export function directory({t,tr,btn,link,english}){
   const q=el.value.trim(),box=document.getElementById('path-results');
   document.getElementById('path-content').hidden=!!q;
   box.hidden=!q;
-  const rows=q?searchSections(q):[];
-  box.innerHTML=q?`<div class="row search-meta"><b role="status">${rows.length?t('نتائج البحث','Matches')+' · '+rows.length:t('ماكو نتيجة. جرّب كلمة مثل ريليه أو مضخة.','No matches. Try relay or pump.')}</b>${btn('clear-search',t('كل الأقسام','All sections'),'X','bare')}</div><div class="topic-grid">${rows.map(s=>card(s,true)).join('')}</div>`:'';
+  const rows=q?searchSections(q):[],match=matchingKit(q);
+  box.innerHTML=q?`<div class="row search-meta"><b role="status">${rows.length?t('نتائج البحث','Matches')+' · '+rows.length:t('ماكو نتيجة. جرّب كلمة مثل ريليه أو مضخة.','No matches. Try relay or pump.')}</b>${btn('clear-search',t('كل الأقسام','All sections'),'X','bare')}</div><div class="topic-grid">${rows.map(s=>card(s,true,match)).join('')}</div>`:'';
  }
  function missing(){return `<div class="panel empty center"><h2>${t('هذا الفرع غير موجود','Section unavailable')}</h2>${link('home',t('العودة للأقسام','All sections'),'House')}</div>`}
  function testLab(s,kit){

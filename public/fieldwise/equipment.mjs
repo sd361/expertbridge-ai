@@ -1,4 +1,4 @@
-import {fromPath,stageMode} from '../phases.mjs';
+import {fromPath,stageMode,termsFor} from '../phases.mjs';
 const insulation=['مقاومة العزل','Insulation resistance','MΩ'];
 const windings=['مقاومة الملفات','Winding resistance','Ω'];
 const asset=(id,ar,en,tests)=>({id,name:[ar,en],tests});
@@ -21,6 +21,15 @@ export const equipment=[
  ])
 ];
 export const kitFor=id=>equipment.find(k=>k.id===id);
+export function matchingKit(q){
+ const words=termsFor(q);
+ const has=(...list)=>list.some(w=>words.includes(w));
+ if(has('ct')||has('current','تيار')&&has('transformer','محول','محوله'))return kitFor('ct');
+ if(has('motor','موتور','محرك','محركات'))return kitFor('motor');
+ if(has('cable','كابل','كيبل','كابلات'))return kitFor('cable');
+ if(has('breaker','vcb','بريكر','قاطع','قواطع'))return kitFor('breaker');
+ if(has('transformer','محول','محوله'))return kitFor('transformer');
+}
 export const testsFor=doc=>kitFor(doc?.kit)?.tests||equipment[0].tests;
 export const kitArea=(kit,i)=>kit==='breaker'&&i===2?'logic':'protection';
 export function reportAsk(doc,index){

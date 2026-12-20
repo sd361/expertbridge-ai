@@ -6,7 +6,7 @@ import {phases,departments,branches,pathList,fromPath,stageAsk,searchSections} f
 import {directory} from '../public/directory.mjs';
 import {context} from '../public/consultations.mjs';
 import {blank,normalize,pack,unpack,payload} from '../public/fieldwise/records.mjs';
-import {equipment,reportAsk,testsFor} from '../public/fieldwise/equipment.mjs';
+import {equipment,reportAsk,testsFor,matchingKit} from '../public/fieldwise/equipment.mjs';
 import {fieldwise} from '../public/fieldwise/ui.mjs';
 import {findArea} from '../public/practice.mjs';
 const language=en=>({
@@ -52,6 +52,11 @@ test('Arabic and English phase search, invalid links and cross-category input',(
  assert.ok(searchSections('commissioning transformer').some(s=>s.path==='commissioning/electrical/lab'));
  assert.equal(searchSections('commissioning compressor')[0].path,'commissioning/mechanical/compressors');
  assert.deepEqual(searchSections('   '),[]);
+ assert.ok(searchSections('CT').length<12);
+ for(const [q,id] of [['محولة تيار','ct'],['الكيبل','cable'],['VCB','breaker'],['المحرك','motor'],['power transformer','transformer']]){
+  assert.equal(matchingKit(q).id,id);
+  assert.equal(searchSections(q).filter(s=>s.branch.id==='lab').length,3);
+ }
  for(const s of ['construction/__proto__/relay','bad/electrical/lab','operation/electrical/lab/extra','operation/mechanical/pms'])assert.equal(fromPath(s),null);
  assert.equal(context('logic',0,'stage-operation-electrical-pms'),null);
  assert.equal(context('pump',2,'stage-operation-electrical-relay'),null);

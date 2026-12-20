@@ -180,6 +180,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  .kit-list{grid-template-columns:1fr}
  .detail{padding-top:5px}
 }
+@media(min-width:721px) and (max-width:945px){
+ .phase-copy b,[dir=ltr] .phase-copy b{font-size:16px}
+ .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{width:34%;inset-inline-end:1%}
+}
 @media(max-width:820px){
  .phase-tile .phase-art{width:35%;bottom:3%;inset-inline-end:0}
  .phase-tile{padding:14px}
@@ -192,9 +196,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 }
 @media(max-width:720px){
  .topic-grid{grid-template-columns:minmax(0,1fr);gap:10px}
- .phase-tile{display:grid;justify-items:center;align-content:end;padding:9px 4px;min-height:143px}
+ .phase-tile{display:grid;justify-items:center;align-content:end;padding:83px 4px 9px;min-height:143px}
  .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{width:100%;height:77px;top:3px;inset-inline-end:0}
- .phase-copy{display:block;text-align:center}.phase-index{display:none}
+ .phase-copy{display:block;text-align:center;align-self:end}.phase-index{display:none}
  .picked{top:7px;inset-inline-end:6px;width:17px;height:17px}.picked svg{width:11px}
  .dual{gap:2px}
  .phase-copy b,[dir=ltr] .phase-copy b{font-size:15px}
@@ -245,10 +249,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{height:69px}
  .phase-copy b,[dir=ltr] .phase-copy b{font-size:14px}
  .phase-copy small{font-size:10px}
- .phase-tabs{gap:7px}
+ .phase-tabs{gap:7px}.phase-tile{padding-top:76px}
  .disc-tabs{margin:11px 0 14px}
  .disc-tabs a{flex-direction:column;gap:4px;padding:9px 3px 12px;line-height:1.45;flex:1;text-align:center}
- .disc-tabs a:nth-child(2){flex:1.38}
+ .disc-tabs a:nth-child(2){flex:1.65}
  .disc-tabs a:nth-child(2):lang(en){flex:1.56}
  .topic-link{gap:11px;padding:13px}
  .topic-symbol{width:43px;height:46px}
@@ -270,7 +274,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 }
 @media(max-width:405px){
  .phase-copy b,[dir=ltr] .phase-copy b{font-size:clamp(11px,3.3vw,13px)}
- .phase-tile{padding-inline:1px;min-height:116px}
+ .phase-tile{padding-inline:1px;padding-top:69px;min-height:116px}
  .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{height:62px}
  .phase-copy small{font-size:10px}
  .disc-tabs a{font-size:13px}.disc-tabs a:lang(en){font-size:12px}

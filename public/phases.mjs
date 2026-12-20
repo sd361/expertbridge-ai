@@ -14,7 +14,7 @@ export const branches={
  electrical:[
   branch('relay','ريليات الحماية','Protection relays','protection','relay','ريلي ريليه رلي حماية ريلاي CT VT trip relay'),
   branch('pms','نظام إدارة القدرة','PMS','logic','pms','SCADA HMI ادارة الطاقة بي ام اس قاطع'),
-  branch('lab','مختبر فحص المعدات الكهربائية','Electrical test lab','protection','tester','المختبر فحوصات فحص عزل test lab ميكر ميجر قاطع محولة تيار محول محرك كهربائي كابل قدرة breaker cable transformer motor CT'),
+  branch('lab','مختبر فحص المعدات الكهربائية','Electrical test lab','protection','tester','المختبر فحوصات فحص عزل test lab ميكر ميجر قاطع قواطع بريكر محولة تيار محول محركات محرك موتور كهربائي كابل كيبل كابلات قدرة باور vcb circuit breaker cable transformer motor current power CT'),
   branch('power','القوى الكهربائية','Power','power','tower','باور البور SLD جهد محطات توليد switchgear سويج غير busbar مولد')
  ],
  instrumentation:[
@@ -155,12 +155,13 @@ export const pathList=phases.flatMap(p=>departments.flatMap(d=>branches[d.id].ma
 export const pathName=(s,en=false)=>[s.phase,s.dept,s.branch].map(node=>node.name[+en]).join(' · ');
 export const stageMode=(s,suffix='')=>'stage-'+s.path.replaceAll('/','-')+suffix;
 export const stageAsk=s=>'ask/'+s.area+'/'+s.variant+'/'+stageMode(s);
+export const termsFor=x=>x.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ً-ْـ]/g,'')
+ .split(/[^a-z0-9ء-ي]+/).filter(Boolean).map(w=>w.length>3?w.replace(/^ال/,''):w);
 export function searchSections(value){
- const norm=x=>x.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/[ً-ْـ]/g,'').replace(/[^a-z0-9ء-ي]+/g,' ').trim();
- const words=norm(value).split(' ').filter(Boolean);
+ const words=termsFor(value);
  if(!words.length)return [];
  return pathList.filter(s=>{
-  const terms=norm([s.phase.name,s.phase.id==='commissioning'?'كمشننك كومشننغ كوميشننغ فحص تسليم':s.phase.id==='construction'?'كونستركشن تركيب انشاءات':'اوبريشن عمليات',s.dept.name,s.dept.id==='instrumentation'?'انسترومنت انسارومنت انسترمنت':s.dept.id==='mechanical'?'ميكانيكا ميكانيكي':'كهرباء كهربائيه',s.branch.name,s.branch.keywords,s.summary,s.source,s.record].flat().join(' '));
-  return words.every(w=>terms.includes(w));
+  const terms=termsFor([s.phase.name,s.phase.id==='commissioning'?'كمشننك كومشننغ كوميشننغ فحص تسليم':s.phase.id==='construction'?'كونستركشن تركيب انشاءات':'اوبريشن عمليات',s.dept.name,s.dept.id==='instrumentation'?'انسترومنت انسارومنت انسترمنت':s.dept.id==='mechanical'?'ميكانيكا ميكانيكي':'كهرباء كهربائيه',s.branch.name,s.branch.keywords,s.summary,s.source,s.record].flat().join(' '));
+  return words.every(w=>/^[a-z]{1,3}$/.test(w)?terms.includes(w):terms.some(term=>term.includes(w)));
  });
 }
