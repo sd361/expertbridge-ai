@@ -1,5 +1,3 @@
-import {findNote} from './field-notes.mjs';
-import {findTopic} from './management-data.mjs';
 import {fromPath,pathName,isPhase} from './phases.mjs';
 import {kitFor,kitArea} from './fieldwise/equipment.mjs';
 import {areas,findArea,makeCase} from './practice.mjs';
@@ -31,18 +29,6 @@ export function context(id,number,mode,en=false){
   if(!k||!p||extra!==undefined||id!==kitArea(k.id,variant))return null;
   const title=[p.name[+en],k.name[+en],k.tests[variant][+en]].join(' · ');
   return {...base,kind:'report',title,back:'inspection',text:t('أحتاج شرح بند «'+title+'». شلون أقارن النتيجة بمرجع الفحص؟','How do I compare the result for '+title+' with the test reference?')};
- }
- if(typeof mode==='string'&&mode.startsWith('management-')){
-  const x=findTopic(mode.slice(11));
-  if(!x||id!=='bids'||variant!==0)return null;
-  const title=x.name[+en];
-  return {...base,kind:'topic',title,back:'management/'+x.id,text:t('في موضوع «'+title+'»، '+x.story[0]+' شلون أوثّق القرار وأي مستند أراجع؟','Regarding '+title+', '+x.story[1]+' How should I document the decision and what should I check?')};
- }
- if(typeof mode==='string'&&mode.startsWith('note-')){
-  const n=findNote(mode.slice(5));
-  if(!n||n.route.area!==id||n.route.variant!==variant)return null;
-  const title=n.name[+en];
-  return {...base,kind:'topic',title,back:'library/'+n.id,text:title+' — '+n.question[+en]};
  }
  if(mode==='test'&&id===(variant===2?'logic':'protection')){
   const title=tests[variant][+en];

@@ -1,13 +1,6 @@
-# ExpertBridge × Fieldwise · 0.9
+# ExpertBridge × Fieldwise · 0.8
 
 One main repository and one Node service. The integrated web app is served at [ExpertBridge](https://expertbridge-sd361.onrender.com/#home). The same user session works for practice, consultations, reports and sessions.
-
-## الإدارة والعقود والمكتبة الميدانية
-
-* تضم [الإدارة والعقود](https://expertbridge-sd361.onrender.com/#management) ثمانية مسارات و26 حالة ونموذجاً قابلاً للتعبئة. ابدأ بـ[نطاق ربط الضاغط](https://expertbridge-sd361.onrender.com/#management/scope) أو جرّب مقارنة العروض والقيمة المكتسبة والمستخلصات وأوامر التغيير. الحاسبات أمثلة تدريبية بفرضيات مشروحة. تحدد الوثائق المعتمدة قواعد الشراء والتعاقد الفعلية.
-* يربط [الدليل الميداني](https://expertbridge-sd361.onrender.com/#library) 18 حالة تدريبية بفروع الهندسة وإدارة المشروع. استخدم السؤال المرتبط بالحالة للوصول إلى فئة الخبراء المناسبة. الأمثلة معاد صياغتها وتستخدم بيانات افتراضية، ولا تُوزع المستندات أو الرسومات الأصلية.
-* في [سجل المتابعة](https://expertbridge-sd361.onrender.com/#management/register) أضف الإجراء والدور المسؤول والموعد والمرجع ثم تتبّع المتأخر والمغلق. السجل والحاسبات وحقول النماذج في ذاكرة التبويب، وتُمسح عند التحديث أو تغيير الحساب. يُصدّر السجل إلى CSV، ويستعيد نسخة JSON للسجل فقط. احتفظ بالتنزيلات في مكان خاص. لا تضع معلومات حساسة.
-* للمراجعة العامة يمكن الرجوع إلى [معايير تقييم المشتريات](https://www.worldbank.org/ext/en/what-we-do/project-procurement/rated-criteria) و[إدارة العقود](https://pubdocs.worldbank.org/en/277011537214902995/CONTRACT-MANAGEMENT-GUIDANCE-September-19-2018-Final.pdf) و[إدارة القيمة المكتسبة](https://www.energy.gov/projectmanagement/earned-value-management).
 
 ## مراحل المشروع
 
@@ -17,7 +10,7 @@ One main repository and one Node service. The integrated web app is served at [E
 * [أجهزة القياس والتحكّم](https://expertbridge-sd361.onrender.com/#stage/commissioning/instrumentation) تشمل المعايرة والحلقات وأنظمة التحكّم والصمامات.
 * [الميكانيك](https://expertbridge-sd361.onrender.com/#stage/operation/mechanical) يشمل المضخات والضواغط والتوربينات والأنابيب.
 * في [مختبر الفحص الكهربائي](https://expertbridge-sd361.onrender.com/#stage/commissioning/electrical/lab) اختر نوع المعدّة ثم «فتح استمارة الفحص». تتغيّر الخانات حسب النوع. سجّل البيانات مع الوحدات المعروضة واذكر مرجع الفحص. استخدم «اسأل خبير» على البند الذي تريد مناقشته. الاستمارات للتوثيق ولا تحدد قيم القبول.
-* على الهاتف تظهر المكتبة والتمارين والدورات والجلسات والخطة ضمن «المزيد». يحتفظ «التمارين» بالتمارين المصححة ومتابعة النتائج.
+* على الهاتف تظهر الدورات والجلسات والخطة ضمن «المزيد». يحتفظ «التمارين» بالتمارين المصححة ومتابعة النتائج.
 
 The section index uses stable phase, discipline and branch IDs. The optional report fields `section` and `kit` fit the existing private JSON record. Read and write validation keeps the original breaker form available for older records. No database migration is required. Mentor questions use existing specialties, and the editable prompt supplies the specific phase and subject. All examples use synthetic records and do not control equipment.
 

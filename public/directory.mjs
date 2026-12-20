@@ -1,7 +1,5 @@
-import {matchTopics} from './management-data.mjs';
-import {notes,searchNotes} from './field-notes.mjs';
 import {I} from './icons.mjs';
-import {symbol} from './plant-art.mjs';
+import {scene,symbol} from './plant-art.mjs';
 import {phases,departments,branches,section,fromPath,isPhase,department,searchSections,stageAsk} from './phases.mjs';
 import {equipment,kitFor,matchingKit} from './fieldwise/equipment.mjs';
 import {findArea} from './practice.mjs';
@@ -29,18 +27,16 @@ export function directory({t,tr,btn,link,english}){
   </div>`;
  }
  function nav(phase,dept){
-  const idx=phases.indexOf(phase);
-  const names=['مرحلة الإنشاء','التشغيل التجريبي','مرحلة التشغيل'];
-  return `<section class="project-hero">
-   <div class="hero-body">
-    <div class="phase-overline" dir="ltr"><i></i>0${idx+1} &nbsp; / &nbsp; 03 &nbsp; · &nbsp; ${t(phase.name[1].toUpperCase(),'PROJECT PHASES')}</div>
-    <h1>${t(names[idx],phase.name[1])}</h1><p>${tr(phase.focus)}</p>
-   </div>
-   <div class="phase-tabs" aria-label="${t('اختر المرحلة','Choose a phase')}">${phases.map((p,i)=>`<a href="#${homeRoute(p,dept)}" class="phase-tile"${tab(p===phase)}><span>0${i+1}</span>${tr(p.name)}</a>`).join('')}</div>
-   </section>
-   <div class="dept-selector"><h2>${t('التخصصات الهندسية','Engineering disciplines')}</h2>
-    <div class="dept-links" aria-label="${t('التخصص','Discipline')}">${departments.map(d=>`<a href="#${homeRoute(phase,d)}"${tab(d===dept)}>${symbol(d.icon,20)}<span>${discLabel(d)}</span></a>`).join('')}</div>
-   </div>`;
+  return `<div class="phase-tabs" aria-label="${t('اختر المرحلة','Choose a phase')}">${phases.map((p,i)=>`<a href="#${homeRoute(p,dept)}" class="phase-tile"${tab(p===phase)}>
+    ${scene(p.id)}
+    <div class="phase-copy"><span class="phase-index" dir="ltr">0${i+1}<i></i></span>
+     ${labels(p)}
+    </div>
+    ${p===phase?`<span class="picked">${I('Check',14)}</span>`:''}
+  </a>`).join('')}</div>
+  <div class="disc-tabs" aria-label="${t('التخصص','Discipline')}">${departments.map(d=>`<a href="#${homeRoute(phase,d)}"${tab(d===dept)}>
+   ${symbol(d.icon,22)}<span>${discLabel(d)}${english()?'':`<small dir="ltr">${d.name[1]}</small>`}</span>
+   </a>`).join('')}</div>`;
  }
  function card(s,search=false,match){
   const b=s.branch,kit=b.id==='lab'?match:null;
@@ -51,19 +47,20 @@ export function directory({t,tr,btn,link,english}){
   <span class="topic-goal">${kit?tr(b.name):tr(s.summary)}</span></span><i>${arrow()}</i></a>`;
  }
  function quick(){
-  return `<div class="entry-pair">
-    <a href="#management"><span class="entry-icon">${I('BriefcaseBusiness',25)}</span><div><strong>${t('الإدارة والعقود','Management & contracts')}</strong><small>${t('المناقصات والمستخلصات والمطالبات','Tenders, payments and claims')}</small></div>${arrow()}</a>
-    <a href="#library"><span class="entry-icon">${I('LibraryBig',25)}</span><div><strong>${t('المكتبة الميدانية','Field library')}</strong><small>${t('حالات من الرسومات وسجلات الفحص','Drawing and inspection cases')}</small></div>${arrow()}</a>
+  return `<div class="shortcuts">
+    ${[
+     ['field/logic','Gauge',t('مراجعة عطل','Review a fault')],
+     ['reports','ClipboardList',t('تقارير الفحص','Inspection reports')],
+     ['inbox','Send',t('رسائلي','Messages')]
+    ].map(([to,icon,title])=>`<a href="#${to}">${I(icon,20)}${title}${arrow()}</a>`).join('')}
   </div>`;
- }
- function searchBox(){
-  const label=t('ابحث عن معدّة، موضوع أو عقد','Find equipment, topics or contracts');
-  return `<label class="topic-search global-search">${I('Search',20)}<input type="search" id="section-search" dir="${t('rtl','ltr')}" autocomplete="off" maxlength="70" aria-label="${label}" placeholder="${label}"></label>`;
  }
  function landing(phaseId='construction',deptId='electrical'){
   const phase=isPhase(phaseId),dept=department(deptId);
   if(!phase||!dept)return missing();
-  return `<div class="directory portal">
+  return `<div class="directory">
+   <div class="path-heading"><div><h1>${t('مراحل المشروع','Project phases')}</h1><p>${t('اختَر المرحلة، وبعدها التخصص اللي تشتغل عليه.','Choose the project phase and your discipline.')}</p></div>
+   <label class="topic-search">${I('Search',20)}<input type="search" id="section-search" dir="${t('rtl','ltr')}" autocomplete="off" maxlength="70" aria-label="${t('بحث في الأقسام','Search sections')}" placeholder="${t('ابحث عن قسم أو معدّة','Find a section or equipment')}"></label></div>
    <div id="path-content">${nav(phase,dept)}
     <div class="topic-grid">${branches[dept.id].map(b=>card(section(phase.id,dept.id,b.id))).join('')}</div>
    </div>
@@ -73,16 +70,10 @@ export function directory({t,tr,btn,link,english}){
  }
  function search(el){
   const q=el.value.trim(),box=document.getElementById('path-results');
-  if(!box)return;
   document.getElementById('path-content').hidden=!!q;
   box.hidden=!q;
-  if(!q){box.innerHTML='';return}
-  const rows=searchSections(q),match=matchingKit(q),admin=matchTopics(q),lib=searchNotes(q);
-  const count=rows.length+admin.length+lib.length;
-  const results=(list,to,title)=>list.length?`<section class="track-panel"><h3>${title}</h3>${list.map(x=>`<a class="mg-row" href="#${to}/${x.id}">${tr(x.name)}${arrow()}</a>`).join('')}</section>`:'';
-  box.innerHTML=`<div class="row search-meta"><b role="status">${count?t('نتائج البحث','Matches')+' · '+count:t('لا توجد نتيجة. جرّب ريليه أو مطالبة.','No matches. Try relay or claim.')}</b>${btn('clear-search',t('كل الأقسام','All sections'),'X','bare')}</div>
-  <div class="stack">${results(admin,'management',t('الإدارة والعقود','Management & contracts'))}${results(lib,'library',t('المكتبة الميدانية','Field library'))}
-  <div class="topic-grid">${rows.map(s=>card(s,true,match)).join('')}</div></div>`;
+  const rows=q?searchSections(q):[],match=matchingKit(q);
+  box.innerHTML=q?`<div class="row search-meta"><b role="status">${rows.length?t('نتائج البحث','Matches')+' · '+rows.length:t('ماكو نتيجة. جرّب كلمة مثل ريليه أو مضخة.','No matches. Try relay or pump.')}</b>${btn('clear-search',t('كل الأقسام','All sections'),'X','bare')}</div><div class="topic-grid">${rows.map(s=>card(s,true,match)).join('')}</div>`:'';
  }
  function missing(){return `<div class="panel empty center"><h2>${t('هذا الفرع غير موجود','Section unavailable')}</h2>${link('home',t('العودة للأقسام','All sections'),'House')}</div>`}
  function testLab(s,kit){
@@ -138,12 +129,10 @@ export function directory({t,tr,btn,link,english}){
      ${labCase?link('lab/'+s.area+'/'+s.variant,t('تمرين إضافي','More practice')+' · '+tr(area.label),'CircuitBoard','btn plain'):''}
      ${dept==='instrumentation'&&id!=='controls'?link('lesson/loop-0',t('درس إشارة 4–20 mA','4–20 mA lesson'),'BookOpen','bare'):''}
     </section>`:''}
-    <section class="track-panel"><h3>${I('LibraryBig',20)}${t('من المكتبة الميدانية','From the field library')}</h3>
-    ${notes.filter(n=>n.branch===id).sort((x,y)=>Number(y.route.phase.id===phase)-Number(x.route.phase.id===phase)).map(n=>`<a class="mg-row" href="#library/${n.id}">${tr(n.name)}${arrow()}</a>`).join('')}</section>
     <section class="panel family"><h2>${tr(s.dept.name)}</h2>
     ${branches[dept].map(b=>`<a href="#stage/${phase}/${dept}/${b.id}"${tab(b===s.branch)}>${symbol(b.icon,20)}${tr(b.name)}${arrow()}</a>`).join('')}</section>
    </aside></div>
   </div>`;
  }
- return {landing,searchBox,detail,strip,search,answer};
+ return {landing,detail,strip,search,answer};
 }
