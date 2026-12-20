@@ -7,7 +7,7 @@
   "id": "/",
   "start_url": "/#home",
   "scope": "/",
-  "background_color": "#f4f7fa",
+  "background_color": "#f5f7f9",
   "theme_color": "#102f4d",
   "icons": [
     {
@@ -22,6 +22,14 @@
     }
   ],
   "shortcuts": [
+    {
+      "name": "الإدارة والعقود",
+      "url": "/#management"
+    },
+    {
+      "name": "مكتبة التمارين",
+      "url": "/#library"
+    },
     {
       "name": "Fieldwise",
       "url": "/#field"

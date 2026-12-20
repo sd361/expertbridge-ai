@@ -1,6 +1,16 @@
-# ExpertBridge × Fieldwise · 0.8
+# ExpertBridge × Fieldwise · 0.9
 
 One main repository and one Node service. The integrated web app is served at [ExpertBridge](https://expertbridge-sd361.onrender.com/#home). The same user session works for practice, consultations, reports and sessions.
+
+## الإدارة والعقود
+
+في [مسار الإدارة](https://expertbridge-sd361.onrender.com/#management) تابع مشروع مركز تعلّم افتراضي من الميثاق والتخطيط إلى الشراء والتنفيذ والإقفال. لكل موضوع نموذج تفاعلي وتصدير CSV. تستعمل الحاسبات فرضيات تدريبية، وتخضع القرارات الفعلية للعقد والتعليمات المعمول بها.
+
+يتيح [سجل المتابعة](https://expertbridge-sd361.onrender.com/#management/register) تعيين الأدوار والمواعيد وإغلاق الإجراءات وتصدير السجل. نزّل نسخة JSON للاستعادة. تبقى بيانات السجل والنماذج والحاسبات في التبويب وتُمسح عند التحديث أو تغيير الحساب. استخدم بيانات افتراضية.
+
+تعرض [مكتبة التمارين](https://expertbridge-sd361.onrender.com/#library) مسائل حسابية قصيرة ببيانات مصطنعة. يمكن فتح الفرع الهندسي أو موضوع الإدارة المرتبط أو إعداد سؤال للخبير.
+
+Public background reading includes [rated criteria](https://www.worldbank.org/ext/en/what-we-do/project-procurement/rated-criteria), [contract management](https://pubdocs.worldbank.org/en/277011537214902995/CONTRACT-MANAGEMENT-GUIDANCE-September-19-2018-Final.pdf) and [earned value](https://www.energy.gov/projectmanagement/earned-value-management).
 
 ## مراحل المشروع
 
@@ -10,7 +20,7 @@ One main repository and one Node service. The integrated web app is served at [E
 * [أجهزة القياس والتحكّم](https://expertbridge-sd361.onrender.com/#stage/commissioning/instrumentation) تشمل المعايرة والحلقات وأنظمة التحكّم والصمامات.
 * [الميكانيك](https://expertbridge-sd361.onrender.com/#stage/operation/mechanical) يشمل المضخات والضواغط والتوربينات والأنابيب.
 * في [مختبر الفحص الكهربائي](https://expertbridge-sd361.onrender.com/#stage/commissioning/electrical/lab) اختر نوع المعدّة ثم «فتح استمارة الفحص». تتغيّر الخانات حسب النوع. سجّل البيانات مع الوحدات المعروضة واذكر مرجع الفحص. استخدم «اسأل خبير» على البند الذي تريد مناقشته. الاستمارات للتوثيق ولا تحدد قيم القبول.
-* على الهاتف تظهر الدورات والجلسات والخطة ضمن «المزيد». يحتفظ «التمارين» بالتمارين المصححة ومتابعة النتائج.
+* على الهاتف تظهر المكتبة والتمارين والدورات والجلسات والخطة ضمن «المزيد». يحتفظ «التمارين» بالتمارين المصححة ومتابعة النتائج.
 
 The section index uses stable phase, discipline and branch IDs. The optional report fields `section` and `kit` fit the existing private JSON record. Read and write validation keeps the original breaker form available for older records. No database migration is required. Mentor questions use existing specialties, and the editable prompt supplies the specific phase and subject. All examples use synthetic records and do not control equipment.
 

@@ -35,42 +35,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 .topic-search input[type=search]:not([type=radio],[type=range],[type=checkbox]){margin:0;background:#fff;border:1px solid #d1dfeb;padding:11px 46px 11px 46px;min-height:48px;font-size:15px;border-radius:13px;box-shadow:var(--shadow)}
 .topic-search input::placeholder{color:#596f83}
 .search-meta{margin:5px 0 15px}
-.phase-tabs,.disc-tabs,.shortcuts,.stage-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
-.phase-tile{
- --roof:#f3fafd;--face:#d6e6f0;--side:#a5c1d5;--dark:#1e4664;--signal:#089b98;--wire:#517c9c;--shade:#bfd7e675;
- display:flex;align-items:center;isolation:isolate;position:relative;overflow:hidden;
- padding:22px 23px;min-height:158px;border:1px solid #d8e3ec;border-radius:var(--tile);
- background:linear-gradient(110deg,#e9f1f8,#fff 76%);box-shadow:var(--shadow)
-}
-.phase-tile:before{content:'';position:absolute;inset:0;z-index:-2;background-size:21px 21px;background-image:linear-gradient(0deg,#698ea823 1px,transparent 1px),linear-gradient(90deg,#698ea823 1px,transparent 1px);mask-image:linear-gradient(90deg,#0009,transparent 68%)}
-.phase-tile[aria-current]{
- --face:#23618b;--roof:#65b9d1;--side:#154669;--dark:#0b2b48;--signal:#ffc46c;--wire:#a2eee3;--shade:#051b313d;
- color:#fff;background:linear-gradient(115deg,#114e68,#102e4d 69%);border-color:#133957;box-shadow:0 5px 15px #093b5720
-}
-.phase-tile[aria-current]:before{background-image:linear-gradient(0deg,#a0d6eb29 1px,transparent 1px),linear-gradient(90deg,#a0d6eb29 1px,transparent 1px)}
-.phase-tile .phase-art{position:absolute;inset-inline-end:2%;bottom:4%;width:44%;max-height:91%;z-index:-1;color:#537894}
-.phase-tile[aria-current] .phase-art{color:#8ccddd}
-.phase-copy{display:grid;align-items:center;justify-items:start;gap:13px}
-.phase-index,.picked{display:flex;justify-content:center;align-items:center}
-.phase-index{color:#58728b;font:700 13px/1.4 Arial;letter-spacing:1.3px;gap:8px}
-.phase-index i{width:26px;height:2px;background:currentColor;opacity:.45}
-.phase-tile[aria-current] .phase-index{color:#7bede0}
-.picked{position:absolute;inset-inline-end:14px;top:14px;width:23px;height:23px;border-radius:50%;background:#71e3ca;color:#093e47}
-.picked svg{stroke-width:3}
+.stage-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 .dual{display:flex;flex-direction:column;gap:4px}
 .dual b{font-size:clamp(19px,1.65vw,24px);line-height:1.45}
 .dual small{font:500 14px/1.3 Arial;color:#4c687f;align-self:flex-start}
-.phase-tile[aria-current] .dual small{color:#c0d8e7}
-[dir=ltr] .phase-tile:before{transform:scaleX(-1)}
-[dir=ltr] .phase-copy b{font-size:clamp(17px,1.57vw,22px)}
-[dir=ltr] .phase-tile .phase-art{width:40%;inset-inline-end:1%}
-.disc-tabs{display:flex;align-items:stretch;gap:30px;margin:23px 0 20px;border-bottom:1px solid #d4e0eb}
-.disc-tabs a,.shortcuts a,.topic-link,.topic-name,.topic-symbol,.phase-links,.phase-links a,.family a,.breadcrumbs,.stage-switch a,.kit-options,.kit-list>div{display:flex;align-items:center}
-.disc-tabs a{padding:13px 7px 16px;color:#576f84;gap:10px;font-size:17px;position:relative;font-weight:700}
-.disc-tabs a small{display:inline-block;color:#5b7185;font:400 13px/1.1 Arial;margin-inline:8px}
-.disc-tabs a[aria-current],.disc-tabs a:hover{color:var(--teal)}
-.disc-tabs a[aria-current]:after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:#07837a;border-radius:4px 4px 0 0}
-.disc-tabs a[aria-current] small{color:var(--teal)}
+.topic-link,.topic-name,.topic-symbol,.phase-links,.phase-links a,.family a,.breadcrumbs,.stage-switch a,.kit-options,.kit-list>div{display:flex;align-items:center}
 .topic-grid,.kit-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px var(--gap)}
 .topic-link{padding:20px 21px;min-height:109px;gap:16px;background:white;border:1px solid var(--border);border-radius:var(--tile);box-shadow:var(--shadow)}
 .topic-symbol{display:grid;place-items:center;flex-shrink:0;width:58px;height:58px;border-radius:16px;background:#e5f0fe;color:#235eac}
@@ -83,14 +52,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 .topic-name span{font:500 13px/1.4 Arial;color:#62788e}
 .topic-goal{font-size:14px;color:#50677e;line-height:1.7}
 .topic-link i{margin-inline-start:auto;display:grid;place-items:center;color:#637e99}
-.shortcuts{background:#e9eff4;border:1px solid #dfe8ef;border-radius:14px;padding:10px 0;gap:0;margin:24px 0 0}
-.shortcuts a{min-height:36px;font-size:15px;line-height:1.5;font-weight:700;gap:10px;justify-content:center;color:#284964}
-.shortcuts a+a{border-inline-start:1px solid #cddae6}
-.shortcuts svg:first-child{color:#106f73}
-.shortcuts svg:last-child{width:16px;color:#57738e;margin-inline-start:6px}
 @media(hover:hover){
- .phase-tile:not([aria-current]):hover,.topic-link:hover{transform:translateY(-2px);border-color:#83b3c6;box-shadow:0 6px 15px #23495e0d}
- .shortcuts a:hover,.topic-link:hover i,.phase-links a:hover,.family a:hover{color:#007066}
+ .topic-link:hover{transform:translateY(-2px);border-color:#83b3c6;box-shadow:0 6px 15px #23495e0d}
+ .topic-link:hover i,.phase-links a:hover,.family a:hover{color:#007066}
 }
 /* Topic, training and equipment views */
 .detail{padding-top:12px}
@@ -141,7 +105,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 #main [hidden]{display:none!important}
 @media(max-width:1249px){
  nav a{padding:9px 7px;font-size:14px;gap:5px}
- .phase-tile{min-height:143px;padding:20px}
  .top .btn{padding-inline:10px}
  .top{gap:6px}
  .brand{font-size:18px;gap:7px}.brand img{width:37px}
@@ -162,14 +125,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  nav .more-nav i{inset-inline-end:5px}
  nav{gap:3px;background:white;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
  .directory{--gap:12px;padding-top:22px}
- .phase-tile{min-height:128px;padding:16px}
- .phase-tile .phase-art{width:40%}
- .phase-copy{gap:10px}
- .phase-index{font-size:12px}
  .dual b{font-size:18px}.dual small{font-size:13px}
- .disc-tabs{gap:19px;margin:15px 0}
- .disc-tabs a{font-size:16px;padding:12px 4px;gap:7px}
- .disc-tabs a small{font-size:12px;margin-inline:6px}
  .topic-link{padding:14px;gap:12px;min-height:100px}
  .topic-grid{gap:12px}.topic-symbol{width:49px;height:49px;border-radius:13px}
  .topic-symbol svg{width:26px}
@@ -181,40 +137,21 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  .detail{padding-top:5px}
 }
 @media(min-width:721px) and (max-width:945px){
- .phase-copy b,[dir=ltr] .phase-copy b{font-size:16px}
- .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{width:34%;inset-inline-end:1%}
 }
 @media(max-width:820px){
- .phase-tile .phase-art{width:35%;bottom:3%;inset-inline-end:0}
- .phase-tile{padding:14px}
- .disc-tabs a small{display:none}
  .project-cols{grid-template-columns:minmax(0,1fr)}
  .kit-list{grid-template-columns:repeat(2,minmax(0,1fr))}
- .shortcuts a{font-size:14px;gap:6px}
  .detail-name .topic-symbol{width:49px;height:49px}
- [dir=ltr] .phase-tile .phase-art{width:33%}
 }
 @media(max-width:720px){
  .topic-grid{grid-template-columns:minmax(0,1fr);gap:10px}
- .phase-tile{display:grid;justify-items:center;align-content:end;padding:83px 4px 9px;min-height:143px}
- .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{width:100%;height:77px;top:3px;inset-inline-end:0}
- .phase-copy{display:block;text-align:center;align-self:end}.phase-index{display:none}
- .picked{top:7px;inset-inline-end:6px;width:17px;height:17px}.picked svg{width:11px}
  .dual{gap:2px}
- .phase-copy b,[dir=ltr] .phase-copy b{font-size:15px}
- .phase-copy small{font-size:11px;align-self:center}
  .path-heading{align-items:stretch;flex-direction:column;gap:12px;margin-bottom:15px}
  .path-heading p{font-size:14px}
  .topic-search{width:100%;max-width:none}
  .topic-search input[type=search]:not([type=radio],[type=range],[type=checkbox]){font-size:16px;min-height:45px;padding-block:8px}
  .topic-search input::placeholder{font-size:14px}
- .disc-tabs{justify-content:space-around;gap:4px}
- .disc-tabs a{justify-content:center;gap:6px;font-size:14px;padding:12px 5px}
- .disc-tabs svg{width:20px}
  .topic-link{min-height:84px}
- .shortcuts a{font-size:13px;flex-direction:column;text-align:center}
- .shortcuts svg:last-child{display:none}
- .shortcuts{margin-top:16px}
  .detail-top{flex-wrap:wrap}.detail h1{font-size:23px}
  .detail h1 bdi{font-size:14px}
  .detail-name{gap:12px}
@@ -245,15 +182,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  .brand{font-size:17px}
 }
 @media(max-width:540px){
- .phase-tile{min-height:129px}
- .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{height:69px}
- .phase-copy b,[dir=ltr] .phase-copy b{font-size:14px}
- .phase-copy small{font-size:10px}
- .phase-tabs{gap:7px}.phase-tile{padding-top:76px}
- .disc-tabs{margin:11px 0 14px}
- .disc-tabs a{flex-direction:column;gap:4px;padding:9px 3px 12px;line-height:1.45;flex:1;text-align:center}
- .disc-tabs a:nth-child(2){flex:1.65}
- .disc-tabs a:nth-child(2):lang(en){flex:1.56}
  .topic-link{gap:11px;padding:13px}
  .topic-symbol{width:43px;height:46px}
  .topic-name strong{font-size:16px}.topic-desc{gap:4px}
@@ -273,11 +201,6 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  .fw-page .section h1{font-size:22px}
 }
 @media(max-width:405px){
- .phase-copy b,[dir=ltr] .phase-copy b{font-size:clamp(11px,3.3vw,13px)}
- .phase-tile{padding-inline:1px;padding-top:69px;min-height:116px}
- .phase-tile .phase-art,[dir=ltr] .phase-tile .phase-art{height:62px}
- .phase-copy small{font-size:10px}
- .disc-tabs a{font-size:13px}.disc-tabs a:lang(en){font-size:12px}
  .kit-box .actions .btn{width:100%}
  .stage-switch a{font-size:12px}
  .topic-link{gap:9px;padding:12px 10px}
@@ -288,14 +211,11 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  .account svg{display:none}
  .top .account bdi{max-width:58px}
  .top .lang{padding-inline:5px}
- .shortcuts a{font-size:12px}
  .topic-goal{font-size:13px}
  .topic-name strong{font-size:15px}
- .shortcuts svg:first-child{width:19px}
  .path-heading h1{font-size:23px}
  .path-heading p{font-size:13px}
 }
 @media print{
- .phase-links,.breadcrumbs,.stage-switch,.family,.topic-search,.shortcuts{display:none}
  .project-origin .bare{color:#111}.sample-log,.sample-log b{color:#111;background:#fff}
 }
