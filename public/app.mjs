@@ -94,7 +94,7 @@ function chrome(section){
  const groups={0:t('مساحة العمل','Workspace'),4:t('التعلّم','Learning'),8:t('التواصل','Connect')};
  const more=!['home','management','field','experts'].includes(active);
  $('#header').innerHTML=`<div class="rail">${brand}<nav aria-label="${t('التنقل الرئيسي','Main navigation')}">
- ${items.map(([p,ic,txt],i)=>`${groups[i]?'<span class="nav-label">'+groups[i]+'</span>':''}<a href="#${p}" class="nav-${p}" ${active===p?'aria-current="page"':''}>${I(ic,20)}<span>${txt}</span>${p==='home'?'<span class="short-nav">'+t('الهندسة','Engineering')+'</span>':p==='management'?'<span class="short-nav">'+t('العقود','Contracts')+'</span>':''}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}
+ ${items.map(([p,ic,txt],i)=>`${groups[i]?'<span class="nav-label">'+groups[i]+'</span>':''}<a href="#${p}" class="nav-${p}" ${active===p?'aria-current="page"':''}>${I(ic,20)}<span>${txt}</span>${p==='home'?'<span class="short-nav">'+t('الهندسة','Engineering')+'</span>':p==='management'?'<span class="short-nav">'+t('إدارة وعقود','Contracts')+'</span>':''}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}
  <button type="button" class="more-nav ${more?'nav-current':''}" data-act="more" aria-haspopup="dialog"><svg aria-hidden="true" width="21" height="20" viewBox="0 0 24 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="10" r="2"/></svg>${t('المزيد','More')}</button></nav>
  <div class="rail-end">${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div></div>
  <div class="wrap top">${brand}<div class="top-place">${I(items.find(x=>x[0]===active)?.[1]||'House',20)}${pageTitle}</div>

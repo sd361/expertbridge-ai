@@ -75,7 +75,7 @@ export function management({t,tr,btn,link,esc,viewer,render,toast,missing,go}){
  const state=x=>x.closed?t('مغلق','Closed'):late(x)?t('متأخر','Overdue'):t('مفتوح','Open');
  const heads=()=>[t('الموضوع','Topic'),t('الإجراء','Action'),t('الدور المسؤول','Responsible role'),t('الموعد','Due date'),t('المرجع','Reference'),t('الحالة','Status')];
  function tracker(pre){
-  const [subject,action,owner,due,ref]=heads(),item=editDraft||rows[editing]||draft,group=item?.topic||pre||'scope';
+  const [subject,action,owner,due,ref]=heads(),item=editDraft||rows[editing]||draft,group=item?.topic||pre||'charter';
   const visible=rows.map((x,i)=>({x,i})).filter(({x})=>filter==='all'||(filter==='done'?x.closed:filter==='late'?late(x):!x.closed));
   return `<div class="mg">${crumb()}${title(register(),btn('print',t('طباعة','Print'),'ClipboardList','bare'))}
    <p class="hint local-only">${I('LockKeyhole',17)} ${t('البيانات تبقى في هذا التبويب وتُمسح عند التحديث أو تبديل الحساب. نزّل نسخة JSON لاستعادتها لاحقاً. استخدم أدواراً ورموزاً عامة.','This tab only. Reloading or changing accounts clears the register. Download JSON to restore it later. Use generic roles and references.')}</p>
