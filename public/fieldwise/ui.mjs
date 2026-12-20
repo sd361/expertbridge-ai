@@ -1,6 +1,8 @@
+import {fromPath,pathName} from '../phases.mjs';
+import {kitFor,testsFor,reportAsk} from './equipment.mjs';
 import {I} from '../icons.mjs';
 import {tracks,track,spec,recommend,sample,analyze} from './model.mjs';
-import {states,limits,tests,blank,normalize,pack,unpack} from './records.mjs';
+import {states,limits,blank,normalize,pack,unpack} from './records.mjs';
 
 export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,render,go}){
  const inputs=new Map();
@@ -80,7 +82,7 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
  const storage=()=>t('المسودات المؤقتة تختفي عند تحديث الصفحة أو تبديل الحساب. نزّل نسخة خاصة أو احفظ بحسابك قبل الخروج. لا تُدخل معلومات سرّية.','Temporary records clear on reload or account change. Download a private copy or save to your account. Omit confidential data.');
  function card(item,mode){
   const d=item.body||item;
-  return `<div class="fw-record"><span>${I(track(d.track)?.icon||'ClipboardList',22)}</span><div><bdi>${esc(d.tag)}</bdi><p>${esc(d.date)} · ${status(d.status)} · ${esc(tr(track(d.track)?.label||['','']))}</p></div>${action(mode,t('فتح','Open'),'ArrowUpRight','btn plain',item.id)}</div>`;
+  return `<div class="fw-record"><span>${I(track(d.track)?.icon||'ClipboardList',22)}</span><div><bdi>${esc(d.tag)}</bdi><p>${esc(d.date)} · ${status(d.status)} · ${esc(tr(fromPath(d.section)?.branch.name||track(d.track)?.label||['','']))}</p></div>${action(mode,t('فتح','Open'),'ArrowUpRight','btn plain',item.id)}</div>`;
  }
  async function reports(){
   let cloud='';
@@ -104,6 +106,12 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
     <label>${t('ملف تقارير خاص','Private report file')}<input type="file" accept=".json,application/json" data-fw-import></label><div id="fw-imported"></div>
     <p class="hint">${t('حتى 100 تقرير في الملف. بيانات الدخول والمرفقات لا تنتقل.','Up to 100 reports per file. Credentials and attachments are excluded.')}</p></div></div></div>`;
  }
+ function trail(d){
+  const scope=fromPath(d.section);
+  if(!scope)return '';
+  const kit=kitFor(d.kit);
+  return '<div class="project-origin">'+link('stage/'+scope.path+(kit?'/'+kit.id:''),pathName(scope,english())+(kit?' · '+tr(kit.name):''),'BookOpen','bare')+'</div>';
+ }
  function editor(){
   if(!edit)edit=blankForm('protection');
   const d=edit.body;
@@ -113,12 +121,13 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
   }).join('');
   return `<div class="fw-page">${head(t('تقرير فحص','Inspection report'),storage(),link('reports',t('كل التقارير','All reports'),'ClipboardList','bare'))}
     <form autocomplete="off" data-form="fw-doc" class="stack panel fw-doc">
-    <div class="fw-grid"><label>${t('القسم','Section')}<select name="track" ${d.readings.length?'disabled':''}>${tracks.map(a=>`<option value="${a.id}" ${d.track===a.id?'selected':''}>${tr(a.label)}</option>`).join('')}</select></label>
+    ${trail(d)}
+    <div class="fw-grid">${d.section?`<div><strong>${t('الفرع','Section')}</strong><p>${tr(fromPath(d.section).branch.name)}</p></div>`:`<label>${t('القسم','Section')}<select name="track" ${d.readings.length?'disabled':''}>${tracks.map(a=>`<option value="${a.id}" ${d.track===a.id?'selected':''}>${tr(a.label)}</option>`).join('')}</select></label>`}
     <label>${t('حالة التقرير','Report status')}<select name="status"><option value="Draft">${status('Draft')}</option><option value="Completed" ${d.status==='Completed'?'selected':''}>${status('Completed')}</option></select></label>${fields}</div>
     ${d.readings.length?summary(analyze(d.track,d.readings,english())):''}
-    <details ${d.values.some(Boolean)||d.track==='protection'?'open':''}><summary>${t('نتائج فحص القاطع الاختيارية','Optional circuit breaker test records')}</summary>
-    ${tests.map(([ar,en,unit],i)=>`<div class="fw-grid"><label>${t(ar,en)} <bdi>${unit}</bdi><input dir="auto" name="v${i}" maxlength="110" value="${esc(d.values[i])}"></label><label>${t('حالة الفحص','Test status')}<select name="s${i}">${states.map((v,k)=>`<option ${v===d.statuses[i]?'selected':''} value="${v}">${choices()[k]}</option>`).join('')}</select></label></div>${link('ask/'+(i===2?'logic':'protection')+'/'+i+'/test',t('اسأل خبير عن ','Ask a mentor about ')+t(ar,en),'UsersRound','bare fw-test-ask')}`).join('')}</details>
-    <p class="hint">${hint()}</p><div class="actions"><button class="btn fw-green">${I('ClipboardList',18)} ${t('حفظ مؤقت ومعاينة','Keep temporarily and preview')}</button>${link('ask/'+d.track+'/0/report',t('اسأل خبير','Ask a mentor'),'UsersRound','btn soft report-ask')}${link('reports',t('التقارير','Reports'),'','bare')}</div></form></div>`;
+    ${!d.section||d.kit||d.values.some(Boolean)?`<details ${d.values.some(Boolean)||d.track==='protection'?'open':''}><summary>${d.kit?t('سجل الفحص · ','Test record · ')+tr(kitFor(d.kit).name):t('نتائج فحص القاطع الاختيارية','Optional circuit breaker test records')}</summary>
+    ${testsFor(d).map(([ar,en,unit],i)=>`<div class="fw-grid"><label>${t(ar,en)} <bdi>${unit}</bdi><input dir="auto" name="v${i}" maxlength="110" value="${esc(d.values[i])}"></label><label>${t('حالة الفحص','Test status')}<select name="s${i}">${states.map((v,k)=>`<option ${v===d.statuses[i]?'selected':''} value="${v}">${choices()[k]}</option>`).join('')}</select></label></div>${link(reportAsk(d,i),t('اسأل خبير عن ','Ask a mentor about ')+t(ar,en),'UsersRound','bare fw-test-ask')}`).join('')}</details>`:''}
+    <p class="hint">${hint()}</p><div class="actions"><button class="btn fw-green">${I('ClipboardList',18)} ${t('حفظ مؤقت ومعاينة','Keep temporarily and preview')}</button>${link(reportAsk(d),t('اسأل خبير','Ask a mentor'),'UsersRound','btn soft report-ask')}${link('reports',t('التقارير','Reports'),'','bare')}</div></form></div>`;
  }
  function record(){
   if(!edit||!normalize(edit.body))return link('reports',t('افتح التقارير','Open reports'),'ClipboardList');
@@ -127,16 +136,16 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
   return `<div class="fw-page fw-print">${head(t('معاينة التقرير','Inspection preview'),'',link('reports',t('التقارير','Reports'),'ClipboardList','bare'))}
   <article class="panel stack fw-doc">
   <div class="row"><b dir="ltr">FIELDWISE × EXPERTBRIDGE</b><small>${status(d.status)} ${revision?'· v'+revision:''}</small></div>
-  <h2><bdi>${esc(d.tag)}</bdi> · ${tr(track(d.track).label)}</h2>
+  ${trail(d)}<h2><bdi>${esc(d.tag)}</bdi> · ${tr(fromPath(d.section)?.branch.name||track(d.track).label)}</h2>
   ${d.example?note(t('يتضمّن قراءات تدريبية','Includes simulated readings')):''}
   <dl class="fw-data">${Object.entries(labels()).filter(([key])=>d[key]).map(([key,title])=>`<div><dt>${title}</dt><dd dir="auto">${esc(d[key])}</dd></div>`).join('')}</dl>
   ${out?`<div class="fw-grid">${s.inputs.map((n,i)=>`<div>${n.name} · <bdi dir="ltr">${esc(d.readings[i])} ${n.unit}</bdi></div>`).join('')}</div>${summary(out)}`:''}
-  ${(d.track==='protection'||d.values.some(Boolean)||d.statuses.some(v=>v!=='Not tested'))?`<table><thead><tr><th>${t('الفحص','Test')}</th><th>${t('القراءة','Reading')}</th><th>${t('الحالة','State')}</th></tr></thead><tbody>${tests.map(([ar,en,unit],i)=>`<tr><td>${t(ar,en)}</td><td><bdi dir="ltr">${esc(d.values[i]||'—')} ${d.values[i]?unit:''}</bdi></td><td>${choices()[states.indexOf(d.statuses[i])]}</td></tr>`).join('')}</tbody></table>`:''}
+  ${(d.track==='protection'&&(!d.section||d.kit)||d.values.some(Boolean)||d.statuses.some(v=>v!=='Not tested'))?`<table><thead><tr><th>${t('الفحص','Test')}</th><th>${t('القراءة','Reading')}</th><th>${t('الحالة','State')}</th></tr></thead><tbody>${testsFor(d).map(([ar,en,unit],i)=>`<tr><td>${t(ar,en)}</td><td><bdi dir="ltr">${esc(d.values[i]||'—')} ${d.values[i]?unit:''}</bdi></td><td>${choices()[states.indexOf(d.statuses[i])]}</td></tr>`).join('')}</tbody></table>`:''}
   <p>${hint()}</p></article>
   <div class="fw-doc stack noprint">
   <div class="actions">${authenticated()?action('save',t('حفظ خاص بحسابي','Save to my account'),'LockKeyhole','btn fw-green'):''}${action('download',t('تنزيل ملف خاص','Download private file'),'ArrowUpRight','btn soft')}${btn('print',t('طباعة / PDF','Print / PDF'),'ClipboardList','btn plain')}${link('inspection',t('تعديل','Edit'),'','bare')}${action('remove',t('حذف','Delete'),'X','bare red')}</div>
   <p class="hint">${storage()}</p>
-  ${link('ask/'+d.track+'/'+(out?.v||0)+'/report',t('اسأل خبير','Ask a mentor'),'UsersRound','btn fw-green')}
+  ${link(d.section?reportAsk(d):'ask/'+d.track+'/'+(out?.v||0)+'/report',t('اسأل خبير','Ask a mentor'),'UsersRound','btn fw-green')}
   ${link(out?.lab||'lab/'+d.track+'/0',t('تدرّب على حالة مشابهة','Practise a related case'),'CircuitBoard','btn soft')}</div></div>`;
  }
  function listen(el){
@@ -144,10 +153,10 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
   if(form?.dataset.form==='fw-route'){symptom=el.value;matches=null}
   if(form?.dataset.form==='fw-doc'&&edit){
    const key=el.name;
-   if(key==='track'&&track(el.value))form.querySelector('.report-ask')?.setAttribute('href','#ask/'+el.value+'/0/report');
+   if(key==='track'&&!edit.body.section&&track(el.value))form.querySelector('.report-ask')?.setAttribute('href','#ask/'+el.value+'/0/report');
    if(/^v[0-3]$/.test(key))edit.body.values[+key[1]]=el.value;
    else if(/^s[0-3]$/.test(key))edit.body.statuses[+key[1]]=el.value;
-   else if(Object.hasOwn(limits,key)||key==='status'||key==='track'&&!edit.body.readings.length)edit.body[key]=el.value;
+   else if(Object.hasOwn(limits,key)||key==='status'||key==='track'&&!edit.body.readings.length&&!edit.body.section)edit.body[key]=el.value;
   }
   if(form?.dataset.form==='fw-review'&&/^n[0-3]$/.test(el.name)){
    const id=form.dataset.track,row=section(id);row.raw[+el.name[1]]=el.value;
@@ -190,10 +199,18 @@ export function fieldwise({t,tr,esc,btn,link,head,note,api,viewer,english,toast,
    const which=sampleRow.id;
    inputs.set(which,{raw:sampleRow.rows[+id],demo:false,done:false});sampleRow=null;await render();focus('.fw-readings input, .fw-readings select');return;
   }
-  if(['attach','new'].includes(what)){
+  if(['attach','new','template'].includes(what)){
+   const [path,asset]=id?.split(':')||[];
+   const scope=what==='template'?fromPath(path):null;
+   const kit=kitFor(asset);
+   if(what==='template'&&(!scope||(scope.branch.id==='lab'?!kit:!!asset)))return;
    if(edit&&!temporary.some(x=>x.id===edit.id&&JSON.stringify(x.body)===JSON.stringify(edit.body))&&
       !confirm(t('بدء تقرير جديد وترك التعديلات الحالية؟','Start a new report and discard current edits?')))return;
-   const obj=blankForm(what==='attach'?id:'protection');
+   const obj=blankForm(scope?.area||(what==='attach'?id:'protection'));
+   if(scope){
+    obj.body.section=scope.path;
+    if(kit)Object.assign(obj.body,{kit:kit.id,equipment:tr(kit.name)});
+   }
    if(what==='attach'){
     const row=section(id);
     if(!row.done||!analyze(id,row.raw)?.metrics)return;

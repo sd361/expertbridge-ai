@@ -1,3 +1,5 @@
+import {fromPath,pathName,isPhase} from './phases.mjs';
+import {kitFor,kitArea} from './fieldwise/equipment.mjs';
 import {areas,findArea,makeCase} from './practice.mjs';
 import {lookup} from './lessons.mjs';
 import {tests} from './fieldwise/records.mjs';
@@ -9,6 +11,25 @@ export function context(id,number,mode,en=false){
  const area=findArea(id),variant=Number(number);
  if(!area||!Number.isInteger(variant)||variant<0||variant>3)return null;
  const base={area:id,variant,kind:mode,category:area.category,label:area.label[+en]};
+ if(typeof mode==='string'&&mode.startsWith('stage-')){
+  const [,phase,dept,branch,origin,asset,extra]=mode.split('-');
+  const scope=fromPath([phase,dept,branch].join('/'));
+  const kit=kitFor(asset);
+  if(!scope||scope.area!==id||scope.variant!==variant||extra!==undefined||
+     (origin!==undefined&&!['report','equipment'].includes(origin))||(origin==='equipment'&&!kit)||(asset!==undefined&&(!kit||branch!=='lab')))return null;
+  const name=pathName(scope,en)+(kit?' · '+kit.name[+en]:'');
+  const report=origin==='report';
+  const text=origin==='equipment'?t('بخصوص «'+name+'»، شنو أهم البيانات اللي أراجعها في سجل الفحص؟','For '+name+', what information should I review in the inspection record?'):report?t('أراجع تقرير «'+name+'». شنو المعلومات اللي أحتاجها حتى أفهم النتيجة؟','I am reviewing a report for '+name+'. What evidence should I look for?'):
+   t('في «'+name+'»، '+scope.question[0]+' ممكن تشرحها بمثال؟','In '+name+', '+scope.question[1]+' Could you explain with an example?');
+  return {...base,kind:report?'report':'topic',title:name,back:report?'inspection':'stage/'+scope.path+(kit?'/'+kit.id:''),text};
+ }
+ if(typeof mode==='string'&&mode.startsWith('asset-')){
+  const [,asset,stage,extra]=mode.split('-');
+  const k=kitFor(asset),p=isPhase(stage);
+  if(!k||!p||extra!==undefined||id!==kitArea(k.id,variant))return null;
+  const title=[p.name[+en],k.name[+en],k.tests[variant][+en]].join(' · ');
+  return {...base,kind:'report',title,back:'inspection',text:t('أحتاج شرح بند «'+title+'». شلون أقارن النتيجة بمرجع الفحص؟','How do I compare the result for '+title+' with the test reference?')};
+ }
  if(mode==='test'&&id===(variant===2?'logic':'protection')){
   const title=tests[variant][+en];
   return {...base,kind:'report',title,back:'inspection',text:t('أثناء مراجعة فحص «'+title+'»، شنو أحتاج من السجل حتى أفهم النتيجة وحدود تفسيرها؟','For the '+title+' record, what evidence should I look for and what can I conclude from the result?')};

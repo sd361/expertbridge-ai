@@ -1,3 +1,4 @@
+import {directory} from './directory.mjs';
 import {consultations} from './consultations.mjs';
 import {fieldwise} from './fieldwise/ui.mjs';
 import {question,track} from './fieldwise/model.mjs';
@@ -73,13 +74,14 @@ function toast(msg){
 }
 function chrome(section){
  document.documentElement.dir=t('rtl','ltr');document.documentElement.lang=t('ar','en');
- const items=[['home','House',t('الرئيسية','Home')],['field','Gauge',t('الميدان','Field')],['lab','CircuitBoard',t('المختبر','Practice')],['courses','LibraryBig',t('الدورات','Courses')],['experts','UsersRound',t('الخبراء','Experts')],['sessions','CalendarDays',t('جلساتي','Sessions')],['plan','Target',t('خطتي','My plan')]];
- const active=({ask:'experts',inbox:'sessions',discussion:'sessions',reports:'field',record:'field',inspection:'field',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
+ const items=[['home','House',t('الأقسام','Sections')],['field','Gauge',t('الميدان','Field')],['lab','CircuitBoard',t('التمارين','Practice')],['courses','LibraryBig',t('الدورات','Courses')],['experts','UsersRound',t('الخبراء','Experts')],['sessions','CalendarDays',t('جلساتي','Sessions')],['plan','Target',t('خطتي','My plan')]];
+ const active=({stage:'home',ask:'experts',inbox:'sessions',discussion:'sessions',reports:'field',record:'field',inspection:'field',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
  document.title=(items.find(x=>x[0]===active)?.[2]||'ExpertBridge')+' | ExpertBridge AI';
- $('#header').innerHTML=`<div class="wrap top"><a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt="">ExpertBridge <sup>AI</sup></a>
- <nav>${items.map(([p,ic,txt])=>`<a href="#${p}" ${active===p?'aria-current="page"':''}>${I(ic,19)}${txt}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}</nav>
+ $('#header').innerHTML=`<div class="wrap top"><a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt=""><span>ExpertBridge<small>FIELDWISE</small></span></a>
+ <nav aria-label="${t('التنقل الرئيسي','Main navigation')}">${items.map(([p,ic,txt])=>`<a href="#${p}" class="nav-${p}" ${active===p?'aria-current="page"':''}>${I(ic,19)}${txt}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}
+ <button type="button" data-act="more" class="more-nav ${['plan','courses','sessions'].includes(active)?'nav-current':''}" aria-haspopup="dialog"><svg aria-hidden="true" width="21" height="19" viewBox="0 0 24 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="10" r="2"/></svg>${t('المزيد','More')}${upcoming().length?`<i>${upcoming().length}</i>`:''}</button></nav>
  <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'','btn sign')}</div></div>`;
- $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.7</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
+ $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.8</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
 }
 function gallery(){
  return `<div class="grid">${courses.filter(c=>selected==='all'||selected===c.category).map(c=>{
@@ -91,10 +93,15 @@ function gallery(){
  }).join('')}</div>`;
 }
 function home(){
- const b=upcoming()[0], prompt=nextLesson(progress(),user?.enrolled.at(-1)), started=Object.keys(progress()).length>0;
- return `<div class="row hello"><h1>${user?`${t('أهلاً،','Hello,')} <bdi>${esc(user.name)}</bdi>`:t('ماذا تحب أن تتعلّم اليوم؟','What would you like to learn today?')}</h1>
- ${started?link('plan',`${Object.values(progress()).filter(Boolean).length} / 12 ${t('درساً','lessons')}`,'Target','bare'):link('lab',t('تمارين هندسية','Engineering practice')+' '+arrow(),'CircuitBoard','bare')}</div>
- <div class="feature">
+ const b=upcoming()[0],prompt=nextLesson(progress(),user?.enrolled.at(-1)),started=Object.keys(progress()).length>0;
+ return directoryUI.landing()+`
+ ${b?`<div class="row prompt"><span>${I('CalendarCheck')} ${status(b.status)} · ${esc(b.other)} ${when(b)}</span>${link('sessions',t('جلساتي','Sessions'),'','bare')}</div>`:''}
+ ${started&&prompt?`<div class="row prompt"><span>${I('BookOpenCheck')} ${t('تابع تعلّمك','Continue learning')} · ${tr(lookup(prompt).u.name)}</span>${link('lesson/'+prompt,t('متابعة','Continue')+' '+arrow(),'','bare')}</div>`:''}
+`;
+}
+function studyFeature(){
+ const b=upcoming()[0];
+ return ` <div class="feature">
  <section class="hero"><div class="intro"><span class="eyebrow">${I('SlidersHorizontal',17)}${t('مختبر تفاعلي','Interactive lab')}</span>
  <h2>${t('شلون تقرأ إشارة <br><bdi dir="ltr">4–20 mA</bdi>؟','How do you read a <br>4–20 mA signal?')}</h2>
  <p>${t('حرّك المؤشر وشوف شلون يتغيّر الضغط على مقياس من 0 إلى 10 بار.','Move the slider to see how pressure changes on a 0–10 bar gauge.')}</p>
@@ -103,14 +110,11 @@ function home(){
  <div><h2>${b?esc(b.other):t('تعلّم مع صديق','Learn with a friend')}</h2>${b?`${when(b)}<p>${esc(b.topic.slice(0,65))}</p>`:`<p>${t('حدّد موعداً وأرسل رابطاً خاصاً. بعد تأكيد الحجز، التَقيا بالصوت أو الفيديو.','Pick a time and share a private link. Confirm the request, then meet by voice or video.')}</p>`}</div>
  <div class="stack">${b?link('sessions',t('إدارة الحجز','Manage booking'),'CalendarDays'):btn('slot',t('أنشئ موعداً خاصاً','Create private slot'),'CalendarPlus')}${user?link('sessions',t('عرض جلساتي','All sessions')+' '+arrow(),'','bare'):btn('guest',t('جرّب بدون إيميل','Try without email'),'','bare')}</div></section>
  </div>
- ${started&&prompt?`<div class="row prompt"><span>${I('BookOpenCheck')} ${t('تابع تعلّمك','Continue learning')} · ${tr(lookup(prompt).u.name)}</span>${link('lesson/'+prompt,t('متابعة','Continue')+' '+arrow(),'','bare')}</div>`:''}
- ${fw.banner()}
- ${lab.rail()}
- <div class="row section"><h2>${t('الدورات القصيرة','Short courses')}</h2>${link('courses',t('كل الدورات','All courses')+' '+arrow(),'','bare')}</div>${gallery()}`;
+`;
 }
 function coursePage(){
  return head(t('الدورات','Courses'),t('اختر مساراً. في كل درس مثال وتمرين وسؤال قصير.','Each lesson includes an example, an exercise and a quick check.'))+
- `<div class="filters">${['all',...courses.map(c=>c.category)].map(k=>btn('filter',k==='all'?t('الكل','All'):cat(k),'',k===selected?'btn':'btn plain',k)).join('')}</div>`+gallery();
+ `<div class="filters">${['all',...courses.map(c=>c.category)].map(k=>btn('filter',k==='all'?t('الكل','All'):cat(k),'',k===selected?'btn':'btn plain',k)).join('')}</div>`+gallery()+`<div class="course-feature">${studyFeature()}</div>`;
 }
 function lesson(x){
  const {c,u,i,key}=x, joined=user?.enrolled.includes(c.id), next=c.units[i+1]?`lesson/${unitKey(c,i+1)}`:'plan', done=progress()[key];
@@ -214,7 +218,7 @@ async function render(top=false){
  if(call){call.close();call=null}
  $('#dialog').close();chrome(section);
  fw.checkUser();ask.identity();
- const routes={home,ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):fw.banner()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{html=await (Object.hasOwn(routes,section)?routes[section]():missing())}
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
@@ -262,6 +266,7 @@ function applyForm(){
 
 
 
+const directoryUI=directory({t,tr,btn,link,english:()=>en});
 const fw=fieldwise({t,tr,esc,btn,link,head,note,api,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
 const lab=workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
 const ask=consultations({t,tr,esc,btn,link,note,head,api,viewer:()=>user,english:()=>en,go:dest=>go(dest),toast,render,nice,lab,slotForm});
@@ -272,6 +277,15 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act==='section-answer')return directoryUI.answer(id,el);
+ if(act==='clear-search'){const input=$('#section-search');input.value='';directoryUI.search(input);input.focus();return}
+ if(act==='more')return modal(t('المزيد','More'),`<div class="stack more-actions">
+  ${link('courses',t('الدورات','Courses'),'LibraryBig','btn soft')}
+  ${link('sessions',t('جلساتي','Sessions'),'CalendarDays','btn soft')}
+  ${link('inbox',t('رسائلي','Messages'),'Send','btn soft')}
+  ${link('plan',t('خطتي','My plan'),'Target','btn soft')}
+  ${link('reports',t('تقارير الفحص','Inspection reports'),'ClipboardList','btn soft')}
+  ${!user?btn('guest',t('تجربة بدون إيميل','Try without email'),'UserRound','btn plain'):''}</div>`);
  if(act.startsWith('ask-'))return ask.action(act,id);
  if(act.startsWith('fw-'))return fw.act(act.slice(3),id);
  if(act==='calendar')return downloadCalendar(user?.bookings.find(b=>b.id===id));
@@ -362,6 +376,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
+ if(e.target.id==='section-search')return directoryUI.search(e.target);
  lab.listen(e.target);fw.listen(e.target);ask.capture(e.target);
  if(e.target.id==='currentInput'){
   current=+e.target.value;
@@ -377,7 +392,7 @@ window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('pagehide',()=>call?.close());
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 async function poll(){
- if(!user||!['sessions','home',''].includes(url()[0])||dialog.open||busy||document.hidden)return;
+ if(!user||$('#section-search')?.value||!['sessions','home',''].includes(url()[0])||dialog.open||busy||document.hidden)return;
  const before=JSON.stringify(user),id=version;
  try{
   const r=await api('state');

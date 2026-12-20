@@ -1,6 +1,18 @@
-# ExpertBridge × Fieldwise · 0.7
+# ExpertBridge × Fieldwise · 0.8
 
-One main repository and one Node service. The integrated web app is served at [ExpertBridge](https://expertbridge-sd361.onrender.com/#field). The same user session works for practice, consultations, reports and sessions.
+One main repository and one Node service. The integrated web app is served at [ExpertBridge](https://expertbridge-sd361.onrender.com/#home). The same user session works for practice, consultations, reports and sessions.
+
+## مراحل المشروع
+
+تبدأ [الأقسام](https://expertbridge-sd361.onrender.com/#home) بمرحلة الإنشاء. عند تبديل المرحلة يبقى التخصّص محدداً. داخل أي فرع يمكن الانتقال بين الإنشاء والتشغيل التجريبي والتشغيل لمقارنة مهام الفرع نفسه. ابحث مثلاً عن PMS أو مضخة. لكل مرحلة 3 تخصّصات و12 حالة قصيرة مع تفسير فوري. لا تدخل هذه الحالات في درجات التمارين القديمة.
+
+* [الكهرباء](https://expertbridge-sd361.onrender.com/#stage/construction/electrical) تشمل ريليات الحماية وإدارة القدرة ومختبر الفحص والقوى الكهربائية.
+* [أجهزة القياس والتحكّم](https://expertbridge-sd361.onrender.com/#stage/commissioning/instrumentation) تشمل المعايرة والحلقات وأنظمة التحكّم والصمامات.
+* [الميكانيك](https://expertbridge-sd361.onrender.com/#stage/operation/mechanical) يشمل المضخات والضواغط والتوربينات والأنابيب.
+* في [مختبر الفحص الكهربائي](https://expertbridge-sd361.onrender.com/#stage/commissioning/electrical/lab) اختر نوع المعدّة ثم «فتح استمارة الفحص». تتغيّر الخانات حسب النوع. سجّل البيانات مع الوحدات المعروضة واذكر مرجع الفحص. استخدم «اسأل خبير» على البند الذي تريد مناقشته. الاستمارات للتوثيق ولا تحدد قيم القبول.
+* على الهاتف تظهر الدورات والجلسات والخطة ضمن «المزيد». يحتفظ «التمارين» بالتمارين المصححة ومتابعة النتائج.
+
+The section index uses stable phase, discipline and branch IDs. The optional report fields `section` and `kit` fit the existing private JSON record. Read and write validation keeps the original breaker form available for older records. No database migration is required. Mentor questions use existing specialties, and the editable prompt supplies the specific phase and subject. All examples use synthetic records and do not control equipment.
 
 ## الدليل السريع
 
@@ -23,7 +35,7 @@ Apply `db/007_discussions.sql` after 006 on new projects. Run `tests/discussions
 * `public/fieldwise/` contains the bilingual calculators, local CSV reader and report editor. The CSV reader handles one header with four ordered columns and simple comma-separated data rows. No quoting. Use decimal points. Numeric comparisons use the idealized models explained in the exercises.
 * `server/main.mjs`, `server/cloud.mjs` and `db/006_fieldwise.sql` provide owner-only report access with explicit saves, up to 100 reports per user. Revisions prevent stale writes. New installations need this migration after 005. Exercise the transaction in `tests/fieldwise.sql` against a test project.
 * `fieldwise/standalone/` preserves the original Python PWA from `sd361/fieldwise-ai` at `12214f0db21ca85d8aad3e32b977d148b71773be` (tree `a525270776c7076b6ebaadfe336250f3c1762463`). It includes the original document-assisted AI and separate sign-in for reference. Its assets, database, service worker and Python runtime are outside the public root and are never started by the integrated server. Keep future work in this repository. No data or account migration is automatic.
-* The installable app caches a fixed allow-list of public UI files after a successful visit. The browser cache excludes API calls, account data, reports, rooms and uploads. Bump the cache version in `public/service.mjs` with any shell change. Close older tabs to activate the new worker. Calls, account access and private data require a network connection.
+* The installable app caches a fixed allow-list of public UI files after a successful visit. The browser cache excludes API calls, account data, reports, rooms and uploads. Bump the cache version in `public/service.mjs` with any shell change. Reload an existing tab after the new shell has installed. Save any open drafts first. Calls, account access and private data require a network connection.
 
 
 ## المختبر العملي

@@ -7,8 +7,8 @@
   "id": "/",
   "start_url": "/#home",
   "scope": "/",
-  "background_color": "#f5f7fc",
-  "theme_color": "#304bdc",
+  "background_color": "#f4f7fa",
+  "theme_color": "#102f4d",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -27,8 +27,8 @@
       "url": "/#field"
     },
     {
-      "name": "المختبر",
-      "url": "/#lab"
+      "name": "مختبر الفحص الكهربائي",
+      "url": "/#stage/commissioning/electrical/lab"
     },
     {
       "name": "تقارير الفحص",

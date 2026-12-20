@@ -1,11 +1,10 @@
 // Only the public, immutable-in-content shell belongs in this cache.
-const VERSION='eb-shell-v7-3';
-const assets=['/','/index.html','/app.mjs','/consultations.mjs','/art.mjs','/icons.mjs','/lessons.mjs','/practice.mjs','/workshop.mjs','/calendar.mjs','/room.mjs','/style.css','/practice.css','/Regular.woff','/Bold.woff','/mark.svg','/app.webmanifest','/icon-192.png','/icon-512.png','/fieldwise/ui.mjs','/fieldwise/model.mjs','/fieldwise/records.mjs','/fieldwise/ui.css'];
+const VERSION='eb-shell-v8-1';
+const assets=['/','/index.html','/app.mjs','/directory.mjs','/phases.mjs','/plant-art.mjs','/fieldwise/equipment.mjs','/project.css','/consultations.mjs','/art.mjs','/icons.mjs','/lessons.mjs','/practice.mjs','/workshop.mjs','/calendar.mjs','/room.mjs','/style.css','/practice.css','/Regular.woff','/Bold.woff','/mark.svg','/app.webmanifest','/icon-192.png','/icon-512.png','/fieldwise/ui.mjs','/fieldwise/model.mjs','/fieldwise/records.mjs','/fieldwise/ui.css'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(VERSION);
  await cache.addAll(assets.map(url=>new Request(url,{credentials:'omit',cache:'reload'})));
- // This compatible hotfix takes effect on the next navigation without closing
- // every other tab. Do not reload pages with in-progress forms or calls.
+ // Refresh the shell on the next navigation without interrupting open forms or calls.
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{

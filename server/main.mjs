@@ -103,11 +103,11 @@ async function handler(req,res){
  if(s&&s.until<=Date.now()){drop(handle);s=null}
  const run=(op,a={})=>s.guest?trial.action(s.guest,op,a):cloud.action(s,op,a);
  if(['GET','HEAD'].includes(req.method)){
-  if(path==='/healthz')return json(res,{ok:true,version:'0.7.0',accounts:cloud.enabled});
+  if(path==='/healthz')return json(res,{ok:true,version:'0.8.0',accounts:cloud.enabled});
   if(path==='/api/health'){
    limited('health'+ip,15);
    const ok=await cloud.check().catch(()=>false);
-   return json(res,{version:'0.7.0',database:ok?'connected':'unavailable',trial:true},ok?200:503);
+   return json(res,{version:'0.8.0',database:ok?'connected':'unavailable',trial:true},ok?200:503);
   }
   if(!path.startsWith('/api/'))return serveFile(req,res,path);
   limited('get'+ip,180);
@@ -250,7 +250,7 @@ export function makeServer(){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const port=Number(process.env.PORT||3000);
  makeServer().listen(port,process.env.RENDER?'0.0.0.0':'127.0.0.1',async()=>{
-  console.log('ExpertBridge + Fieldwise 0.7 • listening on '+port);
+  console.log('ExpertBridge + Fieldwise 0.8 • listening on '+port);
   if(cloud.enabled)console.log('Course catalog:',await cloud.check().catch(()=>false)?'4 tracks online':'connection needs review');
  });
 }

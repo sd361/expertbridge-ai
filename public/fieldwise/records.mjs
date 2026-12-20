@@ -1,10 +1,9 @@
+import {fromPath} from '../phases.mjs';
+import {equipment,kitFor} from './equipment.mjs';
 import {track,recommend,analyze} from './model.mjs';
 export const states=['Recorded','Not tested','Needs review'];
 export const limits={project:100,tag:80,equipment:120,location:100,engineer:90,notes:2200,reference:160,date:10};
-export const tests=[
- ['مقاومة العزل','Insulation resistance','GΩ'],['مقاومة التلامس','Contact resistance','µΩ'],
- ['حركة الفتح والغلق','Open / close operation',''],['دائرة الفصل','Trip circuit','']
-];
+export const tests=equipment[0].tests;
 export function blank(id='logic'){
  const d=new Date();
  return {track:track(id)?.id||'logic',tag:'',project:'',equipment:'',date:new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10),location:'',engineer:'',notes:'',reference:'',status:'Draft',values:['','','',''],statuses:Array(4).fill('Not tested'),readings:[],example:false};
@@ -14,6 +13,15 @@ const four=(a,ok)=>Array.isArray(a)&&a.length===4&&Array.from(a).every(ok);
 export function normalize(body){
  if(!body||!track(body.track)||!['Draft','Completed'].includes(body.status))return null;
  const obj={track:body.track,status:body.status,example:body.example===true};
+ if(body.section!==undefined){
+  const scope=fromPath(body.section);
+  if(!scope||scope.area!==body.track)return null;
+  obj.section=scope.path;
+  if(body.kit!==undefined){
+   if(scope.branch.id!=='lab'||!kitFor(body.kit))return null;
+   obj.kit=body.kit;
+  }
+ }else if(body.kit!==undefined)return null;
  for(const [key,n] of Object.entries(limits)){
   if(!validText(body[key],n))return null;
   obj[key]=body[key].trim();
