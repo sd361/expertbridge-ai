@@ -1,3 +1,4 @@
+import {management} from './management.mjs';
 import {directory} from './directory.mjs';
 import {consultations} from './consultations.mjs';
 import {fieldwise} from './fieldwise/ui.mjs';
@@ -74,14 +75,32 @@ function toast(msg){
 }
 function chrome(section){
  document.documentElement.dir=t('rtl','ltr');document.documentElement.lang=t('ar','en');
- const items=[['home','House',t('الأقسام','Sections')],['field','Gauge',t('الميدان','Field')],['lab','CircuitBoard',t('التمارين','Practice')],['courses','LibraryBig',t('الدورات','Courses')],['experts','UsersRound',t('الخبراء','Experts')],['sessions','CalendarDays',t('جلساتي','Sessions')],['plan','Target',t('خطتي','My plan')]];
- const active=({stage:'home',ask:'experts',inbox:'sessions',discussion:'sessions',reports:'field',record:'field',inspection:'field',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
- document.title=(items.find(x=>x[0]===active)?.[2]||'ExpertBridge')+' | ExpertBridge AI';
- $('#header').innerHTML=`<div class="wrap top"><a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt=""><span>ExpertBridge<small>FIELDWISE</small></span></a>
- <nav aria-label="${t('التنقل الرئيسي','Main navigation')}">${items.map(([p,ic,txt])=>`<a href="#${p}" class="nav-${p}" ${active===p?'aria-current="page"':''}>${I(ic,19)}${txt}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}
- <button type="button" data-act="more" class="more-nav ${['plan','courses','sessions'].includes(active)?'nav-current':''}" aria-haspopup="dialog"><svg aria-hidden="true" width="21" height="19" viewBox="0 0 24 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="10" r="2"/></svg>${t('المزيد','More')}${upcoming().length?`<i>${upcoming().length}</i>`:''}</button></nav>
- <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'','btn sign')}</div></div>`;
- $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.8</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
+ const items=[
+ ['home','House',t('الأقسام الهندسية','Engineering')],
+ ['management','BriefcaseBusiness',t('الإدارة والعقود','Management & contracts')],
+ ['field','Gauge',t('الميدان','Fieldwise')],
+ ['reports','ClipboardList',t('تقارير الفحص','Inspection reports')],
+ ['library','LibraryBig',t('المكتبة الميدانية','Field library')],
+ ['lab','CircuitBoard',t('التمارين','Practice')],
+ ['courses','GraduationCap',t('الدورات','Courses')],
+ ['plan','Target',t('خطتي','My plan')],
+ ['experts','UsersRound',t('الخبراء','Mentors')],
+ ['sessions','CalendarDays',t('جلساتي','My sessions')],
+ ['inbox','Send',t('رسائلي','Messages')]];
+ const active=({stage:'home',ask:'experts',discussion:'inbox',record:'reports',inspection:'reports',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
+ const pageTitle=items.find(x=>x[0]===active)?.[2]||'ExpertBridge';
+ document.title=pageTitle+' | ExpertBridge';
+ const brand=`<a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt=""><span>ExpertBridge<small>FIELDWISE</small></span></a>`;
+ const groups={0:t('مساحة العمل','Workspace'),4:t('التعلّم','Learning'),8:t('التواصل','Connect')};
+ const more=!['home','management','field','experts'].includes(active);
+ $('#header').innerHTML=`<div class="rail">${brand}<nav aria-label="${t('التنقل الرئيسي','Main navigation')}">
+ ${items.map(([p,ic,txt],i)=>`${groups[i]?'<span class="nav-label">'+groups[i]+'</span>':''}<a href="#${p}" class="nav-${p}" ${active===p?'aria-current="page"':''}>${I(ic,20)}<span>${txt}</span>${p==='home'?'<span class="short-nav">'+t('الهندسة','Engineering')+'</span>':p==='management'?'<span class="short-nav">'+t('العقود','Contracts')+'</span>':''}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}
+ <button type="button" class="more-nav ${more?'nav-current':''}" data-act="more" aria-haspopup="dialog"><svg aria-hidden="true" width="21" height="20" viewBox="0 0 24 20" fill="currentColor"><circle cx="4" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="10" r="2"/></svg>${t('المزيد','More')}</button></nav>
+ <div class="rail-end">${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div></div>
+ <div class="wrap top">${brand}<div class="top-place">${I(items.find(x=>x[0]===active)?.[1]||'House',20)}${pageTitle}</div>
+ ${active==='home'&&url().length<=3?directoryUI.searchBox():''}
+ <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'CircleUserRound','btn sign')}</div></div>`;
+ $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.9</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
 }
 function gallery(){
  return `<div class="grid">${courses.filter(c=>selected==='all'||selected===c.category).map(c=>{
@@ -217,8 +236,8 @@ async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
  if(call){call.close();call=null}
  $('#dialog').close();chrome(section);
- fw.checkUser();ask.identity();
- const routes={home,stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ fw.checkUser();ask.identity();desk.check();
+ const routes={home,management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{html=await (Object.hasOwn(routes,section)?routes[section]():missing())}
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
@@ -266,6 +285,7 @@ function applyForm(){
 
 
 
+const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
 const directoryUI=directory({t,tr,btn,link,english:()=>en});
 const fw=fieldwise({t,tr,esc,btn,link,head,note,api,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
 const lab=workshop({t,tr,esc,btn,link,head,arrow,note,api,get,save,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
@@ -277,9 +297,13 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act.startsWith('mg-'))return desk.act(act,id);
  if(act==='section-answer')return directoryUI.answer(id,el);
  if(act==='clear-search'){const input=$('#section-search');input.value='';directoryUI.search(input);input.focus();return}
  if(act==='more')return modal(t('المزيد','More'),`<div class="stack more-actions">
+  ${link('management',t('الإدارة والعقود','Management & contracts'),'BriefcaseBusiness','btn soft')}
+  ${link('library',t('المكتبة الميدانية','Field library'),'LibraryBig','btn soft')}
+  ${link('lab',t('التمارين','Practice'),'CircuitBoard','btn soft')}
   ${link('courses',t('الدورات','Courses'),'LibraryBig','btn soft')}
   ${link('sessions',t('جلساتي','Sessions'),'CalendarDays','btn soft')}
   ${link('inbox',t('رسائلي','Messages'),'Send','btn soft')}
@@ -294,7 +318,7 @@ async function click(act,id,el){
  if(act==='withFriend')return slotForm(id);
  if(act==='close')return dialog.close();
  if(act==='lang'){en=!en;save('eb-en',en);return render()}
- if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise مؤقتة. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings are temporary. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
+ if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise وسجل الإدارة ونتائج الحاسبات مؤقتة في التبويب. احتفظ بملفات التصدير بمكان خاص. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings, action register and calculators are temporary in this tab. Keep exports private. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
  if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});lab.erase();return render()}return}
  if(act==='account')return modal(esc(user.name),`<div class="stack">${ask.inboxLink()}${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
  if(act==='logout'){await api('logout',{});user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;dialog.close();return go('home')}
@@ -321,6 +345,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op==='mg-task')return desk.submit(form);
  if(op==='chat'||op==='ask')return ask.submit(form);
  if(op?.startsWith('fw-'))return fw.submit(form);
  const a=Object.fromEntries(new FormData(form));
@@ -376,6 +401,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
+ if(e.target.id==='desk-search'||e.target.dataset?.calc||e.target.dataset?.template||e.target.form?.dataset.form==='mg-task')return desk.input(e.target);
  if(e.target.id==='section-search')return directoryUI.search(e.target);
  lab.listen(e.target);fw.listen(e.target);ask.capture(e.target);
  if(e.target.id==='currentInput'){
@@ -387,7 +413,7 @@ document.addEventListener('input',e=>{
   $('#dialArc').setAttribute('stroke-dasharray',scaled(current,0,100)+' 100');
  }
 });
-document.addEventListener('change',e=>{if(e.target.matches('[data-fw-csv],[data-fw-import]'))fw.files(e.target)});
+document.addEventListener('change',e=>{if(e.target.id==='mg-restore')return desk.upload(e.target).catch(()=>toast(message('invalid')));if(e.target.matches('[data-fw-csv],[data-fw-import]'))fw.files(e.target)});
 window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('pagehide',()=>call?.close());
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
