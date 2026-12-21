@@ -111,8 +111,19 @@ Run one Node web service. The build command is `npm ci --ignore-scripts && npm t
 
 * Set SUPABASE_URL to your https project origin and SUPABASE_PUBLISHABLE_KEY to a publishable project key in the service environment. Do not supply a privileged database or service role key.
 * The existing test database already has the migrations. Only for a new Supabase project, apply db/001_initial_schema.sql, db/002_booking_availability.sql, db/beta.sql, db/004_practice.sql and db/005_practice_policy.sql in that order, each once, before exposing the service. In Supabase Authentication configure the public HTTPS app origin and redirect allowlist. Keep email verification on and validate delivery with a controlled address before public enrollment. A verified user returns to the sign-in form. This preview has no in-app password recovery. Run tests/roles.sql and tests/practice.sql only in a disposable test project as one transaction. It rolls back its fixtures.
-* The optional OpenAI assistant stays off without OPENAI_API_KEY. Enabling it is a separate billing and privacy decision. If enabled, explicit requests from signed-in users send the selected lesson and question to the Responses API. The separate review plan works from quiz results without an AI service.
+* The AI tutor at `/#tutor` works without a service key. The optional operator-managed OpenAI model remains off unless OPENAI_API_KEY is configured on the server. Enabling it is a separate billing decision. Set OPENAI_MODEL to change the existing Responses model. Keep all secrets out of source and client bundles.
 * No payments or recording of calls. Courses include 12 short lessons with checks, one 30-second silent explanatory video in two languages and an interactive current simulator. The material is for study. It does not authorize field operations or certification.
+
+## AI tutor
+
+Open `/#tutor` or follow **Ask AI** from a topic. Use `/#tutor/commissioning-electrical-pms` to focus a conversation. Signed-in learners get a suggested review from roadmap progress and lesson results. Guests and the single-file offline edition can study locally.
+
+* **Course tutor** runs in the tab. A small bilingual classifier identifies the study task. A weighted nearest-neighbour search selects course material, with explicit mappings for common terms. Explanations, calculations and quiz feedback use the curriculum. The tutor does not certify competence or mark roadmap checks complete.
+* **Browser AI** is offered in the online app if an English language model is already available through the browser's Prompt API.
+* **OpenRouter** is optional for permanent app accounts. Sign in, choose Connect OpenRouter, review the requested grant on the provider's page, and return to this same address. Save drafts before leaving. OAuth with PKCE exchanges a single-use code on the server. The authorization page suggests a one-hour expiry and a $0.01 key limit. The server fixes requests to `openrouter/free` and zero maximum prices. Availability and usage limits depend on the provider. No paid route is substituted.
+* The callback is restricted to the two published app origins in `server/tutor.mjs`. The server keeps the personal key in the current session in memory for up to an hour. Disconnecting, signing out, or a server restart removes it from the app. Revoke the grant separately at [OpenRouter](https://openrouter.ai/settings/keys). A suspended instance can lose sessions.
+* Cloud requests include the typed question, up to two recent exchanges in the selected mode, and public study context. The app does not attach reports, course grades, files or profile information. Do not include confidential material in chat. Provider policies apply to submitted text. The transcript lives only in memory and clears on reload, change of model, sign-out or New chat. Local and cloud histories are separate.
+* Run `npm test` to exercise the local model, every curriculum path, authentication boundaries, account isolation, callback validation, provider request constraints and delivery worker. Model exchange tests use synthetic provider responses.
 
 ## Private data and limits
 

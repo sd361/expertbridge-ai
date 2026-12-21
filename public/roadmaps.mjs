@@ -1,18 +1,12 @@
 import {I} from './icons.mjs';
-import {curriculum,sections,correct} from './mastery.mjs';
+import {tutorCatalog} from './tutor-model.mjs';
+import {sections,correct} from './mastery.mjs';
 
 const day=86400000;
 const target=id=>'roadmap/'+id;
 const clean=x=>String(x).toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/[-_./]+/g,' ');
 const symbols={engineering:'CircuitBoard',equipment:'Gauge',management:'BriefcaseBusiness',tools:'SlidersHorizontal',lessons:'GraduationCap',practice:'Target',field:'ClipboardList',library:'BookOpen'};
-const index=new Map();
-function catalog(en){
- if(!index.has(en)){
-  const all=curriculum(en);
-  index.set(en,{all,byId:new Map(all.map(m=>[m.id,m]))});
- }
- return index.get(en);
-}
+const catalog=tutorCatalog;
 const searchable=new Map();
 export function matches(m,query){
  if(!query.trim())return true;
@@ -123,13 +117,13 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   if(!current&&!other&&!Object.hasOwn(hub,page))return '';
   const side=other?link(code(prev),t('الرجوع إلى ','Back to ')+esc(prev.title),'ArrowUpRight','rm-back'):'';
   if(current){
-   return `<div class="rm-links"><a class="rm-entry" href="#${code(current)}">${I('ListChecks')}<strong>${t('خريطة الإتقان','Roadmap')} · ${esc(current.title)}</strong><span>${progress(current)} ${arrow()}</span></a>${side}</div>`;
+   return `<div class="rm-links"><a class="rm-entry" href="#${code(current)}">${I('ListChecks')}<strong>${t('خريطة الإتقان','Roadmap')} · ${esc(current.title)}</strong><span>${progress(current)} ${arrow()}</span></a>${link('tutor/'+current.id,t('اسأل المساعد','Ask AI'),'Sparkles','rm-back')}${side}</div>`;
   }
   if(other)return `<div class="rm-links">${side}</div>`;
   const sub=page==='stage'&&a&&data().all.some(m=>m.id.startsWith(a+'-'+(b?b+'-':'')))?a+(b?'-'+b:''):hub[page];
   const destination='roadmaps'+(sub?'/'+sub:'');
   const resume=page==='plan'||page==='home'||!page?ongoing()[0]:null;
-  return `<div class="rm-links"><a class="rm-entry" href="#${destination}">${I('ListChecks')}<strong>${name()}</strong><span>${t('خطوة بخطوة','Step by step')} ${arrow()}</span></a>${resume?link(code(resume),t('تابع · ','Resume · ')+esc(resume.title),'CirclePlay','rm-back'):''}</div>`;
+  return `<div class="rm-links"><a class="rm-entry" href="#${destination}">${I('ListChecks')}<strong>${name()}</strong><span>${t('خطوة بخطوة','Step by step')} ${arrow()}</span></a>${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','rm-back')}${resume?link(code(resume),t('تابع · ','Resume · ')+esc(resume.title),'CirclePlay','rm-back'):''}</div>`;
  }
  function ongoing(){
   return data().all.filter(m=>{const v=book.state(m);return v.count&&!v.passed}).sort((a,b)=>book.state(b).updated-book.state(a).updated);
@@ -174,7 +168,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
     <span class="rm-overline">${I('ListChecks')} ExpertBridge × Fieldwise</span>
     <h1>${name()}</h1>
     <p>${t('اختَر موضوعاً، طبّق الخطوات، ثم اختبر نفسك بمثال جديد.','Pick a topic, work through the steps and test yourself on a new example.')}</p>
-    ${resume?link(code(resume),(current.length?t('تابع · ','Resume · '):t('راجع · ','Review · '))+esc(resume.title),'CirclePlay','btn rm-resume'):''}
+    ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','rm-back')}${resume?link(code(resume),(current.length?t('تابع · ','Resume · '):t('راجع · ','Review · '))+esc(resume.title),'CirclePlay','btn rm-resume'):''}
    </div><div class="rm-summary"><div><bdi>${done} / ${all.length}</bdi> ${t('مكتملة','completed')}</div><progress aria-label="${name()}" value="${done}" max="${all.length}"></progress><span>${current.length} ${t('قيد التعلّم','in progress')} · ${due.length} ${t('للمراجعة','due for review')}</span></div></section>
    <div class="rm-controls">
     <label>${t('ابحث بالعربية أو بالإنجليزية','Search in English or Arabic')}<span class="rm-find">${I('Search',19)}<input id="rm-search" type="search" maxlength="90" value="${esc(term)}" placeholder="${t('الريليه، PMS، العقود…','PMS, relay, contracts…')}"></span></label>
@@ -238,7 +232,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   const related=[...new Set(m.related)].filter(key=>key!==m.next).map(key=>byId.get(key)).filter(Boolean);
   const label=x=>`<span><small>${esc(x.series)}</small>${esc(x.title)}</span>${arrow()}`;
   return `<article id="rm-detail" data-id="${id}" class="rm">
-   <div class="row rm-top">${link('roadmaps',name(),t('ArrowRight','ArrowLeft'),'bare')}${link(m.source,t('افتح الموضوع','Open topic'),'BookOpen','bare')}</div>
+   <div class="row rm-top">${link('roadmaps',name(),t('ArrowRight','ArrowLeft'),'bare')}<div class="actions">${link(m.source,t('افتح الموضوع','Open topic'),'BookOpen','bare')}${link('tutor/'+m.id,t('اسأل المساعد','Ask AI'),'Sparkles','btn soft')}</div></div>
    <div class="rm-hero"><div class="rm-copy"><span class="rm-overline">${I(symbols[m.group])} ${esc(m.series)}</span>
     <h1>${esc(m.title)}</h1><p>${esc(m.goal)}</p></div>
     <div class="rm-summary"><div>${progress(m)} ${t('خطوات','steps')}</div>${stats(m)}
@@ -291,5 +285,5 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   form.querySelector('.rm-try').textContent=empty?t('أدخل إجابة.','Enter an answer.'):Number(form.dataset.attempted)>1?t('راجع الطريقة. ','Check the reasoning. ')+m.check.why:
    m.check.options?t('جرّب مرة أخرى. حدّد الدليل الذي يدعم كل خيار.','Try again. Identify what evidence supports each option.'):t('جرّب مرة أخرى. راجع المعطيات والوحدات واكتب الرقم فقط.','Try again. Check the inputs and units, then enter only the number.');
  }
- return {hub,detail,act,submit,banner,search,clear:book.clear};
+ return {hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
