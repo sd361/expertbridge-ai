@@ -40,10 +40,10 @@ const vocabulary={
  'practice-bids':'supplier vendor bids comparing عروض تجهيز تسليم','field-logic':'feedback CMD REQ PERM missing breaker close no feedback غلق امر قاطع بدون استجابة'
 };
 const intents={
- quiz:['quiz me','give me a question','test my knowledge','challenge me','a practice test','ask me','اختبرني','سؤال سريع','امتحني','انطيني سؤال','تمرين اختباري','اسألني'],
- example:['show an example','worked example please','give numbers','calculation','solve this exercise','show me how with numbers','اعطني مثال','حل تمرين','طبق عملي','انطيني مثال','مثال بالارقام','احسب','تطبيق عملي'],
- plan:['study plan','where should I start','what next','step by step','roadmap to master it','learning path','how to learn','شنو ادرس بعدها','خارطة طريق','الخطوة التالية','خطة دراسة','شلون اتعلم','من وين ابدي','كيف اتقن','خطوات التعلم'],
- simple:['simplify it','simpler please','I did not understand','explain more simply','in simple words','make it easier','بسطها','ما فهمت','وضح اكثر','بشكل ابسط','بعبارة بسيطة','ما افتهمت','بسيط'],
+ quiz:['اسئله عن الدرس','سويلي اختبار','اريد اسئلة عن الموضوع','quiz me','give me a question','test my knowledge','challenge me','a practice test','ask me','اختبرني','سؤال سريع','امتحني','انطيني سؤال','تمرين اختباري','اسألني'],
+ example:['اشرح بمثال','مثال محلول','اعطيني امثله','حل بالارقام','فهمني بمثال','show an example','worked example please','give numbers','calculation','solve this exercise','show me how with numbers','اعطني مثال','حل تمرين','طبق عملي','انطيني مثال','مثال بالارقام','احسب','تطبيق عملي'],
+ plan:['انطيني خطه دراسيه','خطة للتعلم','سويلي خارطة طريق','رتبلي دراسه','خطة اتقان','study plan','where should I start','what next','step by step','roadmap to master it','learning path','how to learn','شنو ادرس بعدها','خارطة طريق','الخطوة التالية','خطة دراسة','شلون اتعلم','من وين ابدي','كيف اتقن','خطوات التعلم'],
+ simple:['شرح مبسط','مافهمت','مفتهمت','شرح ابسط','بسطلي','simplify it','simpler please','I did not understand','explain more simply','in simple words','make it easier','بسطها','ما فهمت','وضح اكثر','بشكل ابسط','بعبارة بسيطة','ما افتهمت','بسيط'],
  explain:['explain','please explain','explain how','explain the concept','how does it work','what is the difference between','why do we need it','teach me','what does it mean','اشرحلي','الفرق بين','ما معنى','كيف يعمل','ما هو','شنو يعني','ليش','فسر لي']
 };
 function train(data){
@@ -67,7 +67,16 @@ function train(data){
   return label;
  };
 }
-export const classify=train(intents);
+const predict=train(intents);
+export function classify(text){
+ const s=normalize(text);
+ // Preserve explicit Arabic requests even with attached prepositions or pronouns.
+ if(/(?:^|\s)(?:اختبرني|امتحني|اسالني|اختبار|امتحان|اسئله|كويز)(?=$|\s|[.؟!،])/.test(s))return 'quiz';
+ if(/(?:^|\s)(?:خطه|خطتي|خارطه|خريطه|منهج دراسي|شابد[اي]|وين ابد[اي])(?=$|\s|[.؟!،])/.test(s))return 'plan';
+ if(/(?:^|\s)(?:ب?مثال|ب?امثله|بالارقام)(?=$|\s|[.؟!،])/.test(s))return 'example';
+ if(/ما\s*ا?فت?همت|مفتهمت|بسط(?:لي|ها)|(?:شرح|بشكل) (?:مبسط|بسيط|ابسط)/.test(s))return 'simple';
+ return predict(text);
+}
 let index;
 function fit(){
  const freq=new Map(),docs=[];

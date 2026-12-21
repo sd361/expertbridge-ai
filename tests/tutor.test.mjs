@@ -47,6 +47,11 @@ test('a bilingual local model handles intent, follow-ups, anchors and independen
  assert.match(ask('What pressure is 12 mA in bar?').text,/endpoints/);
  assert.match(ask('CT 600/5 at 2.5 A').text,/300 A/);
  assert.match(ask('EV=400 AC=500 PV=800').text,/CPI = 400 ÷ 500 = 0.8\nSPI = 400 ÷ 800 = 0.5/);
+ assert.match(ask('اشرح تقييم العروض بمثال').text,/B =.*84/);
+ for(const text of ['بسطلي','ما فهمت','مافهمت','مفتهمت','شرح مبسط'])assert.equal(classify(text),'simple',text);
+ assert.equal(classify('انطيني خطة دراسية عن الريليه'),'plan');
+ assert.equal(classify('اشرحلي بمثال؟'),'example');
+ assert.equal(classify('اعطيني أمثلة'),'example');
  assert.match(ask('Show a bid evaluation example').text,/B =.*84/);
  assert.equal(chooseTopic('quiz me','','mg-evaluate'),'mg-evaluate');
  assert.equal(chooseTopic('quiz me on PMS','lesson-sql-1'),'lesson-sql-1');
