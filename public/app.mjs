@@ -11,9 +11,14 @@ import {I} from './icons.mjs';
 import {artwork,dial} from './art.mjs';
 import {connect} from './room.mjs';
 
+const standalone=document.documentElement.dataset?.mode==='offline';
 const $=s=>document.querySelector(s);
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let savedShell=false;
+function shellStatus(){
+ return savedShell?t('التمارين متاحة دون إنترنت','Exercises available offline'):t('الاستخدام دون إنترنت','Offline access');
+}
 const inviteCases=new Map();
 let en=get('eb-en',false), local=get('eb-learn',{}), conf={cloud:false,ai:false}, user=null;
 let selected='all', version=0, off=false, busy=false, call=null, toastTimer, current=12;
@@ -59,6 +64,10 @@ function message(e){
  })[code]||t('تعذّر إتمام الطلب. أعد المحاولة.','Could not complete the request. Please try again.');
 }
 async function api(op,data){
+ if(standalone){
+  if(op==='state')return {user:null,cloud:false,practice:null,ai:false};
+  throw Error('offline');
+ }
  let r;
  try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store',signal:AbortSignal.timeout(14000)}:{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
  catch{throw Error('offline')}
@@ -66,8 +75,13 @@ async function api(op,data){
  if(!r.ok||answer.error)throw Error(answer.error||'offline');
  return answer;
 }
+let syncSequence=0;
 async function sync(){
- const r=await api('state');user=r.user;lab.setUser(r.practice);conf={cloud:r.cloud,ai:r.ai};off=false;
+ const request=++syncSequence;
+ let r;
+ try{r=await api('state')}catch(e){if(request===syncSequence)throw e;return}
+ if(request!==syncSequence)return;
+ user=r.user;lab.setUser(r.practice);conf={cloud:r.cloud,ai:r.ai};off=false;
 }
 function toast(msg){
  clearTimeout(toastTimer);const el=$('#toast');el.hidden=false;el.textContent=msg;
@@ -99,8 +113,8 @@ function chrome(section){
  <div class="rail-end">${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div></div>
  <div class="wrap top">${brand}<div class="top-place">${I(items.find(x=>x[0]===active)?.[1]||'House',20)}${pageTitle}</div>
  ${active==='home'&&url().length<=3?directoryUI.searchBox():''}
- <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'CircleUserRound','btn sign')}</div></div>`;
- $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.9</span>${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
+ <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${standalone?btn('offline-info',t('دون إنترنت','Offline'),'Info','bare offline-label'):user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'CircleUserRound','btn sign')}</div></div>`;
+ $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.9</span>${standalone?'':btn('shell',shellStatus(),savedShell?'CheckCircle2':'Wifi','bare shell-status')}${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
 }
 function gallery(){
  return `<div class="grid">${courses.filter(c=>selected==='all'||selected===c.category).map(c=>{
@@ -141,12 +155,12 @@ function lesson(x){
  return `${head(tr(c.title),cat(c.category),link('courses',t('كل الدورات','All courses'),'LibraryBig','bare'))}
  <div class="split"><aside class="panel syllabus"><div class="row"><h3>${t('الدروس','Lessons')}</h3><small>${score(c)} / 3</small></div>
  <progress value="${score(c)}" max="3"></progress>${c.units.map((p,j)=>link('lesson/'+unitKey(c,j),tr(p.name),progress()[unitKey(c,j)]?'CircleCheck':'CirclePlay',j===i?'step now':'step')).join('')}
- <p class="hint">${user?user.trial?t('التقدّم مؤقت للضيف.','Guest progress is temporary.'):t('تُحفظ النتائج في حسابك.','Results saved to your account.'):t('النتائج في هذا المتصفح. سجّل الدخول قبل الحل لحفظها بحسابك.','Results stay in this browser. Sign in before answering to save to your account.')}</p></aside>
+ <p class="hint">${standalone?t('تُحفظ النتائج في هذا المتصفح إذا سمح بالتخزين المحلي.','Progress stays in this browser if local storage is available.'):user?user.trial?t('التقدّم مؤقت للضيف.','Guest progress is temporary.'):t('تُحفظ النتائج في حسابك.','Results saved to your account.'):t('النتائج في هذا المتصفح. سجّل الدخول قبل الحل لحفظها بحسابك.','Results stay in this browser. Sign in before answering to save to your account.')}</p></aside>
  <div class="stack"><article class="panel article"><small>${t('الدرس','Lesson')} ${i+1} / 3</small><h2>${tr(u.name)}</h2><p>${tr(u.body)}</p>
  ${c.id==='loop'&&i<2?`<section class="lab">${dial(t,current)}<div><small>${t('مقياس خطّي','Linear scale')}</small><h3 dir="ltr">4–20 mA → 0–10 bar</h3><p dir="ltr">(mA − 4) ÷ 16 × 10</p></div></section>`:''}
  ${note(tr(u.task),'Lightbulb')}
  ${ask.callout(c.id,i,'lesson')}
- ${key==='loop-0'?`<div class="clip"><h3>${I('MonitorPlay')} ${t('شرح مرئي صامت · 30 ثانية','Visual walkthrough · 30s, silent')}</h3>${joined?`<video playsinline controls preload="metadata" aria-label="${tr(u.name)}" src="/api/film/${t('ar','en')}"></video>`:btn('join',t('انضم مجاناً لمشاهدة الفيديو','Join free to watch'),'Play','btn soft',c.id)}</div>`:''}
+ ${!standalone&&key==='loop-0'?`<div class="clip"><h3>${I('MonitorPlay')} ${t('شرح مرئي صامت · 30 ثانية','Visual walkthrough · 30s, silent')}</h3>${joined?`<video playsinline controls preload="metadata" aria-label="${tr(u.name)}" src="/api/film/${t('ar','en')}"></video>`:btn('join',t('انضم مجاناً لمشاهدة الفيديو','Join free to watch'),'Play','btn soft',c.id)}</div>`:''}
  </article>
  <form class="panel stack" data-form="answer" id="quiz"><h3>${tr(u.question)}</h3>${u.options.map((pair,k)=>`<label class="option"><input type="radio" name="option" value="${k}" required><bdi>${tr(pair)}</bdi></label>`).join('')}<div><button class="btn">${t('تحقق من الإجابة','Check answer')}</button></div>${result}</form>${link('lab/'+c.id,t('طبّق الدرس على حالة عملية','Try a practical case'),'CircuitBoard','btn soft')}</div></div>`;
 }
@@ -231,6 +245,13 @@ function room(id){
  <div class="stage"><video id="remote" autoplay playsinline></video><video id="self" autoplay muted playsinline></video><p id="callStatus" role="status">${t('اختر طريقة الدخول','Choose how to join')}</p></div><div id="controls" class="actions">
  ${btn('video',t('صوت وفيديو','Video call'),'Video','btn',id)}${btn('audio',t('صوت فقط','Audio only'),'Mic','btn soft',id)}</div></div>${ask.room(b)}`;
 }
+function offlineInfo(){
+ return `<section class="panel stack"><p>${t('هذه النسخة تعمل على جهازك. استخدم الهندسة والميدان والتمارين والعقود، وصدّر النماذج قبل إغلاق الملف. تسجيل الدخول والمزامنة والمكالمات تحتاج النسخة المتصلة.','This copy runs on your device. Use engineering, field tools, practice and contracts. Export forms before closing. Sign-in, sync and calls require the online app.')}</p><div class="actions">${link('home',t('الأقسام الهندسية','Engineering'),'House','btn soft')}${link('management',t('الإدارة والعقود','Contracts'),'BriefcaseBusiness','btn soft')}</div></section>`;
+}
+function connectionNotice(){
+ if(standalone||!off)return '';
+ return `<div class="net-banner" role="status">${I('Wifi',18)}<span>${t('تعذّر الاتصال بالحسابات. يمكنك متابعة التمارين والحسابات الهندسية على جهازك.','Accounts are unavailable. Exercises and calculators still work on this device.')}</span>${btn('refresh',t('إعادة الاتصال','Reconnect'),'RefreshCw','bare')}</div>`;
+}
 function missing(){return `<div class="panel stack">${t('الرابط غير صالح.','Invalid link.')}${link('home',t('الرئيسية','Home'))}</div>`}
 async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
@@ -239,10 +260,13 @@ async function render(top=false){
  fw.checkUser();ask.identity();desk.check();
  const routes={home,management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
- try{html=await (Object.hasOwn(routes,section)?routes[section]():missing())}
+ try{
+  const onlineOnly=['sessions','experts','book','invite','inbox','discussion','room'];
+  html=standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
+ }
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
  if(id!==version)return;
- $('#main').innerHTML=(off?note(message('offline'))+btn('refresh',t('تحديث','Refresh'),'RefreshCw'):'')+html;
+ $('#main').innerHTML=connectionNotice()+html;
  if(section==='room'||section==='discussion')ask.poll();
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
@@ -297,6 +321,12 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act==='shell')return modal(t('الاستخدام دون إنترنت','Offline access'),`<div class="stack">
+  ${note(savedShell?t('اكتمل حفظ واجهة التطبيق والتمارين في هذا المتصفح.','The app interface and exercises are saved in this browser.'):t('لم يتأكد الحفظ بعد. اترك التطبيق مفتوحاً أثناء الاتصال، واستخدم متصفح الهاتف الأساسي.','Saving is not confirmed yet. Leave the app open while connected in your regular browser.'),'Wifi')}
+  <p>${t('افتح التطبيق من نفس المتصفح على نفس الجهاز. تتوفر الأقسام الهندسية والميدان ونماذج العقود والحاسبات. قد يمسح المتصفح هذه النسخة عند تنظيف البيانات.','Return in the same browser on this device for engineering, field tools, contract forms and calculators. Clearing site data can remove the saved copy.')}</p>
+  <p>${t('تسجيل الدخول والمزامنة والرسائل والجلسات تحتاج اتصالاً. صدّر تقاريرك وسجلّك قبل إغلاق التبويب.','Sign-in, sync, messages and meetings need a connection. Export temporary reports and actions before closing this tab.')}</p>
+ </div>`);
+ if(standalone&&['offline-info','auth','guest','signup','account','slot','join','ask-invite','apply','withFriend','privacy'].includes(act))return modal(t('نسخة دون إنترنت','Offline copy'),offlineInfo());
  if(act.startsWith('mg-'))return desk.act(act,id);
  if(act==='section-answer')return directoryUI.answer(id,el);
  if(act==='clear-search'){const input=$('#section-search');input.value='';directoryUI.search(input);input.focus();return}
@@ -327,7 +357,15 @@ async function click(act,id,el){
  if(act==='join')return join(id);
  if(act==='apply')return applyForm();
  if(act==='slot')return slotForm();
- if(act==='refresh'){await sync();return render()}
+ if(act==='refresh'){
+  const prior=user?.uid;
+  await sync();
+  if(prior===user?.uid&&el.closest?.('.net-banner')){
+   el.closest('.net-banner').remove();chrome(url()[0]||'home');
+   return toast(t('تم الاتصال','Connected'));
+  }
+  return render();
+ }
  if(act==='copy'){
   const field=el.closest('.copy').querySelector('input');
   field.select();
@@ -433,8 +471,38 @@ if(/(?:access_token=|refresh_token=|error_description=|[?&]code=)/.test(location
  history.replaceState({},'',location.pathname);
  toast(t('ارجع لتسجيل الدخول باستخدام بريدك.','Return to sign in with your email.'));
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/service.mjs',{scope:'/'}).catch(()=>{});
+if(!standalone&&'serviceWorker' in navigator){
+ const inspectShell=worker=>{
+  if(!worker)return;
+  const {port1,port2}=new MessageChannel();
+  const timer=setTimeout(()=>port1.close(),5000);
+  port1.onmessage=({data})=>{
+   clearTimeout(timer);port1.close();
+   savedShell=data===true;
+   const node=$('.shell-status');
+   if(node)node.innerHTML=I(savedShell?'CheckCircle2':'Wifi',18)+shellStatus();
+  };
+  worker.postMessage('check-public-shell',[port2]);
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',()=>inspectShell(navigator.serviceWorker.controller));
+ navigator.serviceWorker.register('/service.mjs',{scope:'/'}).catch(()=>{});
+ navigator.serviceWorker.ready.then(reg=>inspectShell(reg.active)).catch(()=>{});
+}
+// Show the public workspace while the account service starts. Never wipe a draft
+// that was opened during a slow connection.
+const initialRoute=url()[0]||'home';
+const localFirst=!standalone&&['home','management','library','stage','field'].includes(initialRoute);
+if(localFirst)await render();
+const initialVersion=version;
 try{await sync()}catch{off=true}
-await render();
-setInterval(poll,9000);
-setInterval(ask.poll,5000);
+if(!localFirst)await render();
+else if(off){
+ if(!$('.net-banner'))$('#main').insertAdjacentHTML?.('afterbegin',connectionNotice());
+}else if(user&&!$('#section-search')?.value&&!dialog.open){
+ if(initialRoute==='home'&&version===initialVersion)await render();
+ else chrome(url()[0]||'home');
+}
+if(!standalone){
+ setInterval(poll,9000);
+ setInterval(ask.poll,5000);
+}

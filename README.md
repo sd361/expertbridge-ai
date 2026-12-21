@@ -2,6 +2,15 @@
 
 One main repository and one Node service. The integrated web app is served at [ExpertBridge](https://expertbridge-sd361.onrender.com/#home). The same user session works for practice, consultations, reports and sessions.
 
+## استخدام الهاتف دون اتصال
+
+افتح الصفحة الرئيسية واتركها مفتوحة حتى تظهر عبارة «التمارين متاحة دون إنترنت» أسفل الشاشة. بعدها يمكنك فتح الرابط نفسه من المتصفح والجهاز نفسيهما ما دامت ملفات التطبيق محفوظة. تتطلب الحسابات والمزامنة والمحادثات والمكالمات اتصالاً. صدّر النماذج والسجلات قبل إغلاقها.
+
+The public workspace renders before account sync. Each service worker checks its own complete asset list before showing offline readiness. No API response is stored in the offline cache.
+
+* Run `node delivery/build.mjs offline /path/to/ExpertBridge-Offline.html` to generate a self-contained browser file from the public client. Use a browser that runs JavaScript in local HTML files.
+* Run `node delivery/build.mjs edge /path/to/worker/index.js` for the alternate entry point. Publish it as a Worker ES module. Rebuild it after client or API changes. It serves the same public interface directly and routes only approved application calls to the original Node service. Sessions on each host are separate. No database credentials are embedded in either build.
+
 ## الإدارة والعقود
 
 في [مسار الإدارة](https://expertbridge-sd361.onrender.com/#management) تابع مشروع مركز تعلّم افتراضي من الميثاق والتخطيط إلى الشراء والتنفيذ والإقفال. لكل موضوع نموذج تفاعلي وتصدير CSV. تستعمل الحاسبات فرضيات تدريبية، وتخضع القرارات الفعلية للعقد والتعليمات المعمول بها.

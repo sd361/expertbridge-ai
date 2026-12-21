@@ -1,5 +1,5 @@
 // Only the public, immutable-in-content shell belongs in this cache.
-const VERSION='eb-shell-v9-3';
+const VERSION='eb-shell-v9-5';
 const assets=['/','/index.html','/app.mjs','/academy.mjs','/controls.mjs','/management.mjs','/project-course.mjs','/workspace.css','/plant.webp','/directory.mjs','/phases.mjs','/plant-art.mjs','/fieldwise/equipment.mjs','/project.css','/consultations.mjs','/art.mjs','/icons.mjs','/lessons.mjs','/practice.mjs','/workshop.mjs','/calendar.mjs','/room.mjs','/style.css','/practice.css','/Regular.woff','/Bold.woff','/mark.svg','/app.webmanifest','/icon-192.png','/icon-512.png','/fieldwise/ui.mjs','/fieldwise/model.mjs','/fieldwise/records.mjs','/fieldwise/ui.css'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(VERSION);
@@ -17,4 +17,16 @@ self.addEventListener('fetch',event=>{
  if(req.method!=='GET'||u.origin!==self.location.origin||u.search||!assets.includes(u.pathname))return;
  // Fetch only the public shell from the installed release.
  event.respondWith(caches.open(VERSION).then(async cache=>(await cache.match(u.pathname))||fetch(req)));
+});
+// A bundled build has a different asset list. Check this worker’s actual release.
+self.addEventListener('message',event=>{
+ const port=event.ports[0];
+ if(event.data!=='check-public-shell'||!port)return;
+ event.waitUntil((async()=>{
+  try{
+   const cache=await caches.open(VERSION);
+   const saved=new Set((await cache.keys()).map(req=>new URL(req.url).pathname));
+   port.postMessage(assets.every(path=>saved.has(path)));
+  }catch{port.postMessage(false)}
+ })());
 });

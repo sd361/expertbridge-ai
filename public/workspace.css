@@ -270,3 +270,16 @@ html[dir=ltr] .mg-cover:after{transform:scaleX(-1)}
  .calc-result,.calc-result bdi,.calc-result span{color:black;background:white}
  .task-item,.mg-case{break-inside:avoid}
 }
+.net-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#15485c;font-size:14px;line-height:1.6;background:#e7f3f6;border:1px solid #bfdde4;border-radius:12px;margin-top:1rem;padding:.4rem 1rem}
+.net-banner span{flex:1 1 14rem}
+.net-banner .bare{min-height:38px;font-size:14px}
+.offline-label{white-space:nowrap;font-size:14px}
+[data-mode=offline] :is(.nav-experts,.nav-inbox,.nav-sessions,[href="#inbox"],[href="#sessions"],[data-act="withFriend"],[data-act="ask-invite"],[data-act="guest"],[data-act="auth"],[data-act="slot"],[data-act="apply"],[data-act="join"],[data-act="copyBrief"],[data-act="shareCase"],[href^="https://fieldwise-ai.onrender.com"],.consult){display:none!important}
+@media(max-width:1000px){
+ [data-mode=offline] .rail nav .nav-library{display:flex}
+ [data-mode=offline] .rail nav .nav-library span{font-size:11px}
+ .offline-label svg{display:none}
+}
+#foot .shell-status{display:flex;gap:7px;font-size:13px;min-height:38px}
+#foot .shell-status svg{width:17px}
+@media(max-width:720px){#foot .wrap{justify-content:center;gap:6px 14px}#foot .wrap>span{flex-basis:100%;text-align:center}}
