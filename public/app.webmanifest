@@ -13,12 +13,20 @@
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
@@ -42,5 +50,13 @@
       "name": "تقارير الفحص",
       "url": "/#reports"
     }
-  ]
+  ],
+  "description": "منصة الهندسة والميدان والتعلّم وإدارة العقود مع تمارين ونماذج متاحة دون إنترنت.",
+  "categories": [
+    "education",
+    "productivity",
+    "utilities"
+  ],
+  "prefer_related_applications": false,
+  "orientation": "any"
 }

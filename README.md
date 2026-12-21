@@ -2,6 +2,14 @@
 
 One main repository and one Node service. The integrated web app is served at [ExpertBridge](https://expertbridge-sd361.onrender.com/#home). The same user session works for practice, consultations, reports and sessions.
 
+## تثبيت التطبيق
+
+افتح [صفحة التثبيت](https://expertbridge-sd361.onrender.com/install.html) في متصفح الجهاز أو اضغط زر التثبيت في التطبيق. تتيح الصفحة التثبيت المباشر عند توفره وتعرض خطوات كل متصفح. على الآيفون استخدم المشاركة في Safari ثم أضف التطبيق إلى الشاشة الرئيسية. افتح الأيقونة أول مرة وأنت متصل وتحقّق من حالة التمارين أسفل الصفحة. استعمل نفس رابط الاستضافة حتى لا تنشئ نسختين بجلستين منفصلتين.
+
+The manifest's stable ID and start URL are shared by both pages on each origin. The build includes separate full-bleed Apple and Android maskable icons. Installation is initiated by the visitor. Offline caching excludes account and conversation endpoints. The static QR and copy button contain only the install URL, never visitor or session data.
+
+To change a deployment origin, run `python delivery/qr.py https://example.org install-qr.svg` with ReportLab available for generation. Pass that SVG as the final argument of the edge build. For a direct Node deployment update the matching `data-qr-origin` in `public/install.html` and the SVG under `public/`. The QR stays hidden for mismatched origins. Increment the shell cache version when shipping an asset change.
+
 ## استخدام الهاتف دون اتصال
 
 افتح الصفحة الرئيسية واتركها مفتوحة حتى تظهر عبارة «التمارين متاحة دون إنترنت» أسفل الشاشة. بعدها يمكنك فتح الرابط نفسه من المتصفح والجهاز نفسيهما ما دامت ملفات التطبيق محفوظة. تتطلب الحسابات والمزامنة والمحادثات والمكالمات اتصالاً. صدّر النماذج والسجلات قبل إغلاقها.
@@ -9,7 +17,7 @@ One main repository and one Node service. The integrated web app is served at [E
 The public workspace renders before account sync. Each service worker checks its own complete asset list before showing offline readiness. No API response is stored in the offline cache.
 
 * Run `node delivery/build.mjs offline /path/to/ExpertBridge-Offline.html` to generate a self-contained browser file from the public client. Use a browser that runs JavaScript in local HTML files.
-* Run `node delivery/build.mjs edge /path/to/worker/index.js` for the alternate entry point. Publish it as a Worker ES module. Rebuild it after client or API changes. It serves the same public interface directly and routes only approved application calls to the original Node service. Sessions on each host are separate. No database credentials are embedded in either build.
+* Run `node delivery/build.mjs edge /path/to/worker/index.js /path/to/install-qr.svg` for the alternate entry point. Publish it as a Worker ES module. Rebuild it after client or API changes. It serves the same public interface directly and routes only approved application calls to the original Node service. Sessions on each host are separate. No database credentials are embedded in either build.
 
 ## الإدارة والعقود
 

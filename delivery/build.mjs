@@ -44,17 +44,25 @@ export function offlinePage(){
   .replace('<script src="app.mjs" type="module"></script>',()=>'<style>'+style+'</style>')
   .replace('</body>',()=>'<script type="module">\n'+js+'\n</script></body>');
 }
-export function edgeModule(){
+export function edgeModule(qrFile){
  const files={};
  let sw=src('service.mjs');
  const list=[...sw.matchAll(/'(\/[^']+?)'/g)].map(m=>m[1]);
  for(const path of list){
   const name=path.slice(1);
   if(!/^(?:fieldwise\/)?[\w-]+\.[A-Za-z0-9]+$/.test(name)||!mime(name))throw Error('Bad shell entry '+name);
-  if(name.endsWith('.mjs')&&name!=='app.mjs')continue;
+  if(name.endsWith('.mjs')&&!['app.mjs','install.mjs'].includes(name))continue;
   const binary=/\.(woff|webp|png)$/.test(name);
   const content=name==='app.mjs'?bundle():src(name,binary?'base64':'utf8');
   files[path]=[mime(name)+(binary?'':'; charset=utf-8'),content,binary];
+ }
+ // A QR printed for a different deployment must never send someone to the wrong host.
+ if(qrFile){
+  const svg=readFileSync(qrFile,'utf8');
+  const origin=svg.match(/data-origin="(https:\/\/[a-z0-9.-]+)"/)?.[1];
+  if(!origin)throw Error('Missing QR deployment origin');
+  files['/install-qr.svg'][1]=svg;
+  files['/install.html'][1]=files['/install.html'][1].replace(/data-qr-origin="[^"]*"/,'data-qr-origin="'+origin+'"');
  }
  const targets=['/',...Object.keys(files)];
  sw=sw.replace(/^const assets=.*;$/m,()=> 'const assets='+JSON.stringify(targets)+';')
@@ -67,5 +75,5 @@ export function edgeModule(){
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const [mode,destination]=process.argv.slice(2);
  if(!['offline','edge'].includes(mode)||!destination)throw Error('Specify offline or edge and a destination file.');
- writeFileSync(destination,mode==='offline'?offlinePage():edgeModule());
+ writeFileSync(destination,mode==='offline'?offlinePage():edgeModule(process.argv[4]));
 }

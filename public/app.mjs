@@ -1,3 +1,4 @@
+import {installUI,installIcon,watchShell} from './install.mjs';
 import {management} from './management.mjs';
 import {directory} from './directory.mjs';
 import {consultations} from './consultations.mjs';
@@ -87,6 +88,14 @@ function toast(msg){
  clearTimeout(toastTimer);const el=$('#toast');el.hidden=false;el.textContent=msg;
  toastTimer=setTimeout(()=>el.hidden=true,4300);
 }
+const installer=standalone?null:installUI(window,()=>{
+ document.querySelectorAll('.app-get').forEach(button=>{button.hidden=true});
+});
+function installButton(){
+ if(!installer||installer.installed())return '';
+ const label=t('تثبيت التطبيق','Install app');
+ return `<button type="button" class="app-get" data-act="install" title="${label}" aria-label="${label}" aria-haspopup="dialog">${installIcon('download')}<span>${label}</span></button>`;
+}
 function chrome(section){
  document.documentElement.dir=t('rtl','ltr');document.documentElement.lang=t('ar','en');
  const items=[
@@ -113,7 +122,7 @@ function chrome(section){
  <div class="rail-end">${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div></div>
  <div class="wrap top">${brand}<div class="top-place">${I(items.find(x=>x[0]===active)?.[1]||'House',20)}${pageTitle}</div>
  ${active==='home'&&url().length<=3?directoryUI.searchBox():''}
- <div class="actions">${btn('lang',t('EN','عربي'),'Globe','bare lang')}${standalone?btn('offline-info',t('دون إنترنت','Offline'),'Info','bare offline-label'):user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'CircleUserRound','btn sign')}</div></div>`;
+ <div class="actions">${installButton()}${btn('lang',t('EN','عربي'),'Globe','bare lang')}${standalone?btn('offline-info',t('دون إنترنت','Offline'),'Info','bare offline-label'):user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'CircleUserRound','btn sign')}</div></div>`;
  $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.9</span>${standalone?'':btn('shell',shellStatus(),savedShell?'CheckCircle2':'Wifi','bare shell-status')}${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
 }
 function gallery(){
@@ -321,6 +330,12 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act==='install'&&installer){
+  modal(t('تثبيت التطبيق','Install app'),'<div class="setup-guide"></div>');
+  installer.mount(dialog.querySelector('.setup-guide'),t);
+  dialog.scrollTop=0;
+  return;
+ }
  if(act==='shell')return modal(t('الاستخدام دون إنترنت','Offline access'),`<div class="stack">
   ${note(savedShell?t('اكتمل حفظ واجهة التطبيق والتمارين في هذا المتصفح.','The app interface and exercises are saved in this browser.'):t('لم يتأكد الحفظ بعد. اترك التطبيق مفتوحاً أثناء الاتصال، واستخدم متصفح الهاتف الأساسي.','Saving is not confirmed yet. Leave the app open while connected in your regular browser.'),'Wifi')}
   <p>${t('افتح التطبيق من نفس المتصفح على نفس الجهاز. تتوفر الأقسام الهندسية والميدان ونماذج العقود والحاسبات. قد يمسح المتصفح هذه النسخة عند تنظيف البيانات.','Return in the same browser on this device for engineering, field tools, contract forms and calculators. Clearing site data can remove the saved copy.')}</p>
@@ -331,6 +346,7 @@ async function click(act,id,el){
  if(act==='section-answer')return directoryUI.answer(id,el);
  if(act==='clear-search'){const input=$('#section-search');input.value='';directoryUI.search(input);input.focus();return}
  if(act==='more')return modal(t('المزيد','More'),`<div class="stack more-actions">
+  ${installButton()}
   ${link('management',t('الإدارة والعقود','Management & contracts'),'BriefcaseBusiness','btn soft')}
   ${link('library',t('مكتبة التمارين','Practice library'),'LibraryBig','btn soft')}
   ${link('lab',t('التمارين','Practice'),'CircuitBoard','btn soft')}
@@ -471,23 +487,12 @@ if(/(?:access_token=|refresh_token=|error_description=|[?&]code=)/.test(location
  history.replaceState({},'',location.pathname);
  toast(t('ارجع لتسجيل الدخول باستخدام بريدك.','Return to sign in with your email.'));
 }
-if(!standalone&&'serviceWorker' in navigator){
- const inspectShell=worker=>{
-  if(!worker)return;
-  const {port1,port2}=new MessageChannel();
-  const timer=setTimeout(()=>port1.close(),5000);
-  port1.onmessage=({data})=>{
-   clearTimeout(timer);port1.close();
-   savedShell=data===true;
-   const node=$('.shell-status');
-   if(node)node.innerHTML=I(savedShell?'CheckCircle2':'Wifi',18)+shellStatus();
-  };
-  worker.postMessage('check-public-shell',[port2]);
- };
- navigator.serviceWorker.addEventListener('controllerchange',()=>inspectShell(navigator.serviceWorker.controller));
- navigator.serviceWorker.register('/service.mjs',{scope:'/'}).catch(()=>{});
- navigator.serviceWorker.ready.then(reg=>inspectShell(reg.active)).catch(()=>{});
-}
+if(installer)watchShell(window,ready=>{
+ savedShell=ready;
+ installer.shell(ready);
+ const node=$('.shell-status');
+ if(node)node.innerHTML=I(ready?'CheckCircle2':'Wifi',18)+shellStatus();
+});
 // Show the public workspace while the account service starts. Never wipe a draft
 // that was opened during a slow connection.
 const initialRoute=url()[0]||'home';
