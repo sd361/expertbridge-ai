@@ -1,3 +1,4 @@
+import {roadmaps} from './roadmaps.mjs';
 import {installUI,installIcon,watchShell} from './install.mjs';
 import {management} from './management.mjs';
 import {directory} from './directory.mjs';
@@ -103,6 +104,7 @@ function chrome(section){
  ['management','BriefcaseBusiness',t('الإدارة والعقود','Management & contracts')],
  ['field','Gauge',t('الميدان','Fieldwise')],
  ['reports','ClipboardList',t('تقارير الفحص','Inspection reports')],
+ ['roadmaps','ListChecks',t('خرائط الإتقان','Roadmaps')],
  ['library','LibraryBig',t('مكتبة التمارين','Practice library')],
  ['lab','CircuitBoard',t('التمارين','Practice')],
  ['courses','GraduationCap',t('الدورات','Courses')],
@@ -110,11 +112,11 @@ function chrome(section){
  ['experts','UsersRound',t('الخبراء','Mentors')],
  ['sessions','CalendarDays',t('جلساتي','My sessions')],
  ['inbox','Send',t('رسائلي','Messages')]];
- const active=({stage:'home',ask:'experts',discussion:'inbox',record:'reports',inspection:'reports',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
+ const active=({roadmap:'roadmaps',stage:'home',ask:'experts',discussion:'inbox',record:'reports',inspection:'reports',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
  const pageTitle=items.find(x=>x[0]===active)?.[2]||'ExpertBridge';
  document.title=pageTitle+' | ExpertBridge';
  const brand=`<a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt=""><span>ExpertBridge<small>FIELDWISE</small></span></a>`;
- const groups={0:t('مساحة العمل','Workspace'),4:t('التعلّم','Learning'),8:t('التواصل','Connect')};
+ const groups={0:t('مساحة العمل','Workspace'),4:t('التعلّم','Learning'),9:t('التواصل','Connect')};
  const more=!['home','management','field','experts'].includes(active);
  $('#header').innerHTML=`<div class="rail">${brand}<nav aria-label="${t('التنقل الرئيسي','Main navigation')}">
  ${items.map(([p,ic,txt],i)=>`${groups[i]?'<span class="nav-label">'+groups[i]+'</span>':''}<a href="#${p}" class="nav-${p}" ${active===p?'aria-current="page"':''}>${I(ic,20)}<span>${txt}</span>${p==='home'?'<span class="short-nav">'+t('الهندسة','Engineering')+'</span>':p==='management'?'<span class="short-nav">'+t('إدارة وعقود','Contracts')+'</span>':''}${p==='sessions'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}
@@ -267,7 +269,7 @@ async function render(top=false){
  if(call){call.close();call=null}
  $('#dialog').close();chrome(section);
  fw.checkUser();ask.identity();desk.check();
- const routes={home,management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
   const onlineOnly=['sessions','experts','book','invite','inbox','discussion','room'];
@@ -275,7 +277,7 @@ async function render(top=false){
  }
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
  if(id!==version)return;
- $('#main').innerHTML=connectionNotice()+html;
+ $('#main').innerHTML=connectionNotice()+maps.banner(url())+html;
  if(section==='room'||section==='discussion')ask.poll();
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
@@ -318,6 +320,7 @@ function applyForm(){
 
 
 
+const maps=roadmaps({t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
 const directoryUI=directory({t,tr,btn,link,english:()=>en});
 const fw=fieldwise({t,tr,esc,btn,link,head,note,api,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
@@ -342,11 +345,13 @@ async function click(act,id,el){
   <p>${t('تسجيل الدخول والمزامنة والرسائل والجلسات تحتاج اتصالاً. صدّر تقاريرك وسجلّك قبل إغلاق التبويب.','Sign-in, sync, messages and meetings need a connection. Export temporary reports and actions before closing this tab.')}</p>
  </div>`);
  if(standalone&&['offline-info','auth','guest','signup','account','slot','join','ask-invite','apply','withFriend','privacy'].includes(act))return modal(t('نسخة دون إنترنت','Offline copy'),offlineInfo());
+ if(act.startsWith('map-'))return maps.act(act,id);
  if(act.startsWith('mg-'))return desk.act(act,id);
  if(act==='section-answer')return directoryUI.answer(id,el);
  if(act==='clear-search'){const input=$('#section-search');input.value='';directoryUI.search(input);input.focus();return}
  if(act==='more')return modal(t('المزيد','More'),`<div class="stack more-actions">
   ${installButton()}
+  ${link('roadmaps',t('خرائط الإتقان','Mastery roadmaps'),'ListChecks','btn soft')}
   ${link('management',t('الإدارة والعقود','Management & contracts'),'BriefcaseBusiness','btn soft')}
   ${link('library',t('مكتبة التمارين','Practice library'),'LibraryBig','btn soft')}
   ${link('lab',t('التمارين','Practice'),'CircuitBoard','btn soft')}
@@ -365,7 +370,7 @@ async function click(act,id,el){
  if(act==='close')return dialog.close();
  if(act==='lang'){en=!en;save('eb-en',en);return render()}
  if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise وسجل الإدارة ونتائج الحاسبات مؤقتة في التبويب. احتفظ بملفات التصدير بمكان خاص. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings, action register and calculators are temporary in this tab. Keep exports private. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
- if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});lab.erase();return render()}return}
+ if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});lab.erase();maps.clear();return render()}return}
  if(act==='account')return modal(esc(user.name),`<div class="stack">${ask.inboxLink()}${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
  if(act==='logout'){await api('logout',{});user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;dialog.close();return go('home')}
  if(act==='auth'||act==='guest'||act==='signup')return logForm(act==='auth'?'login':act==='guest'?'trial':act,id);
@@ -399,6 +404,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op==='map-check')return maps.submit(form);
  if(op==='mg-task')return desk.submit(form);
  if(op==='chat'||op==='ask')return ask.submit(form);
  if(op?.startsWith('fw-'))return fw.submit(form);
@@ -455,6 +461,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
+ if(['rm-search','rm-group','rm-state'].includes(e.target.id))return maps.search();
  if(e.target.id==='desk-search'||e.target.dataset?.calc||e.target.dataset?.template||e.target.form?.dataset.form==='mg-task')return desk.input(e.target);
  if(e.target.id==='section-search')return directoryUI.search(e.target);
  lab.listen(e.target);fw.listen(e.target);ask.capture(e.target);
@@ -496,7 +503,7 @@ if(installer)watchShell(window,ready=>{
 // Show the public workspace while the account service starts. Never wipe a draft
 // that was opened during a slow connection.
 const initialRoute=url()[0]||'home';
-const localFirst=!standalone&&['home','management','library','stage','field'].includes(initialRoute);
+const localFirst=!standalone&&['home','management','library','stage','field','roadmaps','roadmap'].includes(initialRoute);
 if(localFirst)await render();
 const initialVersion=version;
 try{await sync()}catch{off=true}
@@ -504,7 +511,7 @@ if(!localFirst)await render();
 else if(off){
  if(!$('.net-banner'))$('#main').insertAdjacentHTML?.('afterbegin',connectionNotice());
 }else if(user&&!$('#section-search')?.value&&!dialog.open){
- if(initialRoute==='home'&&version===initialVersion)await render();
+ if((initialRoute==='home'&&version===initialVersion)||['roadmaps','roadmap'].includes(url()[0]))await render();
  else chrome(url()[0]||'home');
 }
 if(!standalone){

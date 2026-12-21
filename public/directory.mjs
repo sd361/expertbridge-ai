@@ -90,8 +90,8 @@ export function directory({t,tr,btn,link,english}){
   return `<section class="panel kit-box"><h2>${t('اختَر المعدّة','Select equipment')}</h2>
     <div class="kit-options">${equipment.map(k=>`<a href="#${url+k.id}"${tab(k===kit)}>${tr(k.name)}</a>`).join('')}</div>
     <div class="kit-title">${labels(kit)}<small>${t('بنود السجل','Record fields')}</small></div>
-    <div class="kit-list">${kit.tests.map(([ar,en,unit])=>`<div>${I('ClipboardList',17)}${t(ar,en)}<bdi>${unit}</bdi></div>`).join('')}</div>
-    <div class="actions">${btn('fw-template',t('فتح استمارة الفحص','Open test form'),'Plus','btn',s.path+':'+kit.id)}
+    <div class="kit-list">${kit.tests.map(([ar,en,unit],i)=>`<a class="rm-test" href="#roadmap/kit-${kit.id}-${i}">${I('ListChecks',17)}${t(ar,en)}<bdi>${unit}</bdi>${arrow()}</a>`).join('')}</div>
+    <div class="actions">${link('roadmap/kit-'+kit.id,t('خريطة المعدة','Equipment roadmap'),'ListChecks','btn soft')}${btn('fw-template',t('فتح استمارة الفحص','Open test form'),'Plus','btn',s.path+':'+kit.id)}
     ${link('reports',t('تقاريري','My reports'),'ClipboardList','bare')}</div>
     <p>${t('دوّن النتائج من تقرير معتمد. تگدر تسأل خبير عن كل بند من الاستمارة.','Transcribe results from an approved report. Each field includes an option to ask a mentor.')}</p>
    </section>`;
