@@ -110,7 +110,7 @@ Open http://127.0.0.1:3000 in your browser. Without Supabase the server offers p
 Run one Node web service. The build command is `npm ci --ignore-scripts && npm test`. The start command is `npm start`. Bind to the Render-provided PORT. Use /healthz for liveness. Check /api/health separately for a database catalog read. A successful catalog read alone does not validate email delivery.
 
 * Set SUPABASE_URL to your https project origin and SUPABASE_PUBLISHABLE_KEY to a publishable project key in the service environment. Do not supply a privileged database or service role key.
-* The existing test database already has the migrations. Only for a new Supabase project, apply db/001_initial_schema.sql, db/002_booking_availability.sql, db/beta.sql, db/004_practice.sql and db/005_practice_policy.sql in that order, each once, before exposing the service. In Supabase Authentication configure the public HTTPS app origin and redirect allowlist. Keep email verification on and validate delivery with a controlled address before public enrollment. A verified user returns to the sign-in form. This preview has no in-app password recovery. Run tests/roles.sql and tests/practice.sql only in a disposable test project as one transaction. It rolls back its fixtures.
+* The existing test database already has the migrations. Only for a new Supabase project, apply db/001_initial_schema.sql, db/002_booking_availability.sql, db/beta.sql, db/004_practice.sql, db/005_practice_policy.sql, db/006_fieldwise.sql, db/007_discussions.sql and db/008_operator_console.sql in that order, each once, before exposing the service. In Supabase Authentication configure the public HTTPS app origin and redirect allowlist. Keep email verification on and validate delivery with a controlled address before public enrollment. A verified user returns to the sign-in form. This preview has no in-app password recovery. Run tests/roles.sql and tests/practice.sql only in a disposable test project as one transaction. It rolls back its fixtures.
 * The AI tutor at `/#tutor` works without a service key. The optional operator-managed OpenAI model remains off unless OPENAI_API_KEY is configured on the server. Enabling it is a separate billing decision. Set OPENAI_MODEL to change the existing Responses model. Keep all secrets out of source and client bundles.
 * No payments or recording of calls. Courses include 12 short lessons with checks, one 30-second silent explanatory video in two languages and an interactive current simulator. The material is for study. It does not authorize field operations or certification.
 
@@ -133,23 +133,25 @@ Invite IDs live in the URL fragment. Anyone signed in to the matching mode who h
 
 This build is for a small free pilot. A sleeping or redeployed instance may reset sessions and guest data. For more than one instance move session storage, signaling and throttling to a shared store. Before a public launch verify production email, recovery, moderation, rate limits, backup and deletion processes. Progress is for self-assessment.
 
-## Reviewing expert applications
+## إدارة المنصة
 
-Only the operator should review private public.expert_applications records in the database console. Verify the applicant independently. Agree on public name and bilingual headline with the applicant before publishing. Never copy private application text into the directory. The following template is for a reviewed application only. Bind the four parameters to the application UUID, agreed public name, Arabic headline and English headline in a trusted SQL client.
+بعد تفعيل المالك تظهر [إدارة المنصة](https://expertbridge-sd361.onrender.com/#admin) في قائمة الحساب، وفي «المزيد» على الهاتف. يحتاج الدخول إلى حساب دائم واتصال بالإنترنت. الصفحة لا تمنح صلاحية الإدارة لمن يفتح رابطها.
+
+للتفعيل الأول فقط، أنشئ حسابك وفعّل بريدك. من لوحة مشروع Supabase افتح Authentication ثم Users وتحقّق من بريدك وانسخ معرّف المستخدم UID. يستبدل مالك قاعدة البيانات النص بين علامتي الاقتباس أدناه بهذا المعرّف في SQL Editor، ثم يشغّل الأمر مرة واحدة. تأكد من هوية صاحب الحساب قبل التنفيذ. لا تشارك بيانات الدخول أو أي مفاتيح. عند العودة للتطبيق حدّث الصفحة أو أعد تسجيل الدخول.
 
 ```sql
-with reviewed as (
- update public.expert_applications set status='approved'
- where id=$1 and status in ('submitted','reviewing')
- returning applicant_id,category
-)
-insert into public.experts(user_id,category,display_name,headline_ar,headline_en,rate_iqd,is_approved,accepting_bookings)
-select applicant_id,category,$2,$3,$4,0,true,true from reviewed
-on conflict(user_id) do update set category=excluded.category,
- display_name=excluded.display_name,headline_ar=excluded.headline_ar,
- headline_en=excluded.headline_en,rate_iqd=0,is_approved=true,accepting_bookings=true;
+select eb_private.activate_first_owner('YOUR_VERIFIED_USER_UUID'::uuid);
 ```
 
-An existing private host may already have a hidden expert row. The upsert keeps that row and any existing slots. Approval does not publish private slots.
+## Staff console
+
+On an upgraded project, apply `db/008_operator_console.sql` once after 007 before deploying the new server. This step provisions no staff identities. The database owner must verify a specific confirmed account and grant the first owner explicitly as described above. This action grants access to real member email addresses, private applications and role management. No browser role can run it. Never commit a real UUID or email address.
+
+* The owner sees signups by Baghdad calendar day, course enrollments, account status, expert applications, appointment timing and a decision log. Membership and public expert approval are independent.
+* A reviewer can only process mentor applications and cannot approve their own application. Verify the applicant independently. Agree on the public name and bilingual headlines before publishing. Only those fields and the chosen specialty are used for the listing. Private slots remain private.
+* Suspension blocks the account’s protected app requests, removes its server sessions on this instance and stops new public requests. It does not delete Auth data, cancel bookings, disconnect existing peer media, or restrict public content. Remove reviewer access before suspending a reviewer. After restoration, explicitly relist an approved mentor if appropriate.
+* The owner can cancel future free sessions. Staff cannot read private messages, meeting subjects, saved reports or AI conversations through this interface. The audit trail stores IDs, state changes, timestamps and decision names.
+* The alternate private Site also has `/admin-preview.html`. The walkthrough runs entirely in the tab with fictional data, and has no network access for API requests. Reset or reload to start again.
+* Run `npm test` to test the app and API with synthetic identities. For a disposable project with no existing owner, run `tests/console.sql` as a single transaction after the migrations. It rolls back every fixture.
 
 Prior market research is retained in docs/LOCAL_MARKET_PLAN.md as historical context. The interface uses locally bundled Lucide icons and Noto Sans Arabic subsets. See docs for license notices.

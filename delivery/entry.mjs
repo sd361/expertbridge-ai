@@ -2,7 +2,7 @@
 // No user-configurable upstream, cookies for the hosting platform, or forwarded identity headers.
 const service='https://expertbridge-sd361.onrender.com';
 const getSet=new Set(['health','state','experts','film/ar','film/en']);
-const postSet=new Set(['logout','trial','login','signup','discuss','fieldwise','practice','coach','tutor-link','signal','roomtext','enroll','answer','goal','apply','availability','slot','withdraw','book','confirm','cancel','complete']);
+const postSet=new Set(['admin','logout','trial','login','signup','discuss','fieldwise','practice','coach','tutor-link','signal','roomtext','enroll','answer','goal','apply','availability','slot','withdraw','book','confirm','cancel','complete']);
 const protections={
  'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow',
  'permissions-policy':'camera=(self), microphone=(self), geolocation=()',
@@ -73,6 +73,11 @@ export function makeEntry(assets,fetchService=fetch){
   if(!Object.hasOwn(assets,key))return problem(404,'not_found');
   const [mime,data,isBinary]=assets[key];
   const content=request.method==='HEAD'?null:isBinary?Uint8Array.from(atob(data),c=>c.charCodeAt(0)):data;
-  return new Response(content,{headers:{...protections,'content-type':mime,'cache-control':'private, no-cache'}});
+  const headers={...protections,'content-type':mime,'cache-control':'private, no-cache'};
+  if(key==='/admin-preview.html'){
+   headers['content-security-policy']+="; connect-src 'none'";
+   headers['cache-control']='private, no-store';
+  }
+  return new Response(content,{headers});
  }};
 }

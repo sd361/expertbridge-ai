@@ -19,6 +19,7 @@ export async function sb(path,body,token,method) {
    if(path.includes('signup'))throw new Problem('signup_failed');
    throw new Problem(path.includes('password')?'wrong_credentials':'sign_in',401);
   }
+  if(['staff_only','suspended'].includes(result?.message))throw new Problem(result.message,403);
   if(result?.code==='23P01')throw new Problem('overlap',409);
   if(result?.code==='23505')throw new Problem('unavailable',409);
   if(r.status===401)throw new Problem('sign_in',401);
@@ -41,6 +42,7 @@ export async function action(session,op,args={}) {
   session.sync??=sb('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}).then(d=>Object.assign(session,tokens(d))).finally(()=>{delete session.sync});
   await session.sync;
  }
+ if(op==='admin')return sb('/rest/v1/rpc/eb_console',args,session.access);
  if(op==='discuss')return sb('/rest/v1/rpc/eb_discuss',args,session.access);
  if(op==='fieldwise')return sb('/rest/v1/rpc/eb_fieldwise',args,session.access);
  if(op==='practice')return sb('/rest/v1/rpc/eb_practice',{payload:args},session.access);

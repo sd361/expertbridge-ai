@@ -4,6 +4,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {readFileSync,statSync,createReadStream} from 'node:fs';
 import {extname} from 'node:path';
 import {Problem,insist,clean,trialStore} from './trial.mjs';
+import {operatorRequest} from './console.mjs';
 import * as cloud from './cloud.mjs';
 import {clearTutor,tutorLinked,tutorLink,tutorChat} from './tutor.mjs';
 import {courses,lookup} from '../public/lessons.mjs';
@@ -102,7 +103,7 @@ async function handler(req,res){
   if(path==='/api/state'){
    let user=null;
    if(s){
-    try{user=await run('dashboard')}catch(e){if(e.status!==401)throw e;drop(handle);attach(res,null)}
+    try{user=await run('dashboard')}catch(e){if(e.status!==401&&e.message!=='suspended')throw e;drop(handle);attach(res,null)}
    }
    const practice=!user?null:s.guest?(s.practice||{}):await cloud.action(s,'practice');
    return json(res,{user,practice,cloud:cloud.enabled,ai:!!user&&!user.trial&&ai,tutorLinked:!!user&&!user.trial&&tutorLinked(s)});
@@ -138,6 +139,18 @@ async function handler(req,res){
   const user=await cloud.action(t,'dashboard');attach(res,{...t,user:user.uid});return json(res,{ok:true});
  }
  insist(s,'sign_in',401);
+ if(op==='admin'){
+  insist(!s.guest,'staff_only',403);
+  limited('admin'+s.user,55);
+  const input=operatorRequest(a,s.user);
+  if(input.args.id)limited('adminWrite'+s.user,24);
+  const result=await cloud.action(s,'admin',input);
+  insist(sessions.get(handle)===s&&s.until>Date.now(),'sign_in',401);
+  if(input.op==='suspend'&&result?.ok){
+   for(const [h,session] of sessions)if(session.user===input.args.id)drop(h);
+  }
+  return json(res,result);
+ }
  if(op==='discuss'){
   insist(!s.guest,'forbidden',403);
   insist(a.viewer===s.user,'sign_in',401);

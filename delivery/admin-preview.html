@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102f4d">
+<meta name="robots" content="noindex">
+<title>معاينة إدارة المنصة | ExpertBridge</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/workspace.css">
+<link rel="stylesheet" href="/console.css">
+<style>
+body{padding:0!important}
+#preview,#main{max-width:1120px;width:calc(100% - 40px);margin:0 auto;padding:0 0 18px}
+.op-preview-head{padding:17px 0}
+.op-preview-head a{font:700 18px Arial;color:#142e45}
+.preview-banner{display:flex;align-items:center;gap:10px;color:#144a4e;background:#e1f4ee;border:1px solid #c3e7df;border-radius:12px;font-size:14px;padding:12px 16px}
+@media(max-width:560px){
+ #main,#preview{width:calc(100% - 26px)}
+ .op-preview-head a{font-size:14px;gap:5px}
+ .op-preview-head img{width:25px;height:25px}
+ .op-preview-head .btn{min-height:42px;font-size:12px;padding:6px 9px}
+ .op-preview-head .op-actions{gap:5px}
+ .op-preview-head .btn svg{display:none}
+ .preview-banner{font-size:13px;padding:11px}
+}
+</style>
+<script src="/admin-preview.mjs" type="module"></script>
+</head>
+<body>
+<div id="preview"></div>
+<main id="main"></main>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+<div id="toast" hidden role="status"></div>
+</body>
+</html>
