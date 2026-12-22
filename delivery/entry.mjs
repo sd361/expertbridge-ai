@@ -22,10 +22,19 @@ async function limitedBody(req,limit){
   size+=value.byteLength;
  }
 }
-async function callApp(req,url,fetchService){
+async function callApp(req,url,fetchService,env){
  const op=url.pathname.slice(5);
  const post=req.method==='POST',film=op==='film/en'||op==='film/ar';
- if(url.search||!(post?postSet.has(op):req.method==='GET'&&getSet.has(op)))return problem(404,'not_found');
+ const claim=op==='owner-claim',contact=op==='owner-contact';
+ if(url.search||!(post?postSet.has(op)||claim:req.method==='GET'&&(getSet.has(op)||contact)))return problem(404,'not_found');
+ if(claim||contact){
+  // Only an interactive sign-in with the designated private Site account.
+  // Service access has no visitor identity and must not reveal this contact.
+  const email=req.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
+  if(!req.headers.get('oai-authenticated-user-id')||!email||email!==env?.EB_OWNER_EMAIL||
+     !/^[a-f0-9]{64}$/.test(env?.EB_OWNER_TICKET||''))return problem(403,'forbidden');
+  if(contact)return Response.json({email},{headers:protections});
+ }
  const h=new Headers();
  // Only this app's host-only session is relevant to its server.
  const session=req.headers.get('cookie')?.match(/(?:^|;\s*)__Host-eb=([a-f0-9]{64})(?:;|$)/);
@@ -37,6 +46,13 @@ async function callApp(req,url,fetchService){
   if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return problem(415,'invalid');
   body=await limitedBody(req,op==='signal'?70000:op==='fieldwise'?24000:op==='coach'?14000:6000);
   if(!body)return problem(413,'invalid');
+  if(claim){
+   if(!session)return problem(401,'sign_in');
+   let viewer;
+   try{viewer=JSON.parse(new TextDecoder().decode(body)).viewer}catch{return problem(400,'invalid')}
+   if(typeof viewer!=='string'||!/^[a-f0-9-]{36}$/.test(viewer))return problem(400,'invalid');
+   body=JSON.stringify({viewer,ticket:env.EB_OWNER_TICKET});
+  }
   h.set('content-type','application/json');h.set('x-bridge','1');h.set('origin',service);
  }else if(film&&req.headers.has('range')){
   const range=req.headers.get('range');
@@ -63,10 +79,10 @@ async function callApp(req,url,fetchService){
  return new Response(upstream.body,{status:upstream.status,headers});
 }
 export function makeEntry(assets,fetchService=fetch){
- return {async fetch(request){
+ return {async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
   if(path.startsWith('/api/')){
-   try{return await callApp(request,url,fetchService)}catch{return problem(503)}
+   try{return await callApp(request,url,fetchService,env)}catch{return problem(503)}
   }
   if(!['GET','HEAD'].includes(request.method))return problem(405,'not_found');
   const key=path==='/'?'/index.html':path;
@@ -74,6 +90,7 @@ export function makeEntry(assets,fetchService=fetch){
   const [mime,data,isBinary]=assets[key];
   const content=request.method==='HEAD'?null:isBinary?Uint8Array.from(atob(data),c=>c.charCodeAt(0)):data;
   const headers={...protections,'content-type':mime,'cache-control':'private, no-cache'};
+  if(key==='/owner.html')headers['cache-control']='private, no-store';
   if(key==='/admin-preview.html'){
    headers['content-security-policy']+="; connect-src 'none'";
    headers['cache-control']='private, no-store';

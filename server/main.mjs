@@ -139,6 +139,13 @@ async function handler(req,res){
   const user=await cloud.action(t,'dashboard');attach(res,{...t,user:user.uid});return json(res,{ok:true});
  }
  insist(s,'sign_in',401);
+ if(op==='owner-claim'){
+  insist(!s.guest&&s.user===a.viewer&&typeof a.ticket==='string'&&/^[a-f0-9]{64}$/.test(a.ticket),'forbidden',403);
+  limited('owner'+handle,4,600);
+  const granted=await cloud.sb('/rest/v1/rpc/eb_accept_owner',{ticket:a.ticket},s.access);
+  insist(granted===true,'forbidden',403);
+  return json(res,{ok:true});
+ }
  if(op==='admin'){
   insist(!s.guest,'staff_only',403);
   limited('admin'+s.user,55);

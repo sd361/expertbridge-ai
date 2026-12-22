@@ -74,6 +74,9 @@ export function edgeModule(qrFile){
  // part of the public Node app, course bundle, service worker or offline pack.
  files['/admin-preview.html']=['text/html; charset=utf-8',readFileSync(new URL('./admin-preview.html',import.meta.url),'utf8'),false];
  files['/admin-preview.mjs']=['text/javascript; charset=utf-8',bundle('admin-preview.mjs'),false];
+ for(const file of ['owner.html','owner.mjs']){
+  files['/'+file]=[mime(file)+'; charset=utf-8',readFileSync(new URL('./'+file,import.meta.url),'utf8'),false];
+ }
  files['/service.mjs']=['text/javascript; charset=utf-8',sw,false];
  const entry=readFileSync(new URL('./entry.mjs',import.meta.url),'utf8').replace('export function makeEntry','function makeEntry');
  return entry+'\nexport default makeEntry('+JSON.stringify(files)+');\n';

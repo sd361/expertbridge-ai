@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102f4d">
+<meta name="robots" content="noindex,nofollow">
+<title>تفعيل حساب المدير | ExpertBridge</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+[hidden]{display:none!important}
+body{padding:0!important;background:#eff4f8;color:#122f46}
+main{width:min(92%,495px);margin:auto;min-height:98dvh;display:grid;align-content:center;gap:20px;padding:26px 0}
+.brand{direction:ltr;justify-content:center;font-size:23px;color:#123250}
+.box{background:white;border:1px solid #dbe5ee;border-radius:22px;overflow:hidden;box-shadow:0 12px 34px #10365b0c}
+.intro{background:#102f4d;color:white;padding:24px 27px 22px}
+.intro small{color:#86e7d0;display:flex;align-items:center;gap:7px}
+.intro h1{font-size:26px;margin-top:4px}
+.inside{padding:22px 27px 24px;display:grid;gap:15px}
+.track{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:13px;font-weight:bold;margin-top:17px;color:#c2d4e1}
+.track span{border-top:3px solid #42617b;padding-top:7px}
+.track .done{color:white;border-color:#63dfbf}
+#profile{display:grid;gap:3px;padding:12px;background:#f1f6fa;border-radius:12px}
+#profile small{color:#4e687d}
+#profile bdi{font:600 15px/1.5 Arial;overflow-wrap:anywhere;text-align:right}
+form{display:grid;gap:13px}
+.inside label{font-size:15px;font-weight:bold}
+.inside .btn{display:flex;width:100%;justify-content:center;background:#086b62;min-height:50px;font-weight:bold}
+.inside .btn:hover{background:#005a51}
+#toggle,#exit{font-weight:bold;color:#125584;padding:6px 4px}
+#alert{color:#963513;background:#fff5eb;border-radius:10px;padding:11px 14px;font-size:14px}
+footer{display:flex;gap:16px;justify-content:center;font-weight:bold;font-size:14px;color:#36566e}
+@media(max-width:420px){.inside,.intro{padding:18px}.track{font-size:12px}.intro h1{font-size:23px}main{gap:14px;align-content:start;padding:18px 0}}
+</style>
+<script type="module" src="/owner.mjs"></script>
+</head>
+<body>
+<main>
+<a class="brand" href="/"><img width="36" height="36" src="/mark.svg" alt="">ExpertBridge</a>
+<section class="box" aria-labelledby="title">
+<div class="intro">
+<small><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v3"/></svg>إعداد خاص بمالك المنصة</small>
+<h1 id="title">تفعيل حساب المدير</h1>
+<div class="track"><span>١. إنشاء الحساب</span><span>٢. تأكيد البريد</span><span>٣. التفعيل</span></div>
+</div>
+<div class="inside">
+<div id="profile" hidden><small>بريد حسابك في ChatGPT</small><bdi id="contact" dir="ltr"></bdi></div>
+<p id="status" role="status">نتحقق من حسابك واتصال التطبيق…</p>
+<p id="alert" role="alert" hidden></p>
+<form method="post" id="credentials" hidden>
+<input type="email" id="email" name="email" autocomplete="username" hidden readonly>
+<label><span id="passLabel">كلمة مرور جديدة للتطبيق</span><input id="pw" type="password" dir="ltr" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+<label id="confirm">أعد كتابة كلمة المرور<input id="repeat" type="password" dir="ltr" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+<button class="btn" id="submit" type="submit">إنشاء الحساب وإرسال رابط التأكيد</button>
+</form>
+<button id="toggle" hidden>سبق أن أنشأت حساباً</button>
+<button id="activate" class="btn" hidden>تفعيل صلاحية المدير</button>
+<button id="exit" hidden>تسجيل الخروج من التطبيق</button>
+<button id="retry" class="btn" hidden>إعادة المحاولة</button>
+<a class="btn" id="open" href="/#admin" hidden>فتح لوحة الإدارة</a>
+</div>
+</section>
+<footer><a href="/">العودة للتطبيق</a><a href="/admin-preview.html">معاينة ببيانات افتراضية</a></footer>
+</main>
+</body>
+</html>

@@ -65,6 +65,7 @@ test('admin gateway retains the same-origin and viewer boundary, denies non-staf
   const bearer=opts.headers.Authorization.slice(7);
   if(url.endsWith('/eb_action'))return good({uid:bearer,staff:bearer===uid?'owner':null,name:'Demo'});
   if(url.endsWith('/eb_practice'))return good({});
+  if(url.endsWith('/eb_accept_owner'))return good(bearer===uid&&JSON.parse(opts.body).ticket==='c'.repeat(64));
   if(url.endsWith('/eb_console')){
    calls++;
    if(!allowed||bearer!==uid)return Response.json({message:'staff_only'},{status:400});
@@ -88,6 +89,12 @@ test('admin gateway retains the same-origin and viewer boundary, denies non-staf
  const a=client(),b=client(),guest=client(),login=id=>({email:id+'@example.invalid',password:'synthetic-test'});
  await a('admin',view,401);await guest('trial',{name:'demo'});await guest('admin',view,403);
  await a('login',login(uid));await b('login',login(target));
+ const invite={viewer:uid,ticket:'c'.repeat(64)};
+ await guest('owner-claim',invite,403);
+ await b('owner-claim',invite,403);
+ await a('owner-claim',{...invite,ticket:'invalid'},403);
+ await a('owner-claim',{...invite,ticket:'d'.repeat(64)},403);
+ assert.deepEqual(await a('owner-claim',invite),{ok:true});
  await a('admin',view,403,{origin:'https://example.invalid'});
  await a('admin',{...view,viewer:target},403);
  await a('admin',{...view,op:'appoint',id:target,expected:'owner'},400);

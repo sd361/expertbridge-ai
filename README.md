@@ -110,7 +110,7 @@ Open http://127.0.0.1:3000 in your browser. Without Supabase the server offers p
 Run one Node web service. The build command is `npm ci --ignore-scripts && npm test`. The start command is `npm start`. Bind to the Render-provided PORT. Use /healthz for liveness. Check /api/health separately for a database catalog read. A successful catalog read alone does not validate email delivery.
 
 * Set SUPABASE_URL to your https project origin and SUPABASE_PUBLISHABLE_KEY to a publishable project key in the service environment. Do not supply a privileged database or service role key.
-* The existing test database already has the migrations. Only for a new Supabase project, apply db/001_initial_schema.sql, db/002_booking_availability.sql, db/beta.sql, db/004_practice.sql, db/005_practice_policy.sql, db/006_fieldwise.sql, db/007_discussions.sql and db/008_operator_console.sql in that order, each once, before exposing the service. In Supabase Authentication configure the public HTTPS app origin and redirect allowlist. Keep email verification on and validate delivery with a controlled address before public enrollment. A verified user returns to the sign-in form. This preview has no in-app password recovery. Run tests/roles.sql and tests/practice.sql only in a disposable test project as one transaction. It rolls back its fixtures.
+* The existing test database already has the migrations. Only for a new Supabase project, apply db/001_initial_schema.sql, db/002_booking_availability.sql, db/beta.sql, db/004_practice.sql, db/005_practice_policy.sql, db/006_fieldwise.sql, db/007_discussions.sql, db/008_operator_console.sql and db/009_owner_invitation.sql in that order, each once, before exposing the service. In Supabase Authentication configure the public HTTPS app origin and redirect allowlist. Keep email verification on and validate delivery with a controlled address before public enrollment. A verified user returns to the sign-in form. This preview has no in-app password recovery. Run tests/roles.sql and tests/practice.sql only in a disposable test project as one transaction. It rolls back its fixtures.
 * The AI tutor at `/#tutor` works without a service key. The optional operator-managed OpenAI model remains off unless OPENAI_API_KEY is configured on the server. Enabling it is a separate billing decision. Set OPENAI_MODEL to change the existing Responses model. Keep all secrets out of source and client bundles.
 * No payments or recording of calls. Courses include 12 short lessons with checks, one 30-second silent explanatory video in two languages and an interactive current simulator. The material is for study. It does not authorize field operations or certification.
 
@@ -137,7 +137,9 @@ This build is for a small free pilot. A sleeping or redeployed instance may rese
 
 بعد تفعيل المالك تظهر [إدارة المنصة](https://expertbridge-sd361.onrender.com/#admin) في قائمة الحساب، وفي «المزيد» على الهاتف. يحتاج الدخول إلى حساب دائم واتصال بالإنترنت. الصفحة لا تمنح صلاحية الإدارة لمن يفتح رابطها.
 
-للتفعيل الأول فقط، أنشئ حسابك وفعّل بريدك. من لوحة مشروع Supabase افتح Authentication ثم Users وتحقّق من بريدك وانسخ معرّف المستخدم UID. يستبدل مالك قاعدة البيانات النص بين علامتي الاقتباس أدناه بهذا المعرّف في SQL Editor، ثم يشغّل الأمر مرة واحدة. تأكد من هوية صاحب الحساب قبل التنفيذ. لا تشارك بيانات الدخول أو أي مفاتيح. عند العودة للتطبيق حدّث الصفحة أو أعد تسجيل الدخول.
+إذا حُجزت لك دعوة المالك، افتح صفحة `/owner.html` من النسخة الخاصة بحساب ChatGPT المالك. اختر كلمة مرور جديدة للتطبيق، ثم أكّد البريد من الرسالة وارجع إلى الصفحة نفسها واختر «تسجيل الدخول وتفعيل الإدارة». لا ترسل كلمة المرور أو رابط التأكيد لأحد. تسجيل حساب في النسخة العامة وحده لا يمنح صلاحية الإدارة.
+
+إذا لم تُستخدم دعوة خاصة، يمكن لمسؤول قاعدة البيانات تعيين المالك الأول يدوياً بعد إنشاء الحساب وتأكيد بريده. من لوحة مشروع Supabase افتح Authentication ثم Users وتحقّق من بريدك وانسخ معرّف المستخدم UID. يستبدل مالك قاعدة البيانات النص بين علامتي الاقتباس أدناه بهذا المعرّف في SQL Editor، ثم يشغّل الأمر مرة واحدة. تأكد من هوية صاحب الحساب قبل التنفيذ. لا تشارك بيانات الدخول أو أي مفاتيح. عند العودة للتطبيق حدّث الصفحة أو أعد تسجيل الدخول.
 
 ```sql
 select eb_private.activate_first_owner('YOUR_VERIFIED_USER_UUID'::uuid);
@@ -145,7 +147,7 @@ select eb_private.activate_first_owner('YOUR_VERIFIED_USER_UUID'::uuid);
 
 ## Staff console
 
-On an upgraded project, apply `db/008_operator_console.sql` once after 007 before deploying the new server. This step provisions no staff identities. The database owner must verify a specific confirmed account and grant the first owner explicitly as described above. This action grants access to real member email addresses, private applications and role management. No browser role can run it. Never commit a real UUID or email address.
+On an upgraded project, apply `db/008_operator_console.sql` once after 007 before deploying the new server. This step provisions no staff identities. Use an explicit verified UID for manual setup or a private invitation as described below. This action grants access to real member email addresses, private applications and role management. No browser role can run it. Never commit a real UUID or email address.
 
 * The owner sees signups by Baghdad calendar day, course enrollments, account status, expert applications, appointment timing and a decision log. Membership and public expert approval are independent.
 * A reviewer can only process mentor applications and cannot approve their own application. Verify the applicant independently. Agree on the public name and bilingual headlines before publishing. Only those fields and the chosen specialty are used for the listing. Private slots remain private.
@@ -155,3 +157,10 @@ On an upgraded project, apply `db/008_operator_console.sql` once after 007 befor
 * Run `npm test` to test the app and API with synthetic identities. For a disposable project with no existing owner, run `tests/console.sql` as a single transaction after the migrations. It rolls back every fixture.
 
 Prior market research is retained in docs/LOCAL_MARKET_PLAN.md as historical context. The interface uses locally bundled Lucide icons and Noto Sans Arabic subsets. See docs for license notices.
+
+
+### Optional private invitation
+
+Apply `db/009_owner_invitation.sql` after 008 for the owner-only Site. The setup page is excluded from the public web service and offline builds. It requires a signed-in Site owner, an active private invitation, the matching confirmed Supabase account and a fresh password login. The invitation is consumed atomically on the first successful activation. User metadata and registration order never determine privileges.
+
+For a fresh deployment designate the owner out of band. Configure private Site secrets `EB_OWNER_EMAIL` (normalized email) and `EB_OWNER_TICKET` (32 random bytes as lowercase hex). Store only SHA-256 digests of their UTF-8 strings in the single invitation row, with an expiry of 14 days or less. Use database administrator access for this operation. Keep all values out of source. Redeploy the private Site after changing these settings. Revoke outstanding invitations by removing the private row. Removing an invitation does not revoke an active owner. Remove the two setup secrets after successful activation, then redeploy. Keep email confirmation enabled and check email delivery and redirect settings before rollout.
