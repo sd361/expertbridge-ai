@@ -20,7 +20,7 @@ export function deviceInfo(nav={}){
   embedded:/FBAN|FBAV|Instagram|Telegram|GSA\/|ChatGPT|;\s*wv\)/i.test(ua)||ios&&!/Safari|CriOS|EdgiOS|FxiOS/i.test(ua)};
 }
 export function watchShell(win,change){
- const sw=win.navigator?.serviceWorker;
+ let sw;try{sw=win.navigator?.serviceWorker}catch{change(false);return}
  if(!sw||!win.MessageChannel){change(false);return}
  let sequence=0;
  function inspect(worker){
@@ -161,7 +161,7 @@ export function installUI(win,onInstall=()=>{}){
 }
 function showInstallPage(){
  const guide=installUI(window);
- if(guide.installed()){location.replace('/#home');return}
+ if(guide.installed()){location.replace('/launch.html');return}
  const qs=s=>document.querySelector(s);
  let english=false;
  try{english=localStorage.getItem('eb-en')==='true'}catch{}

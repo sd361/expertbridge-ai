@@ -78,7 +78,7 @@ async function api(op,data){
   throw Error('offline');
  }
  let r;
- try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store',signal:AbortSignal.timeout(14000)}:{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
+ try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(14000):undefined}:{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
  catch{throw Error('offline')}
  const answer=await r.json().catch(()=>({error:'offline'}));
  if(!r.ok||answer.error)throw Error(answer.error||'offline');
@@ -291,7 +291,7 @@ async function downloads(){
 async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
  if(call){call.close();call=null}
- $('#dialog').close();
+ $('#dialog').close?.();
  if(section!=='admin')ops.forget();
  if($('#dialog').querySelector?.('.op-confirm'))$('#dialog').replaceChildren();
  if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
@@ -520,7 +520,7 @@ document.addEventListener('visibilitychange',async()=>{
  try{await sync()}catch{user=null;off=true}
  if(now===version&&url()[0]==='admin')await render();
 });
-window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+window.addEventListener('pageshow',e=>{if(e.persisted&&!navigator.standalone)location.reload()});
 async function poll(){
  if(!user||$('#section-search')?.value||!['sessions','home',''].includes(url()[0])||dialog.open||busy||document.hidden)return;
  const before=JSON.stringify(user),id=version;

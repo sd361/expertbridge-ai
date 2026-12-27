@@ -56,10 +56,10 @@ test('accepting an offer is distinct from completed installation, and installed 
 });
 test('installer and workspace share a credentialed manifest, installed start, shortcuts and high-resolution icons',()=>{
  const m=JSON.parse(text('app.webmanifest'));
- assert.equal(m.id,'/');assert.equal(m.start_url,'/#home');assert.equal(m.scope,'/');
+ assert.equal(m.id,'/');assert.equal(m.start_url,'/launch.html');assert.equal(m.scope,'/');
  assert.equal(m.display,'standalone');
  const sw=text('service.mjs');
- for(const file of ['index.html','install.html']){
+ for(const file of ['index.html','install.html','launch.html']){
   const html=text(file);
   assert.match(html,/<link rel="manifest" href="\/app.webmanifest" crossorigin="use-credentials">/);
   assert.match(html,/apple-mobile-web-app-capable" content="yes"/);
@@ -95,4 +95,17 @@ test('no service worker means no claim of offline readiness',()=>{
  let ready=true;
  watchShell({navigator:{}},v=>{ready=v});
  assert.equal(ready,false);
+});
+test('the installed launcher is an accessible static light screen with recovery paths, no JS required',async()=>{
+ const h=text('launch.html');
+ assert.match(h,/color-scheme" content="light"/);
+ assert.match(h,/href="\/\?launch=17#home"/);
+ assert.match(h,/href="\/api\/health"/);
+ assert.doesNotMatch(h,/<script|<iframe/);
+ assert.match(text('index.html'),/id="start-fallback"/);
+ assert.match(text('service.mjs'),/req.mode==='navigate'/);
+ const worker=(await import('data:text/javascript;base64,'+Buffer.from(edgeModule()).toString('base64'))).default;
+ const r=await worker.fetch(new Request('https://example.test/launch.html?fresh=17'));
+ assert.equal(r.status,200);assert.equal(await r.text(),h);
+ assert.match(r.headers.get('content-security-policy'),/style-src 'self' 'unsafe-inline'/);
 });
