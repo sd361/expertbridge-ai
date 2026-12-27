@@ -33,7 +33,7 @@ export function siteAgent({t,btn,link,esc,owner,viewer,api,config,langKey,editAP
   if(!owner()||id()!==who)return missing();
   const layout=layoutOf(r.doc);
   state={who,rev:r.history[0]?.rev||0,live:layout,draft:structuredClone(layout)};
-  return `<article class="rm stack sa">${link('admin',t('إدارة المنصة','Administration'),'ShieldCheck','bare')}<section class="te-agent stack"><h1>${t('وكيل إدارة الموقع','Site assistant')}</h1><p>${t('التعديلات تخص لغة الواجهة الحالية. راجع المعاينة ثم وافق على النشر.','Changes apply to the current language. Review before publishing.')}</p>
+  return `<article class="rm stack sa">${link('admin',t('إدارة المنصة','Administration'),'ShieldCheck','bare')}<section class="te-agent stack"><h1>${t('وكيل إدارة الموقع','Site assistant')}</h1>${link('knowledge-agent',t('خبير المعرفة والذاكرة الخاصة','Knowledge expert & private memory'),'BookOpen','btn soft')}<p>${t('التعديلات تخص لغة الواجهة الحالية. راجع المعاينة ثم وافق على النشر.','Changes apply to the current language. Review before publishing.')}</p>
   <label>${t('الأمر','Command')}<textarea id="sa-input" rows="2" maxlength="250" placeholder="${t('أنشئ قسم الصيانة الوقائية','Create section Preventive maintenance')}"></textarea></label>
   ${config?.().ai||config?.().tutorLinked?`<label>${t('فهم الأمر','Command interpretation')}<select id="sa-model"><option value="local">${t('محلي','Local')}</option>${config().ai?'<option value="openai">OpenAI</option>':''}${config().tutorLinked?'<option value="router">OpenRouter</option>':''}</select></label><small>${t('اختيار نموذج يرسل نص الأمر فقط. لا تكتب معلومات خاصة.','Only the command is sent to the selected model. Omit private information.')}</small>`:''}
   ${btn('sa-run',t('نفّذ الأمر','Run command'),'Sparkles')}

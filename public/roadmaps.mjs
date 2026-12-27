@@ -1,3 +1,4 @@
+import {knowledgeAgent,KNOWLEDGE_ID} from './knowledge-agent.mjs';
 import {siteAgent,layoutOf} from './site-agent.mjs';
 import {editorAgent} from './editor-agent.mjs';
 import {makeCase,findArea} from './practice.mjs';
@@ -143,6 +144,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   if(m.steps.some((s,i)=>!customSources(s.links).length&&!customSources(m.edited?.sources).length&&(m.edited?.replace||!referencesFor(m.edited?.base||m.id).length)))alerts.push(t('مصدر ناقص','Missing reference'));
   return alerts;
  }});
+ const knowledge=knowledgeAgent({t,btn,link,esc,owner,viewer,api,config,editAPI:a=>editAPI(a),install,items:knowledgeItems,missing,langKey});
  const base=()=>catalog(!!english());
  const safeURL=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
  function customSources(s){
@@ -172,13 +174,21 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const nodes=r?[{title:m.title,body:m.body,notes:m.body,original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n')}});
   return {base:m.id,title:m.title,goal:m.goal||'',nodes,check:{...m.check,ask:m.question||m.check.ask,why:m.why||m.check.why},rank:0,sources:'',expert:'',price:''}
  }
+ function knowledgeItems(){
+  return [...data().all,...readyItems()].flatMap(m=>{
+   const d=m.edited||seed(m),ready=m.id.startsWith('ready-');
+   return d.nodes.map((n,i)=>({id:m.id,title:m.title,step:n.title||m.title,section:m.series||t('جاهزية المشروع','Project readiness'),route:(ready?'roadmaps/':'roadmap/')+m.id,
+    text:[m.goal,n.notes,n.body,n.record,n.hint].filter(Boolean).join('\n\n'),
+    sources:[...customSources(n.links),...customSources(d.sources),...(d.replace?[]:referencesFor(d.base||m.id))].filter(s=>safeURL(s.url)).slice(0,4).map(s=>({url:safeURL(s.url),label:s.title[+!!english()]||s.provider}))}));
+  });
+ }
  async function editor(id,version){
-  if(!owner()||id==='site-layout-v1')return missing();
+  if(!owner()||id==='site-layout-v1'||id===KNOWLEDGE_ID)return missing();
   const all=originalList();
   if(!id){
    const rows=(await editAPI({op:'list'})).filter(x=>x.lang===langKey());
    const index=new Map(all.map(m=>[m.id,{title:m.title,series:m.series||t('الجاهزية','Readiness')}]));
-   for(const x of rows)if(x.id!=='site-layout-v1')index.set(x.id,{...index.get(x.id),...x});
+   for(const x of rows)if(x.id!=='site-layout-v1'&&x.id!==KNOWLEDGE_ID)index.set(x.id,{...index.get(x.id),...x});
    return `<section class="rm panel stack">${link('admin/content',t('لوحة الإدارة','Console'),'','bare')}<h1>${t('تحرير الخرائط','Edit roadmaps')}</h1>${link('edit-topic/new',t('إضافة موضوع','New topic'),'BookOpen')}<input id="te-search" placeholder="${t('ابحث عن موضوع','Find a topic')}">${[...index].map(([key,m])=>`<a class="te-row" href="#edit-topic/${esc(key)}">${esc(m.series)} · ${esc(m.title)} <small>${esc(m.state||'')}</small></a>`).join('')}</section>`
   }
   const fresh=id==='new',key=fresh?'custom-'+crypto.randomUUID():id;
@@ -602,7 +612,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   form.querySelector('.rm-try').textContent=empty?t('أدخل إجابة.','Enter an answer.'):Number(form.dataset.attempted)>1?t('راجع الطريقة. ','Check the reasoning. ')+m.check.why:
    m.check.options?t('جرّب مرة أخرى. حدّد الدليل الذي يدعم كل خيار.','Try again. Identify what evidence supports each option.'):t('جرّب مرة أخرى. راجع المعطيات والوحدات واكتب الرقم فقط.','Try again. Check the inputs and units, then enter only the number.');
  }
- return {manager,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+ return {manager,knowledge,knowledgeItems,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
 
 // Arabic field notes. Each row links a principle to its consequence and a common misreading.
