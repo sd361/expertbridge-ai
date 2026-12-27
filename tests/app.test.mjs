@@ -140,3 +140,7 @@ test('Fieldwise routes and migrations are private, guests cannot sync', async()=
  await visitor('fieldwise',{op:'list'},403);
  await visitor('logout',{});
 });
+test('private expert map API rejects anonymous and trial sessions',async()=>{
+ const anon=client();await anon('expert-maps',{op:'list',viewer:'other'},401);
+ const guest=client();await guest('trial',{name:'Guest tester'});await guest('expert-maps',{op:'list',viewer:'other'},403);
+});

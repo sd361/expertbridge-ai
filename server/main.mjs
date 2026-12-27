@@ -9,6 +9,7 @@ import {operatorRequest} from './console.mjs';
 import * as cloud from './cloud.mjs';
 import {clearTutor,tutorLinked,tutorLink,tutorChat} from './tutor.mjs';
 import {courses,lookup} from '../public/lessons.mjs';
+import {expertMapAllowed,expertMapRequest} from '../public/expert-maps.mjs';
 import {payload} from '../public/fieldwise/records.mjs';
 import {grade,advance,findArea} from '../public/practice.mjs';
 const base=new URL('../public/',import.meta.url);
@@ -124,7 +125,7 @@ async function handler(req,res){
    && (!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'forbidden',403);
  const op=path.slice(5);
  limited('post'+ip,450);
- const a=await body(req,op==='signal'?70000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
+ const a=await body(req,op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
  if(op==='logout'){
   if(s&&!s.guest)await cloud.sb('/auth/v1/logout?scope=local',{},s.access,'POST').catch(()=>{});
   drop(handle);attach(res,null);return json(res,{ok:true});
@@ -184,6 +185,11 @@ async function handler(req,res){
   }else if(mode!=='list')data.id=uuid(a.id);
   if(mode==='reply'||mode==='start')Object.assign(data,{text:clean(a.text,mode==='start'?3:1,800),nonce:uuid(a.nonce)});
   return json(res,await cloud.action(s,'discuss',{op:mode,payload:data}));
+ }
+ if(op==='expert-maps'){
+  insist(!s.guest,'forbidden',403);insist(a.viewer===s.user,'sign_in',401);limited('expertmaps'+handle,45);
+  const data=expertMapRequest(a);insist(data);insist(expertMapAllowed(await run('dashboard')),'forbidden',403);
+  return json(res,await cloud.action(s,'expert-maps',{op:a.op,payload:data}));
  }
  if(op==='fieldwise'){
   insist(!s.guest,'forbidden',403);

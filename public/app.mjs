@@ -1,6 +1,7 @@
 import {validReleaseLink} from './release-model.mjs';
 import {operatorConsole} from './console.mjs';
 import {createTutor,consumeCallback} from './tutor-ui.mjs';
+import {expertMapUI,expertMapAllowed} from './expert-maps.mjs';
 import {roadmaps} from './roadmaps.mjs';
 import {installUI,installIcon,watchShell} from './install.mjs';
 import {management} from './management.mjs';
@@ -121,7 +122,7 @@ function chrome(section){
  ['sessions','CalendarDays',t('جلساتي','My sessions')],
  ['inbox','Send',t('رسائلي','Messages')]];
  if(ops.staff())items.push(['admin','ShieldCheck',t('إدارة المنصة','Admin console')]);
- const active=({roadmap:'roadmaps',stage:'home',ask:'experts',discussion:'inbox',record:'reports',inspection:'reports',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
+ const active=({'expert-maps':'experts',roadmap:'roadmaps',stage:'home',ask:'experts',discussion:'inbox',record:'reports',inspection:'reports',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
  const pageTitle=items.find(x=>x[0]===active)?.[2]||'ExpertBridge';
  document.title=pageTitle+' | ExpertBridge';
  const brand=`<a class="brand" dir="ltr" href="#home"><img src="mark.svg" alt=""><span>ExpertBridge<small>FIELDWISE</small></span></a>`;
@@ -239,7 +240,7 @@ async function experts(){
  const share=area&&ref?btn('withFriend',t('تدرّب مع صديق','Practise with a friend'),'CalendarPlus','btn',key+'-'+v):plus();
  const picker='<div class="filters">'+link('experts',t('الكل','All'),'',area?'btn plain':'btn')+areas.map(a=>link('experts/'+a.id+(a===area&&ref?'/'+v:''),tr(a.label),'',area===a?'btn':'btn plain')).join('')+'</div>';
  const apply=()=>user?.approved?plus():user?.application?note(t('حالة طلبك','Application status')+' • '+esc(({submitted:t('تم الاستلام','Received'),reviewing:t('قيد المراجعة','In review'),approved:t('مقبول','Approved'),rejected:t('غير مقبول','Declined')})[user.application])):btn('apply',t('تقدّم كخبير','Apply as an expert'),'UserRoundPlus');
- return head(t('الخبراء','Experts'),t('الجلسات العامة في النسخة التجريبية مجانية.','Public sessions are free during the beta.'),'<div class="actions">'+ask.inboxLink()+apply()+'</div>')+picker+(area&&ref?note(t('عند اختيار موعد، نجهّز سؤال التمرين في خانة الموضوع لتراجعه قبل إرسال طلبك.','Pick a time to review and edit your practice question before submitting.')):'')+
+ return head(t('الخبراء','Experts'),t('الجلسات العامة في النسخة التجريبية مجانية.','Public sessions are free during the beta.'),'<div class="actions">'+ask.inboxLink()+apply()+(expertMapAllowed(user)?link('expert-maps',t('خرائطي الخاصة','My private roadmaps'),'BookOpen','btn soft'):'')+'</div>')+picker+(area&&ref?note(t('عند اختيار موعد، نجهّز سؤال التمرين في خانة الموضوع لتراجعه قبل إرسال طلبك.','Pick a time to review and edit your practice question before submitting.')):'')+
  (list.length?`<div class="two">${list.map(x=>`<article class="panel stack"><small>${cat(x.category)}</small><h2>${esc(x.display_name)}</h2><b>${esc(t(x.headline_ar,x.headline_en))}</b><p>${esc(t(x.bio_ar,x.bio_en))}</p>${link('book/'+x.user_id+ref,t('الأوقات المتاحة','Available times'),'CalendarDays')}</article>`).join('')}</div>`:
  `<section class="panel empty center"><span class="block-icon">${I('UsersRound',28)}</span><h2>${t('باب التقديم للخبراء مفتوح','Expert applications are open')}</h2><p>${t('ماكو خبراء متاحين ضمن هذا الاختيار حالياً. تُراجع الطلبات قبل عرض الأسماء. تگدر الآن تستضيف جلسة خاصة مع زميل.','No experts match this selection yet. Profiles are reviewed before publication. You can host a private session with a colleague now.')}</p>${share}</section>`);
 }
@@ -296,11 +297,11 @@ async function render(top=false){
  if($('#dialog').querySelector?.('.op-confirm'))$('#dialog').replaceChildren();
  if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
  chrome(section);
- fw.checkUser();ask.identity();desk.check();tutor.identity();
- const routes={home,resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ fw.checkUser();ask.identity();desk.check();tutor.identity();em.identity();
+ const routes={home,'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
-  const onlineOnly=['downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
+  const onlineOnly=['expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
   html=standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
  }
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
@@ -351,6 +352,7 @@ function applyForm(){
 
 const ops=operatorConsole({t,esc,btn,link,viewer:()=>user,api,modal,toast,render,cat,missing});
 const adminLink=()=>ops.staff()?link('admin',t('إدارة المنصة','Admin console'),'ShieldCheck','btn soft'):'';
+const em=expertMapUI({t,esc,api,viewer:()=>user,btn,link,go:dest=>go(dest),render,toast});
 const maps=roadmaps({t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
 const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:()=>user,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
@@ -379,12 +381,13 @@ async function click(act,id,el){
  if(standalone&&['offline-info','auth','guest','signup','account','slot','join','ask-invite','apply','withFriend','privacy'].includes(act))return modal(t('نسخة دون إنترنت','Offline copy'),offlineInfo());
  if(act.startsWith('adm-'))return ops.act(act,id);
  if(act.startsWith('tutor-'))return tutor.act(act,id);
+ if(act.startsWith('em-'))return em.act(act,id);
  if(act.startsWith('map-'))return maps.act(act,id);
  if(act.startsWith('mg-'))return desk.act(act,id);
  if(act==='section-answer')return directoryUI.answer(id,el);
  if(act==='clear-search'){const input=$('#section-search');input.value='';directoryUI.search(input);input.focus();return}
  if(act==='more')return modal(t('المزيد','More'),`<div class="stack more-actions">
-  ${adminLink()}${installButton()}
+  ${adminLink()}${installButton()}${expertMapAllowed(user)?link('expert-maps',t('خرائطي الخاصة','My private roadmaps'),'BookOpen','btn soft'):''}
   ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','btn soft')}
   ${link('roadmaps',t('خرائط الإتقان','Mastery roadmaps'),'ListChecks','btn soft')}
   ${link('management',t('الإدارة والعقود','Management & contracts'),'BriefcaseBusiness','btn soft')}
@@ -407,7 +410,7 @@ async function click(act,id,el){
  if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${t('مدرّب المنهج محلي. إذا اخترت نموذجاً سحابياً، يُرسل سؤالك مع موضوع الدراسة وآخر حوارين إلى المزوّد المعروض. لا تُرفق تقاريرك أو بيانات حسابك تلقائياً.','Course tutor runs locally. If you choose a cloud model, your question, learning topic and up to two prior exchanges go to the displayed provider. Reports and account details are never attached automatically.')}</p><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise وسجل الإدارة ونتائج الحاسبات مؤقتة في التبويب. احتفظ بملفات التصدير بمكان خاص. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings, action register and calculators are temporary in this tab. Keep exports private. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
  if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});lab.erase();maps.clear();return render()}return}
  if(act==='account')return modal(esc(user.name),`<div class="stack">${adminLink()}${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','btn soft')}${ask.inboxLink()}${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
- if(act==='logout'){await api('logout',{});syncSequence++;ops.forget();user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;conf.tutorLinked=false;tutor.identity();dialog.close();return go('home')}
+ if(act==='logout'){await api('logout',{});syncSequence++;ops.forget();user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;conf.tutorLinked=false;tutor.identity();em.identity();dialog.close();return go('home')}
  if(act==='auth'||act==='guest'||act==='signup')return logForm(act==='auth'?'login':act==='guest'?'trial':act,id);
  if(act==='filter'){selected=id;return render()}
  if(act==='join')return join(id);
@@ -441,6 +444,7 @@ async function submit(form){
  const {form:op,next}=form.dataset;
  if(op?.startsWith('adm-'))return ops.submit(form);
  if(op?.startsWith('tutor-'))return tutor.submit(form);
+ if(op==='em-save')return em.submit();
  if(op==='map-check'||op==='map-skills')return maps.submit(form);
  if(op==='mg-task')return desk.submit(form);
  if(op==='chat'||op==='ask')return ask.submit(form);
@@ -493,6 +497,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
+ if(e.target.form?.id==='em-form')return em.input();
  if(e.target.id==='at-message')return tutor.input(e.target);
  if(['rm-search','rm-group','rm-state'].includes(e.target.id))return maps.search();
  if(e.target.id==='desk-search'||e.target.dataset?.calc||e.target.dataset?.template||e.target.form?.dataset.form==='mg-task')return desk.input(e.target);
