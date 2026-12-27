@@ -1,4 +1,5 @@
 import {I} from './icons.mjs';
+import {referencesFor,referenceCoverage} from './references.mjs';
 import {tutorCatalog} from './tutor-model.mjs';
 import {sections,correct} from './mastery.mjs';
 
@@ -123,6 +124,20 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
  function checkOwner(){
   if(priorUser!==viewer()?.uid){term='';filter='';group='';lastId='';diagnostic=null;priorUser=viewer()?.uid}
  }
+ function referencePanel(m,compact=false){
+  const rows=referencesFor(m.id);
+  if(!rows.length)return '';
+  const labels={article:t('مقال متاح للقراءة','Public article'),guide:t('دليل أو وثائق','Public guide / documentation'),video:t('فيديو تعليمي','Learning video'),course:t('دورة · قد تتطلب تسجيل أو اشتراك','Course · registration or membership may be required'),catalog:t('كتالوج · قد يتطلب اشتراكاً','Catalog · membership may be required')};
+  const contents=`<div class="rm-reference-list">${rows.map(r=>`<article class="rm-reference-card">
+    <div class="rm-reference-meta"><bdi>${esc(r.provider)}</bdi><small>${labels[r.kind]}</small></div>
+    <h3>${esc(r.title[+!!english()])}</h3><p>${esc(r.focus[+!!english()])}</p>
+    <a class="btn soft" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('ExternalLink',17)} ${t('افتح المصدر الأصلي','Open original source')}</a>
+   </article>`).join('')}</div>
+   <p class="rm-note">${t('روابط خارجية تم التحقق من توفرها في نتائج البحث بتاريخ 27 ديسمبر 2026. الوصف إرشادي من ExpertBridge؛ لا ننقل المقال أو الدورة. قد تتغير إتاحة المصدر. للفحوصات الفعلية اتبع المرجع المعتمد وإجراءات السلامة.','External links located in search on 27 Dec 2026. ExpertBridge provides reading guidance; articles and courses remain on the source sites. Availability may change. For actual tests follow approved references and safety procedures.')}</p>`;
+  const title=t('المصادر والمراجعة الخارجية','External review & references');
+  return compact?`<details class="rm-reference-panel rm-reference-compact"><summary>${I('BookOpen',20)} ${title} <bdi>${rows.length}</bdi></summary>${contents}</details>`:
+   `<section class="rm-reference-panel"><h2>${I('BookOpen',22)} ${title}</h2><p>${t('ماذا تراجع من هذه المصادر لتتوسع في هذا الموضوع؟','What should you review to deepen your knowledge of this topic?')}</p>${contents}</section>`;
+ }
  function banner(parts){
   checkOwner();
   const [page='home',a,b]=parts,route=parts.join('/');
@@ -134,7 +149,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   if(!current&&!other&&!Object.hasOwn(hub,page))return '';
   const side=other?link(code(prev),t('الرجوع إلى ','Back to ')+esc(prev.title),'ArrowUpRight','rm-back'):'';
   if(current){
-   return `<div class="rm-links"><a class="rm-entry" href="#${code(current)}">${I('ListChecks')}<strong>${t('خريطة الإتقان','Roadmap')} · ${esc(current.title)}</strong><span>${progress(current)} ${arrow()}</span></a>${link('tutor/'+current.id,t('اسأل المساعد','Ask AI'),'Sparkles','rm-back')}${side}</div>`;
+   return `<div class="rm-links"><a class="rm-entry" href="#${code(current)}">${I('ListChecks')}<strong>${t('خريطة الإتقان','Roadmap')} · ${esc(current.title)}</strong><span>${progress(current)} ${arrow()}</span></a>${link('tutor/'+current.id,t('اسأل المساعد','Ask AI'),'Sparkles','rm-back')}${side}</div>${referencePanel(current,true)}`;
   }
   if(other)return `<div class="rm-links">${side}</div>`;
   const sub=page==='stage'&&a&&data().all.some(m=>m.id.startsWith(a+'-'+(b?b+'-':'')))?a+(b?'-'+b:''):hub[page];
@@ -186,6 +201,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
     <span class="rm-overline">${I('ListChecks')} ExpertBridge × Fieldwise</span>
     <h1>${name()}</h1>
     <p>${t('اختَر موضوعاً، طبّق الخطوات، ثم اختبر نفسك بمثال جديد.','Pick a topic, work through the steps and test yourself on a new example.')}</p>
+    <p class="rm-reference-coverage"><bdi>${referenceCoverage(all).covered}/${all.length}</bdi> ${t('موضوعاً مع مراجع خارجية','topics with external references')}</p>
     ${link('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target','btn rm-resume')} ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','rm-back')}${resume?link(code(resume),(current.length?t('تابع · ','Resume · '):t('راجع · ','Review · '))+esc(resume.title),'CirclePlay','btn rm-resume'):''}
    </div><div class="rm-summary"><div><bdi>${done} / ${all.length}</bdi> ${t('مكتملة','completed')}</div><progress aria-label="${name()}" value="${done}" max="${all.length}"></progress><span>${current.length} ${t('قيد التعلّم','in progress')} · ${due.length} ${t('للمراجعة','due for review')}</span></div></section>
    <div class="rm-controls">
@@ -274,7 +290,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
      ${v.passed?`<span>${status(m)}</span>`:btn('map-jump',v.count?t('تابع من هنا','Resume'):t('ابدأ التعلّم','Start learning'),'CirclePlay','bare')}
     </div>
    </div>
-   <div class="rm-cols"><ol class="rm-line">${m.steps.map((s,i)=>stepCard(m,s,i,v)).join('')}${assessment(m,v)}</ol>
+   ${referencePanel(m)}<div class="rm-cols"><ol class="rm-line">${m.steps.map((s,i)=>stepCard(m,s,i,v)).join('')}${assessment(m,v)}</ol>
    <aside class="rm-aside">
     ${!standalone?`<section class="panel"><h3>${t('عندك سؤال؟','Have a question?')}</h3><p>${t('افتح مسودة سؤال مرتبطة بالموضوع وراجعها قبل الإرسال.','Open a question about this topic and review it before sending.')}</p>${link(m.mentor,t('اسأل خبير','Ask a mentor'),'UsersRound','btn soft')}</section>`:''}
     ${next||related.length?`<section class="panel rm-related">

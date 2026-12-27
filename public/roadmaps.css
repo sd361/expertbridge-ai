@@ -126,3 +126,19 @@
 #rm-skills .rm-skill-answer strong{font-size:16px;justify-content:start;margin:0}
 #rm-skills .rm-skill-answer p{font-size:15px}
 #rm-skills .rm-skill-answer a{min-height:44px}
+
+.rm-reference-panel{margin:18px 0;padding:19px;background:#fff;border:1px solid #d6e2e8;border-radius:16px;overflow-wrap:anywhere}
+.rm-reference-panel h2,.rm-reference-panel summary{display:flex;align-items:center;gap:9px;color:#163c50;font-weight:700;font-size:19px}
+.rm-reference-panel summary{cursor:pointer;min-height:44px;list-style:none;justify-content:flex-start}
+.rm-reference-panel summary bdi{margin-inline-start:auto;border-radius:8px;padding:3px 10px;background:#e2f3ef;color:#065d59}
+.rm-reference-panel>p{margin:8px 0 14px}
+.rm-reference-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:14px 0}
+.rm-reference-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:14px;border:1px solid #dbe5eb;border-radius:12px;background:#f7fafb;min-width:0}
+.rm-reference-card h3{font-size:17px;line-height:1.5;margin:0;color:#163c50}
+.rm-reference-card p{font-size:15px;line-height:1.65;margin:0}
+.rm-reference-card a{min-height:44px;margin-top:auto;justify-content:center}
+.rm-reference-meta{display:flex;gap:7px;align-items:start;flex-wrap:wrap;font-size:13px;color:#3a5867}
+.rm-reference-meta bdi{font-weight:700}
+.rm-reference-meta small{color:#53656f;font-size:13px}
+.rm-reference-compact{padding:10px 16px;margin:0 0 18px}
+.rm-reference-coverage{margin-top:10px!important;font-size:14px!important}
