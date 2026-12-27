@@ -2,7 +2,7 @@
 // No user-configurable upstream, cookies for the hosting platform, or forwarded identity headers.
 const service='https://expertbridge-sd361.onrender.com';
 const getSet=new Set(['topic-feed','health','state','experts','resources','releases','film/ar','film/en']);
-const postSet=new Set(['topic-edit','admin','logout','trial','login','signup','discuss','expert-maps','fieldwise','practice','coach','tutor-link','signal','roomtext','enroll','answer','goal','apply','availability','slot','withdraw','book','confirm','cancel','complete']);
+const postSet=new Set(['editor-agent','topic-edit','admin','logout','trial','login','signup','discuss','expert-maps','fieldwise','practice','coach','tutor-link','signal','roomtext','enroll','answer','goal','apply','availability','slot','withdraw','book','confirm','cancel','complete']);
 const protections={
  'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow',
  'permissions-policy':'camera=(self), microphone=(self), geolocation=()',
@@ -55,7 +55,7 @@ async function callApp(req,url,fetchService,env){
   if(req.headers.get('origin')!==url.origin||req.headers.get('x-bridge')!=='1'||
    (req.headers.has('sec-fetch-site')&&req.headers.get('sec-fetch-site')!=='same-origin'))return problem(403,'forbidden');
   if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')return problem(415,'invalid');
-  body=await limitedBody(req,op==='topic-edit'?65000:op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
+  body=await limitedBody(req,op==='editor-agent'?48000:op==='topic-edit'?65000:op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
   if(!body)return problem(413,'invalid');
   if(claim){
    if(!session)return problem(401,'sign_in');

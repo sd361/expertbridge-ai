@@ -1,3 +1,4 @@
+import {editorAgent} from './editor-agent.mjs';
 import {makeCase,findArea} from './practice.mjs';
 import {I} from './icons.mjs';
 import {referencesFor,referenceCoverage,nodeLearning} from './references.mjs';
@@ -125,11 +126,12 @@ export function routeMap(parts){
  return '';
 }
 
-export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api}){
+export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,config=()=>({})}){
  const book=progressBook(viewer);
  let editions=[],cache=null;
  const owner=()=>!standalone&&viewer()?.staff==='owner'&&!viewer()?.trial;
  const langKey=()=>english()?'en':'ar';
+ const agent=editorAgent({t,btn,esc,link,api,owner,viewer,config,nodeFields});
  const controlsFor=id=>owner()?link('edit-topic/'+id,t('تعديل الموضوع','Edit topic'),'BookOpen','btn soft'):'';
  const entries=()=>editions.filter(x=>x.lang===langKey());
  const base=()=>catalog(!!english());
@@ -179,6 +181,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api})
   const q=d.check;
   return `<form class="rm stack panel te" data-form="topic-save" data-key="${esc(key)}" data-rev="${record.history[0]?.rev||0}">
   ${link('edit-topic',t('كل المواضيع','All topics'),'','bare')}<h1>${t('محرّر الموضوع · العربية','Topic editor · English')}</h1>
+  ${agent.panel()}
   <p>${t('كل لغة لها نسخة مستقلة. اختيار نسخة سابقة يحمّلها للمراجعة، ثم اضغط نشر لاستعادتها.','Each language has separate editions. Open a previous revision and publish to restore it.')}</p>
   <details><summary>${t('سجل النسخ','Revision history')} (${record.history.length})</summary>${record.history.map(x=>link('edit-topic/'+key+'/'+x.rev,esc('#'+x.rev+' · '+x.state+' · '+x.edited.slice(0,16)),'','bare')).join('')}</details>
   ${field('title',t('عنوان الموضوع','Topic title'),d.title,false,true)}
@@ -206,6 +209,8 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api})
  async function editAction(op,el){
   if(!owner())return;
   const f=el.closest('form'),box=f.querySelector('#te-nodes'),node=el.closest('.te-node'),out=f.querySelector('#te-status');
+  if(['propose','accept','discard'].includes(op))return agent.run(op,f);
+  if(['add','up','down','remove'].includes(op))queueMicrotask(()=>agent.targets(f));
   if(op==='add'){if(box.children.length<24)box.insertAdjacentHTML('beforeend',nodeFields());return}
   if(op==='up'){if(node.previousElementSibling)box.insertBefore(node,node.previousElementSibling);return}
   if(op==='down'){node.nextElementSibling?.after(node);return}
@@ -586,7 +591,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api})
   form.querySelector('.rm-try').textContent=empty?t('أدخل إجابة.','Enter an answer.'):Number(form.dataset.attempted)>1?t('راجع الطريقة. ','Check the reasoning. ')+m.check.why:
    m.check.options?t('جرّب مرة أخرى. حدّد الدليل الذي يدعم كل خيار.','Try again. Identify what evidence supports each option.'):t('جرّب مرة أخرى. راجع المعطيات والوحدات واكتب الرقم فقط.','Try again. Check the inputs and units, then enter only the number.');
  }
- return {editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+ return {agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
 
 // Arabic field notes. Each row links a principle to its consequence and a common misreading.

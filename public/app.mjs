@@ -308,6 +308,7 @@ async function render(top=false){
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
  if(id!==version)return;
  $('#main').innerHTML=connectionNotice()+((!a&&["home","","management","library","lab","courses"].includes(section))?"":maps.banner(url()))+html;
+ if(section==='edit-topic')maps.agent.targets($('#main .te'));
  if(section==='tutor')void tutor.detectDevice();
  if(section==='room'||section==='discussion')ask.poll();
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
@@ -354,7 +355,7 @@ function applyForm(){
 const ops=operatorConsole({t,esc,btn,link,viewer:()=>user,api,modal,toast,render,cat,missing});
 const adminLink=()=>ops.staff()?link('admin',t('إدارة المنصة','Admin console'),'ShieldCheck','btn soft'):'';
 const em=expertMapUI({t,esc,api,viewer:()=>user,btn,link,go:dest=>go(dest),render,toast});
-const maps=roadmaps({api,t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
+const maps=roadmaps({config:()=>conf,api,t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
 const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:()=>user,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
 const directoryUI=directory({t,tr,btn,link,english:()=>en});

@@ -7,7 +7,7 @@ import {extname} from 'node:path';
 import {Problem,insist,clean,trialStore} from './trial.mjs';
 import {operatorRequest} from './console.mjs';
 import * as cloud from './cloud.mjs';
-import {clearTutor,tutorLinked,tutorLink,tutorChat} from './tutor.mjs';
+import {ownerProposal,clearTutor,tutorLinked,tutorLink,tutorChat} from './tutor.mjs';
 import {courses,lookup} from '../public/lessons.mjs';
 import {expertMapAllowed,expertMapRequest} from '../public/expert-maps.mjs';
 import {payload} from '../public/fieldwise/records.mjs';
@@ -126,7 +126,7 @@ async function handler(req,res){
    && (!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'forbidden',403);
  const op=path.slice(5);
  limited('post'+ip,450);
- const a=await body(req,op==='topic-edit'?65000:op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
+ const a=await body(req,op==='editor-agent'?48000:op==='topic-edit'?65000:op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
  if(op==='logout'){
   if(s&&!s.guest)await cloud.sb('/auth/v1/logout?scope=local',{},s.access,'POST').catch(()=>{});
   drop(handle);attach(res,null);return json(res,{ok:true});
@@ -216,7 +216,7 @@ async function handler(req,res){
   }
   return json(res,await cloud.action(s,'practice',{track,variant,marks,run:runId}));
  }
- if(op==='coach'||op==='tutor-link'){
+ if(op==='coach'||op==='tutor-link'||op==='editor-agent'){
   insist(!s.guest,'forbidden',403);
   const link=op==='tutor-link';
   if(link&&a.op==='forget')return json(res,await tutorLink(s,a));
@@ -233,7 +233,9 @@ async function handler(req,res){
   }
   const viewer=await run('dashboard');
   insist(viewer?.uid===s.user&&sessions.get(handle)===s&&s.until>Date.now(),'sign_in',401);
-  const result=await (link?tutorLink(s,a):tutorChat(s,a,fetch,()=>cloud.action(s,'ai-reserve',{engine_name:a.engine})));
+  const reserve=()=>cloud.action(s,'ai-reserve',{engine_name:a.engine});
+  if(op==='editor-agent')insist(viewer.staff==='owner'&&a.viewer===s.user,'staff_only',403);
+  const result=await (link?tutorLink(s,a):op==='editor-agent'?ownerProposal(s,a,viewer,fetch,reserve):tutorChat(s,a,fetch,reserve));
   insist(sessions.get(handle)===s&&s.until>Date.now(),'sign_in',401);
   return json(res,result);
  }
