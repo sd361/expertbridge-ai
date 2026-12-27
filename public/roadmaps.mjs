@@ -66,6 +66,23 @@ export function progressBook(viewer,storage=()=>localStorage,now=()=>Date.now())
  function clear(){account();rows={};save()}
  return {state,advance,rewind,check,clear,temporary:()=>{account();return temporary}};
 }
+// A bounded diagnostic, deliberately separate from completion and certification.
+export const skillDomains=[
+ ['electrical','الكهرباء','Electrical',['construction-electrical-relay','commissioning-electrical-pms','commissioning-electrical-lab']],
+ ['instrumentation','الأجهزة والتحكم','Instrumentation & control',['commissioning-instrumentation-instruments','commissioning-instrumentation-loops','operation-instrumentation-controls']],
+ ['mechanical','الميكانيك','Mechanical',['operation-mechanical-pumps','operation-mechanical-compressors','operation-mechanical-turbines']],
+ ['management','الإدارة والعقود','Management & contracts',['mg-schedule','mg-evaluate','mg-change']]
+];
+export function skillReport(catalog,answers){
+ const rows=skillDomains.map(([id,ar,en,ids])=>{
+  const questions=ids.map(key=>{
+   const m=catalog.byId.get(key),raw=answers.get(key);
+   return {m,answered:typeof raw==='string'&&raw.trim()!=='',passed:correct(m.check,raw)};
+  });
+  return {id,ar,en,questions,earned:questions.filter(q=>q.passed).length,total:questions.length};
+ });
+ return {rows,earned:rows.reduce((n,r)=>n+r.earned,0),total:rows.reduce((n,r)=>n+r.total,0),answered:rows.reduce((n,r)=>n+r.questions.filter(q=>q.answered).length,0)};
+}
 export function routeMap(parts){
  const [page,a,b,c]=parts;
  if(page==='stage'&&c)return [a,b,c].join('-');
@@ -102,9 +119,9 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   const v=book.state(m);
   return v.due?t('حان وقت المراجعة','Review due'):v.passed?t('مكتمل','Completed'):v.count?t('قيد التعلّم','In progress'):t('ابدأ','Start');
  };
- let term='',filter='',group='',lastId='',priorUser;
+ let term='',filter='',group='',lastId='',priorUser,diagnostic=null;
  function checkOwner(){
-  if(priorUser!==viewer()?.uid){term='';filter='';group='';lastId='';priorUser=viewer()?.uid}
+  if(priorUser!==viewer()?.uid){term='';filter='';group='';lastId='';diagnostic=null;priorUser=viewer()?.uid}
  }
  function banner(parts){
   checkOwner();
@@ -153,6 +170,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
  }
  function hub(section=''){
   checkOwner();
+  if(section==='skills')return skills();
   const {all}=data(),groups=sections(t);
   const phases=new Map();
   for(const m of all.filter(v=>v.group==='engineering')){
@@ -168,7 +186,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
     <span class="rm-overline">${I('ListChecks')} ExpertBridge × Fieldwise</span>
     <h1>${name()}</h1>
     <p>${t('اختَر موضوعاً، طبّق الخطوات، ثم اختبر نفسك بمثال جديد.','Pick a topic, work through the steps and test yourself on a new example.')}</p>
-    ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','rm-back')}${resume?link(code(resume),(current.length?t('تابع · ','Resume · '):t('راجع · ','Review · '))+esc(resume.title),'CirclePlay','btn rm-resume'):''}
+    ${link('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target','btn rm-resume')} ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','rm-back')}${resume?link(code(resume),(current.length?t('تابع · ','Resume · '):t('راجع · ','Review · '))+esc(resume.title),'CirclePlay','btn rm-resume'):''}
    </div><div class="rm-summary"><div><bdi>${done} / ${all.length}</bdi> ${t('مكتملة','completed')}</div><progress aria-label="${name()}" value="${done}" max="${all.length}"></progress><span>${current.length} ${t('قيد التعلّم','in progress')} · ${due.length} ${t('للمراجعة','due for review')}</span></div></section>
    <div class="rm-controls">
     <label>${t('ابحث بالعربية أو بالإنجليزية','Search in English or Arabic')}<span class="rm-find">${I('Search',19)}<input id="rm-search" type="search" maxlength="90" value="${esc(term)}" placeholder="${t('الريليه، PMS، العقود…','PMS, relay, contracts…')}"></span></label>
@@ -177,6 +195,23 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
     ${btn('map-clear',t('مسح','Clear'),'RefreshCw','bare')}
    </div><small class="rm-note">${notice()}</small><div id="rm-results">${list()}</div>
   </div>`;
+ }
+ function skills(){
+  checkOwner();
+  const back=link('roadmaps',name(),'ListChecks','btn soft');
+  const question=m=>{
+   const q=m.check;
+   return `<fieldset class="rm-block"><legend>${esc(m.title)}</legend><p>${esc(q.ask)}</p>
+   ${q.options?q.options.map((op,i)=>`<label class="option"><input type="radio" name="${m.id}" value="${i}" required><bdi>${esc(op)}</bdi></label>`).join(''):`<label class="rm-number">${t('إجابتك','Your answer')}<input name="${m.id}" inputmode="decimal" maxlength="22" required dir="ltr"><bdi>${esc(q.unit)}</bdi></label>`}</fieldset>`;
+  };
+  const result=diagnostic&&skillReport(data(),diagnostic);
+  const body=result?`<section class="panel stack"><h2>${t('نتيجتك التشخيصية','Diagnostic result')} · <bdi>${result.earned}/${result.total}</bdi></h2>
+   <p>${t('هذه عينة قصيرة من المعرفة، وليست درجة كفاءة مهنية.','This is a short knowledge sample, not a professional competency rating.')}</p>
+   <div class="rm-grid">${result.rows.map(r=>`<section class="rm-card"><strong>${t(r.ar,r.en)} <bdi>${r.earned}/${r.total}</bdi></strong><progress value="${r.earned}" max="${r.total}" aria-label="${t(r.ar,r.en)}"></progress>
+   ${r.questions.map(q=>`<div class="rm-skill-answer"><strong>${I(q.passed?'CircleCheck':'BookOpen',18)} ${esc(q.m.title)}</strong><p>${esc(q.m.check.why)}</p>${!q.passed?link(code(q.m),t('ادرس الخريطة','Study roadmap'),'ListChecks','btn soft')+' '+link('tutor/'+q.m.id,t('اسأل المساعد','Ask AI'),'Sparkles','rm-back')+(!standalone?link(q.m.mentor,t('اسأل خبير','Ask expert'),'UsersRound','rm-back'):''):''}</div>`).join('')}</section>`).join('')}</div>
+   ${btn('map-skills-reset',t('أعد التقييم','Retake assessment'),'RefreshCw','btn soft')}</section>`:
+   `<form class="stack" data-form="map-skills" autocomplete="off">${skillDomains.map(([id,ar,en,ids])=>`<section class="rm-group"><h2>${t(ar,en)}</h2><div class="rm-grid">${ids.map(id=>question(data().byId.get(id))).join('')}</div></section>`).join('')}<p class="rm-try" role="status"></p><button class="btn" type="submit">${t('اعرض النتيجة وخطة الدراسة','Show result and study plan')}</button></form>`;
+  return `<article class="rm" id="rm-skills"><div class="rm-top">${back}</div><section class="rm-hero"><div class="rm-copy"><h1>${t('مركز تقييم المهارات','Skills assessment')}</h1><p>${t('12 سؤالاً تطبيقياً في أربعة تخصصات لتحديد الموضوعات التي تحتاج مراجعة. النتيجة مؤقتة ولا تغيّر تقدّمك.','12 applied questions across four disciplines identify topics to review. Results are temporary and do not change your progress.')}</p></div></section>${body}</article>`;
  }
  function search(){
   term=$('#rm-search').value;group=$('#rm-group').value;filter=$('#rm-state').value;
@@ -262,6 +297,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   jump(m);
  }
  function act(action,value){
+  if(action==='map-skills-reset'){diagnostic=null;$('#rm-skills').outerHTML=skills();return;}
   if(action==='map-clear'){
    $('#rm-search').value='';$('#rm-state').value='';$('#rm-group').value='';search();$('#rm-search').focus();return;
   }
@@ -276,6 +312,12 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   refresh(m);
  }
  function submit(form){
+  if(form.dataset.form==='map-skills'){
+   checkOwner();
+   const answers=new FormData(form),result=skillReport(data(),answers);
+   if(result.answered!==result.total){form.querySelector('.rm-try').textContent=t('أجب عن جميع الأسئلة.','Answer every question.');return}
+   diagnostic=answers;$('#rm-skills').outerHTML=skills();$('#rm-skills').scrollIntoView({block:'start'});return;
+  }
   const m=data().byId.get(form.dataset.id);
   if(!m||book.state(m).count!==m.steps.length)return;
   const answer=new FormData(form).get('answer');

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {curriculum,sections,correct} from '../public/mastery.mjs';
-import {matches,routeMap,progressBook,roadmaps} from '../public/roadmaps.mjs';
+import {matches,routeMap,progressBook,roadmaps,skillDomains,skillReport} from '../public/roadmaps.mjs';
 import {context} from '../public/consultations.mjs';
 import {pathList} from '../public/phases.mjs';
 import {notes} from '../public/academy.mjs';
@@ -147,4 +147,30 @@ test('every roadmap renders in both languages with activity links and offline-sa
  }
  const shell=readFileSync(new URL('../public/service.mjs',import.meta.url),'utf8');
  for(const file of ['master-checks.mjs','mastery.mjs','roadmaps.mjs','roadmaps.css'])assert.ok(shell.includes("'/"+file+"'"));
+});
+
+test('skills assessment scores 12 distinct curriculum questions without altering roadmap progress',()=>{
+ const c={byId:byID}; const ids=skillDomains.flatMap(r=>r[3]);
+ assert.equal(new Set(ids).size,12);
+ const correctAnswers=new Map(ids.map(id=>[id,String(byID.get(id).check.answer)]));
+ const full=skillReport(c,correctAnswers);
+ assert.equal(full.earned,12);assert.equal(full.answered,12);
+ assert.deepEqual(full.rows.map(r=>r.earned),[3,3,3,3]);
+ const empty=skillReport(c,new Map());assert.equal(empty.earned,0);assert.equal(empty.answered,0);
+ correctAnswers.set(ids[0],String(1-byID.get(ids[0]).check.answer));
+ const partial=skillReport(c,correctAnswers);assert.equal(partial.earned,11);
+ assert.equal(partial.rows[0].questions[0].passed,false);
+ assert.equal(skillReport({byId:arByID},correctAnswers).earned,11);
+});
+
+test('skills assessment has a reachable bilingual page with all questions and no answer key',()=>{
+ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+ for(const en of [false,true]){
+  const maps=roadmaps({t:(a,b)=>en?b:a,esc,btn:()=>'',link:(route,title)=>'<a href="#'+route+'">'+title+'</a>',english:()=>en,viewer:()=>null,standalone:false,missing:()=>''});
+  assert.match(maps.hub(),/#roadmaps\/skills/);
+  const html=maps.hub('skills');
+  assert.match(html,/data-form="map-skills"/);
+  for(const [, , , ids] of skillDomains)for(const id of ids)assert.ok(html.includes('name="'+id+'"'),id);
+  assert.doesNotMatch(html,/rm-skill-answer/);
+ }
 });

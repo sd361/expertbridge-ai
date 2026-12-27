@@ -441,7 +441,7 @@ async function submit(form){
  const {form:op,next}=form.dataset;
  if(op?.startsWith('adm-'))return ops.submit(form);
  if(op?.startsWith('tutor-'))return tutor.submit(form);
- if(op==='map-check')return maps.submit(form);
+ if(op==='map-check'||op==='map-skills')return maps.submit(form);
  if(op==='mg-task')return desk.submit(form);
  if(op==='chat'||op==='ask')return ask.submit(form);
  if(op?.startsWith('fw-'))return fw.submit(form);
