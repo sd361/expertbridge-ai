@@ -44,7 +44,7 @@ export function directory({t,tr,btn,link,english}){
  }
  function card(s,search=false,match){
   const b=s.branch,kit=b.id==='lab'?match:null;
-  return `<a class="topic-link" href="#stage/${s.path}${kit?'/'+kit.id:''}">
+  return `<a class="topic-link" href="#${search?'roadmap/'+(kit?'kit-'+kit.id:s.path.replaceAll('/','-')):'stage/'+s.path}">
   <span class="topic-symbol sym-${b.icon}">${symbol(b.icon,30)}</span>
   <span class="topic-desc">${search?`<small>${tr(s.phase.name)} · ${tr(s.dept.name)}</small>`:''}
   <span class="topic-name"><strong>${tr(kit?.name||b.name)}</strong>${english()?'':`<span dir="ltr">${(kit||b).name[1]}</span>`}</span>
@@ -84,7 +84,7 @@ export function directory({t,tr,btn,link,english}){
   if(!q){box.innerHTML='';return}
   const rows=searchSections(q),match=matchingKit(q),admin=matchTopics(q),lib=searchNotes(q);
   const count=rows.length+admin.length+lib.length;
-  const results=(list,to,title)=>list.length?`<section class="track-panel"><h3>${title}</h3>${list.map(x=>`<a class="mg-row" href="#${to}/${x.id}">${tr(x.name)}${arrow()}</a>`).join('')}</section>`:'';
+  const results=(list,to,title)=>list.length?`<section class="track-panel"><h3>${title}</h3>${list.map(x=>`<a class="mg-row" href="#roadmap/${to==='management'?'mg':'note'}-${x.id}">${tr(x.name)}${arrow()}</a>`).join('')}</section>`:'';
   box.innerHTML=`<div class="row search-meta"><b role="status">${count?t('نتائج البحث','Matches')+' · '+count:t('لا توجد نتيجة. جرّب ريليه أو مطالبة.','No matches. Try relay or claim.')}</b>${btn('clear-search',t('كل الأقسام','All sections'),'X','bare')}</div>
   <div class="stack">${results(admin,'management',t('الإدارة والعقود','Management & contracts'))}${results(lib,'library',t('مكتبة التمارين','Practice library'))}
   <div class="topic-grid">${rows.map(s=>card(s,true,match)).join('')}</div></div>`;

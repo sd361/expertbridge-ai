@@ -140,7 +140,7 @@ function chrome(section){
 function gallery(){
  return `<div class="grid">${courses.filter(c=>selected==='all'||selected===c.category).map(c=>{
   const n=score(c),i=c.units.findIndex((_,i)=>progress()[unitKey(c,i)]!==true);
-  return `<a href="#lesson/${unitKey(c,Math.max(i,0))}" class="card">${artwork(c.id)}
+  return `<a href="#roadmap/lesson-${unitKey(c,Math.max(i,0))}" class="card">${artwork(c.id)}
    <div class="pad"><small>${cat(c.category)}</small><h3>${tr(c.title)}</h3><p>${tr(c.sub)}</p>
    ${n?`<progress max="3" value="${n}"></progress>`:''}
    <div class="row"><span class="when">${I('BookOpen',16)} ${n?`${n} / 3 ${t('مكتمل','complete')}`:t('٣ دروس','3 lessons')}</span><span class="circle">${arrow()}</span></div></div></a>`;
@@ -148,7 +148,7 @@ function gallery(){
 }
 function home(){
  const b=upcoming()[0],prompt=nextLesson(progress(),user?.enrolled.at(-1)),started=Object.keys(progress()).length>0;
- return directoryUI.landing()+`
+ return maps.study()+`
  <div class="row prompt"><span>${t('التنزيلات والتحديثات','Downloads & updates')}</span>${link('downloads',t('عرض الإصدارات','View releases'),'Download','btn plain')}</div>
  <div class="row prompt"><span>${t('مكتبة الموارد والدروس الإضافية','Supplemental learning resources')}</span>${link('resources',t('فتح المكتبة','Open library'),'BookOpen','btn plain')}</div>
  ${b?`<div class="row prompt"><span>${I('CalendarCheck')} ${status(b.status)} · ${esc(b.other)} ${when(b)}</span>${link('sessions',t('جلساتي','Sessions'),'','bare')}</div>`:''}
@@ -298,15 +298,16 @@ async function render(top=false){
  if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
  chrome(section);
  fw.checkUser();ask.identity();desk.check();tutor.identity();em.identity();
- const routes={home,'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
   const onlineOnly=['expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
-  html=standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
+  const studyGroup=({__proto__:null,management:'management',library:'library',lab:'practice',courses:'lessons'})[section];
+  html=studyGroup&&!a?maps.study(studyGroup):standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
  }
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
  if(id!==version)return;
- $('#main').innerHTML=connectionNotice()+maps.banner(url())+html;
+ $('#main').innerHTML=connectionNotice()+((!a&&["home","","management","library","lab","courses"].includes(section))?"":maps.banner(url()))+html;
  if(section==='tutor')void tutor.detectDevice();
  if(section==='room'||section==='discussion')ask.poll();
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}

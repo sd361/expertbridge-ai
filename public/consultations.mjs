@@ -89,24 +89,24 @@ export function consultations({t,tr,esc,btn,link,note,head,api,viewer,english,go
  function callout(id,v,kind,css='btn soft'){
   return link('ask/'+id+'/'+v+'/'+kind,t('اسأل خبير','Ask a mentor'),'UsersRound',css);
  }
- async function ask(id,v,kind){
+ async function ask(id,v,kind,quote=null){
   const c=context(id,v,kind,english());
   if(!c)return link('lab',t('افتح المختبر','Open practice'));
   let list=[],unavailable=false;
   try{list=(await api('experts')).filter(e=>e.category===c.category&&e.user_id!==viewer()?.uid&&uuid(e.user_id))}
   catch{unavailable=true}
-  const draft=topic({...c,kind});
+  const draft=quote?{nonce:crypto.randomUUID(),text:t('أرغب بمكالمة مدفوعة حول «'+quote.title+'». ما سعر الجلسة والعملة والمدة والمواعيد المتاحة؟ أرجو إرسال العرض قبل تأكيد أي حجز.','I would like a paid call about '+quote.title+'. Please quote the price, currency, duration and availability before any booking is confirmed.')}:topic({...c,kind});
   const opts=areas.filter(a=>a.id!==id).map(a=>link('ask/'+a.id+'/0/topic',tr(a.label),'','btn plain')).join('');
-  return head(t('اسأل خبير','Ask a mentor'),c.label+' · '+c.title,inboxLink())+
+  return head(quote?t('طلب سعر مكالمة','Request a call quote'):t('اسأل خبير','Ask a mentor'),quote?esc(quote.title):c.label+' · '+c.title,inboxLink())+(quote?note(t('راجع الرسالة واختر الخبير قبل الإرسال. لا يتم الحجز أو تحصيل أي مبلغ هنا.','Review your request and select a mentor. No booking or payment is made here.')):'')+
   `<div class="fw-cols"><div class="panel stack">
-   ${link(c.back,t('العودة للموضوع','Back to topic'),'BookOpen','bare')}
+   ${link(quote?.back||c.back,t('العودة للموضوع','Back to topic'),'BookOpen','bare')}
    <form class="stack" autocomplete="off" data-form="ask" data-area="${c.area}" data-kind="${kind}" data-variant="${c.variant}" data-nonce="${draft.nonce}">
     <label>${t('شنو النقطة اللي تريد تفهمها؟','What do you want to clarify?')}<textarea dir="auto" name="question" rows="5" required minlength="3" maxlength="800">${esc(draft.text)}</textarea></label>
     <p class="hint">${t('عدّل السؤال قبل الإرسال. لا يُرفق تقريرك أو قراءاتك أو درجتك تلقائياً.','Edit your question first. Reports, readings and scores are never attached automatically.')}</p>
     <div class="actions">${btn('ask-copy',t('نسخ سؤالي','Copy my question'),'Copy','btn soft')}${btn('ask-file',t('حفظ السؤال كملف','Save question as a file'),'ClipboardList','btn plain')}</div>
     ${list.length?`<h3>${t('اختر الخبير','Choose a mentor')}</h3>
     ${list.map(x=>`<label class="option"><input type="radio" name="mentor" required value="${x.user_id}"><span><bdi>${escName(x.display_name)}</bdi> · ${esc(t(x.headline_ar,x.headline_en))}</span></label>`).join('')}
-    ${member()?`${note(intro(),'LockKeyhole')}<button class="btn">${I('Send',18)} ${t('إرسال سؤال خاص','Send private question')}</button>`:viewer()?note(t('الدردشة الدائمة تتطلّب حساباً. احفظ سؤالك قبل الخروج من وضع الضيف.','Save your question before leaving guest mode. A full account is required for private threads.')):btn('auth',t('سجّل الدخول للمراسلة','Sign in to message'),'CircleUserRound')}`:
+    ${member()?`${note(intro(),'LockKeyhole')}<button class="btn">${I('Send',18)} ${quote?t('إرسال طلب السعر','Send quote request'):t('إرسال سؤال خاص','Send private question')}</button>`:viewer()?note(t('الدردشة الدائمة تتطلّب حساباً. احفظ سؤالك قبل الخروج من وضع الضيف.','Save your question before leaving guest mode. A full account is required for private threads.')):btn('auth',t('سجّل الدخول للمراسلة','Sign in to message'),'CircleUserRound')}`:
     note(unavailable?t('تعذّر تحميل الدليل حالياً. يمكنك الاحتفاظ بسؤالك.','The directory could not load. You can save your question.'):t('ماكو خبير معتمد متاح بهذا التخصّص حالياً. سؤالك بعده عندك وما انرسل لأحد.','No approved mentor is available for this topic yet. Your question has not been sent.'))}
    </form><details><summary>${t('اختيار تخصّص آخر','Choose a different specialty')}</summary><div class="filters">${opts}</div></details></div>
    <aside class="stack"><section class="panel stack consult"><small>${I('Video',19)} ${t('محادثة أو مكالمة','Chat or call')}</small>
