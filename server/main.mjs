@@ -108,7 +108,7 @@ async function handler(req,res){
     try{user=await run('dashboard')}catch(e){if(e.status!==401&&e.message!=='suspended')throw e;drop(handle);attach(res,null)}
    }
    const practice=!user?null:s.guest?(s.practice||{}):await cloud.action(s,'practice');
-   return json(res,{user,practice,cloud:cloud.enabled,ai:!!user&&!user.trial&&ai,tutorLinked:!!user&&!user.trial&&tutorLinked(s)});
+   return json(res,{user,practice,cloud:cloud.enabled,ai:user?.staff==='owner'&&!user.trial&&ai,tutorLinked:!!user&&!user.trial&&tutorLinked(s)});
   }
   if(path==='/api/topic-feed')return json(res,cloud.enabled?await cloud.sb('/rest/v1/rpc/eb_topic_feed',{}):[]);
   if(path==='/api/releases')return json(res,cloud.enabled?await cloud.sb('/rest/v1/rpc/eb_app_releases',{}):{rows:[]});
@@ -222,10 +222,6 @@ async function handler(req,res){
   if(link&&a.op==='forget')return json(res,await tutorLink(s,a));
   limited('tutor:'+handle,15);
   if(link)limited('links:'+s.user,12,600);
-  if(!link&&a.engine!=='router'){
-   insist(ai,'coach_off',403);
-   limited('ai:'+s.user,8,3600);limited('ai:all',50,86400);
-  }
   if(!link&&a.lesson&&!a.engine){
    // Older installed versions still send the original lesson-specific request.
    insist(lookup(a.lesson));
@@ -233,6 +229,11 @@ async function handler(req,res){
   }
   const viewer=await run('dashboard');
   insist(viewer?.uid===s.user&&sessions.get(handle)===s&&s.until>Date.now(),'sign_in',401);
+  if(!link&&a.engine!=='router'){
+   insist(viewer.staff==='owner'&&!viewer.trial,'staff_only',403);
+   insist(ai,'coach_off',403);
+   limited('ai:'+s.user,8,3600);limited('ai:all',50,86400);
+  }
   const reserve=()=>cloud.action(s,'ai-reserve',{engine_name:a.engine});
   if(op==='editor-agent')insist(viewer.staff==='owner'&&a.viewer===s.user,'staff_only',403);
   const result=await (link?tutorLink(s,a):op==='editor-agent'?ownerProposal(s,a,viewer,fetch,reserve):tutorChat(s,a,fetch,reserve));

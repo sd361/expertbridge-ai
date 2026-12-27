@@ -27,7 +27,7 @@ export function platformPanels({t,esc,btn,link}){
   const c=d.config;
   return panel(t('الذكاء الاصطناعي','AI controls'),`<div class="op-metrics">${stat(t('طلبات اليوم','Requests today'),d.today)}${stat('OpenAI',d.engines.openai)}${stat('OpenRouter',d.engines.router)}</div>
    <p><bdi>${esc(d.runtime?.cloudModel||'OpenAI')}</bdi> · ${d.runtime?.cloudConfigured?t('مهيأ بالخادم','Configured on server'):t('غير مهيأ بالخادم','Not configured on server')} · <bdi>${esc(d.runtime?.personalModel||'openrouter/free')}</bdi></p><p>${t('هذه الحدود للطلبات الفعلية للمزوّد. مفتاح المنصة والنموذج يظلان في إعدادات الخادم؛ لا تعرض اللوحة المفاتيح. لا توجد تكلفة محسوبة هنا.','Limits apply to provider requests. Platform model and key remain in server configuration; no secrets are shown. Billing costs are not measured here.')}</p>
-   ${form('save_ai',check('cloud_ai',t('السماح بنموذج المنصة (OpenAI)','Allow platform OpenAI'),c.cloud_ai)+check('personal_ai',t('السماح بحساب OpenRouter الشخصي المجاني','Allow personal free OpenRouter'),c.personal_ai)+number('daily_limit',t('الحد اليومي لكل مستخدم','Daily per-user ceiling'),c.daily_limit,1,1000))}`);
+   ${form('save_ai',check('cloud_ai',t('السماح باستخدام OpenAI للمالك حصراً','Allow platform OpenAI for owner only'),c.cloud_ai)+check('personal_ai',t('السماح بحساب OpenRouter الشخصي المجاني','Allow personal free OpenRouter'),c.personal_ai)+number('daily_limit',t('الحد اليومي لكل مستخدم','Daily per-user ceiling'),c.daily_limit,1,1000))}`);
  }
  function subscriptions(d){
   return panel(t('الخطط والاشتراكات','Plans & subscriptions'),`<p>${t('إدارة يدوية للخطط فقط. لا بوابة دفع ولا تحصيل ولا قيود وصول مدفوعة تلقائياً.','Manual plan management only. No payment gateway, charges or automatic paywall.')}</p>

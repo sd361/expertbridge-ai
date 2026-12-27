@@ -200,14 +200,14 @@ test('two signed-in users can study independently end to end with synthetic iden
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  t.after(()=>{server.close();globalThis.fetch=original});
  const root='http://127.0.0.1:'+server.address().port;
- let turns=0;
+ let turns=0,paid=0,role="owner";
  globalThis.fetch=async(url,opts)=>{
   if(url.startsWith(env.SUPABASE_URL+'/auth/v1/token')){
    const uid=JSON.parse(opts.body).email.split('@')[0];
    return ok({access_token:uid,refresh_token:'test',expires_in:1200});
   }
   if(url===env.SUPABASE_URL+'/rest/v1/rpc/eb_action'){
-   return ok({name:'Test',uid:opts.headers.Authorization.slice(7),trial:false});
+   const uid=opts.headers.Authorization.slice(7);return ok({name:'Test',uid,trial:false,staff:uid==='another'?role:null});
   }
   if(url===env.SUPABASE_URL+'/rest/v1/rpc/eb_practice')return ok({});
   if(url===env.SUPABASE_URL+'/rest/v1/rpc/eb_ai_reserve')return ok(true);
@@ -217,7 +217,7 @@ test('two signed-in users can study independently end to end with synthetic iden
    turns++;return ok({choices:[{message:{content:'synthetic response'}}]});
   }
   if(url==='https://api.openai.com/v1/responses'){
-   assert.equal(JSON.parse(opts.body).store,false);
+   paid++;assert.equal(JSON.parse(opts.body).store,false);
    assert.equal(opts.headers.Authorization,'Bearer '+env.OPENAI_API_KEY);
    return ok({output:[{content:[{type:'output_text',text:'configured response'}]}]});
   }
@@ -251,7 +251,17 @@ test('two signed-in users can study independently end to end with synthetic iden
  await second('coach',{...question,viewer:'another'},403);
  assert.equal((await first('coach',question)).answer,'synthetic response');
  assert.equal(turns,1);
+ assert.equal((await first('state')).ai,false);
+ assert.equal((await second('state')).ai,true);
+ await first('coach',{...question,engine:'openai',staff:'owner'},403);
+ await first('coach',{lesson:'loop-0',question:'test'},403);
+ await first('editor-agent',{viewer:'learner',engine:'openai',staff:'owner'},403);
+ assert.equal(paid,0);
  assert.equal((await second('coach',{...question,viewer:'another',engine:'openai'})).answer,'configured response');
+ role='reviewer';
+ assert.equal((await second('state')).ai,false);
+ await second('coach',{...question,viewer:'another',engine:'openai'},403);
+ assert.equal(paid,1);
  await first('logout',{});
  await first('coach',question,401);
  await first('login',login('learner'));
