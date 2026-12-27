@@ -1,3 +1,4 @@
+import {makeCase} from './practice.mjs';
 import {I} from './icons.mjs';
 import {referencesFor,referenceCoverage,nodeLearning} from './references.mjs';
 import {tutorCatalog} from './tutor-model.mjs';
@@ -263,10 +264,10 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
  function nodeStudy(m,i){
   const material=nodeLearning(m,i),lang=+!!english();
   const type={article:t('مقال','Article'),guide:t('دليل / وثائق','Guide / documentation'),video:t('فيديو','Video'),course:t('دورة · قد تتطلب تسجيل','Course · registration may be required'),catalog:t('كتالوج · قد يتطلب اشتراك','Catalog · membership may be required')};
-  return `<div class="rm-node-study" data-node-study="${i}"><div class="rm-node-explanation"><strong>${t('شرح مختصر','Brief explanation')}</strong><p>${esc(material.notes[lang])}</p></div>
-   <div class="rm-node-resources"><strong>${I('BookOpen',17)} ${t('توسع في هذه العقدة','Learn more about this node')}</strong>
+  return `<div class="rm-node-study" data-node-study="${i}"><div class="rm-node-explanation">${(lang?[['Key idea',material.notes[1]]]:readingRows(m,i,material)).map(([label,value])=>`<section><strong>${esc(label)}</strong><p dir="auto">${esc(value)}</p></section>`).join('')}</div>
+   <details class="rm-reading-links"><summary>${I('BookOpen',17)} ${t('المراجع والتفاصيل','Further reading')}</summary><div class="rm-node-resources">
    ${material.sources.map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span><bdi>${esc(r.provider)}</bdi> · ${type[r.kind]}</span><b>${esc(r.title[lang])}</b><small>${esc(r.focus[lang])}</small>${I('ArrowUpRight',17)}</a>`).join('')}
-   <small class="rm-note">${t('المراجع مقترحة للمراجعة، وقد تغطي جزءاً من العقدة فقط. الدورات والفيديوهات بحسب إتاحة المصدر.','Suggested reading may cover only part of this node. Courses and videos depend on source availability.')}</small></div></div>`;
+   <small class="rm-note">${t('المراجع مقترحة للمراجعة، وقد تغطي جزءاً من العقدة فقط. الدورات والفيديوهات بحسب إتاحة المصدر.','Suggested reading may cover only part of this node. Courses and videos depend on source availability.')}</small></div></details></div>`;
  }
  function stepCard(m,s,i,v){
   const done=i<v.count,active=i===v.count;
@@ -275,8 +276,8 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
    <span class="rm-pin">${done?I('Check',18):i+1}</span>
    <div class="rm-block">
     <h2 tabindex="-1" id="rm-heading-${i}">${esc(graphLabels(m,!!english())[i])}</h2>
-    <p>${esc(s.body)}</p>
     ${nodeStudy(m,i)}
+    <div class="rm-task"><strong>${t("طبّق ما تعلمت","Your task")}</strong><p>${esc(s.body)}</p></div>
     ${s.record?`<div class="rm-record" dir="auto">${esc(s.record)}</div>`:''}
     ${s.hint?`<details class="rm-hint"><summary>${t('قارن إجابتك بعد المحاولة','Check your reasoning after trying')}</summary><p dir="auto">${esc(s.hint)}</p></details>`:''}
     <div class="actions">
@@ -317,7 +318,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   const labels={done:t('مكتمل','Done'),current:t('الآن','Current'),upcoming:t('لاحقاً','Upcoming')};
   const iconFor=n=>n.state==='done'?'CircleCheck':n.kind==='assessment'?'Target':n.state==='current'?'CirclePlay':'BookOpen';
   const nodeButton=n=>`<button type="button" class="rm-graph-node rm-${n.state}${n.index===selected?' rm-selected':''}" data-act="map-select" data-id="${n.index}" aria-pressed="${n.index===selected}" ${n.state==='current'?'aria-current="step"':''}>
-   <span class="rm-node-meta">${I(iconFor(n),17)} ${labels[n.state]}</span><strong>${esc(n.title)}</strong></button>`;
+   <span class="rm-node-meta"><bdi>${n.index+1} / ${nodes.length}</bdi> ${I(iconFor(n),17)} ${labels[n.state]}</span><strong>${esc(n.title)}</strong></button>`;
   const branchLabel=route=>route.startsWith('roadmap/')?t('خريطة فرعية','Sub-roadmap'):route.startsWith('lab/')?t('حالة عملية','Practice case'):route.startsWith('management/tools/')?t('أداة وحاسبة','Calculator'):route.startsWith('management/register')?t('سجل العمل','Work register'):route.startsWith('lesson/')?t('الدرس','Lesson'):route.startsWith('library/')?t('المسألة','Problem'):route.startsWith('stage/')?t('التطبيق الهندسي','Engineering activity'):t('التطبيق العملي','Practical activity');
   const branchLink=n=>n.route?link(n.route,branchLabel(n.route),'BookOpen','rm-graph-branch'):
     n.kind==='assessment'?link('tutor/'+m.id,t('مراجعة مع AI','Review with AI'),'Sparkles','rm-graph-branch'):'';
@@ -429,4 +430,88 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
    m.check.options?t('جرّب مرة أخرى. حدّد الدليل الذي يدعم كل خيار.','Try again. Identify what evidence supports each option.'):t('جرّب مرة أخرى. راجع المعطيات والوحدات واكتب الرقم فقط.','Try again. Check the inputs and units, then enter only the number.');
  }
  return {hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+}
+
+// Arabic field notes. Each row links a principle to its consequence and a common misreading.
+const fieldLessons={
+relay:'يرى الريليه صورة مصغّرة للتيار عبر CT. تُقارن القيمة بعد تحويلها إلى نفس أساس الضبط، ثم تدخل نتيجة المقارنة في منطق الزمن والحجب والفصل.|مع نسبة 600/5 يكون المعامل 120. قراءة 3 A ثانوي تعادل 360 A ابتدائي في النموذج المثالي. إذا كانت الشاشة تعرض الابتدائي أصلاً فإعادة الضرب تضخّم القيمة 120 مرة.|إشارة Pickup تعني تحقق شرط البدء. راجع زمن استمرار الشرط وسجل خرج Trip وإشارة وضع القاطع بصورة مستقلة.',
+pms:'زر الغلق على HMI يولّد طلباً. يمر الطلب بمنطق الصلاحية والسماح ثم قناة الخرج. تعود حالة القاطع من مسار مستقل عبر إشارة وضع أو رسالة رقمية.|إذا ظهر الطلب عند 10:00:00 وبقيت الحالة Open، راجع جودة النقطة وآخر تحديث. قيمة قديمة من 09:58 تصف ما قبل الطلب حتى لو ظهرت بجانبه.|طابق اسم المعدة ووظيفة النقطة وعنوانها واتجاهها. تأكيد استلام الرسالة يثبت وصولها فقط. يلزم دليل مستقل على الحركة.',
+lab:'كل نتيجة تخص مسار قياس محدداً. مقاومة العزل تصف التسرب عبر العازل، ومقاومة التلامس تصف مسار مرور التيار عبر نقطة التوصيل.|0.08 mΩ تعادل 80 µΩ. مقارنة الرقمين قبل تحويل الوحدة توحي بفارق ألف مرة رغم تطابقهما.|قارن نفس القطب وظروف القياس ومرجع القبول. الاختلاف العددي وحده لا يحسم صلاحية المعدة.',
+power:'القدرة معدل انتقال الطاقة. مساحة المنطقة تحت منحنى القدرة مع الزمن تعطي الطاقة، لذلك تتحدد مساهمة كل حمل بمدة بقائه.|10 MW لساعة ثم 16 MW لساعتين تعطي 42 MWh. المتوسط 42 ÷ 3 = 14 MW، بينما المتوسط البسيط 13 يهمل اختلاف المدتين.|لا تخلط خرج المولد الإجمالي مع صافي التصدير بعد أحمال المحطة.',
+instruments:'للمرسل الخطي مجال هندسي ومدى إشارة. نحسب موضع التيار من بداية المدى ثم نضيف الحد الهندسي الأدنى بعد التحويل.|تيار 12 mA يعني (12−4) ÷ 16 = 0.5. لمجال −10 إلى 30 bar تصبح القراءة −10 + 0.5 × 40 = 10 bar.|تأكد من نوع التدريج. تطبيق التحويل الخطي على إشارة عولجت بالجذر التربيعي قد يعطي نتيجة مختلفة.',
+loops:'هوية الإشارة تنتقل من Tag إلى طرف الحقل ثم صندوق الربط والمارشالنغ وقناة الإدخال ومتغير الشاشة. لكل انتقال مرجع مختلف.|قد يظهر PT-21 على الشاشة بقيمة معقولة رغم ربط المتغير بقناة PT-12. تتبع العنوان في سجل القنوات ثم اسم المتغير في قاعدة الشاشة.|تطابق نص الوسم لا يثبت صحة تعيين القناة. حدد أول نقطتين متتاليتين تختلف بينهما الهوية.',
+controls:'يفصل جدول الحقيقة بين الطلب وشرط السماح والحجب. في نموذج مبسط يكون الخرج فعالاً عند وجود الطلب والسماح وغياب الحجب معاً.|طلب = 1 وسماح = 1 وحجب = 1 تعطي خرجاً صفرياً. إذا زال الحجب بعد انتهاء نبضة الطلب فقد يبقى الخرج صفراً.|قارن الحالات عند لحظة القرار. لقطة لاحقة قد تخفي نبضة أو شرطاً مؤقتاً.',
+valves:'تصل قيمة الطلب إلى محدد الموضع الذي يقارنها بقياس حركة الساق. فرق الموضع يتغير أثناء الحركة حتى مع أداء طبيعي.|طلب 70% وموضع 55% يعطيان فرق 15 نقطة مئوية. إن وصل الموضع إلى 70% لاحقاً فزمن الاستجابة مهم بقدر الفرق الأول.|قارن الاتجاه وزمن الاستقرار وتعريف 0% و100%. نسبة فتح الصمام وحدها لا تحدد التدفق.',
+pumps:'فرق الضغط هو ضغط الطرد ناقص السحب. تحويله إلى ارتفاع ضغط يعتمد على الكثافة، وتدخل فروق السرعة والمنسوب عند حساب الرفع الكلي.|إذا بقي الطرد 6 bar وارتفع السحب من 1 إلى 2 bar ينخفض الفرق من 5 إلى 4 bar. التغير جاء من جهة السحب في هذا المثال.|قبل نسبة الانخفاض إلى تآكل قارن التدفق والسرعة وخواص السائل ومواقع القياس.',
+compressors:'نسبة الانضغاط تقارن الضغط المطلق للطرد بالضغط المطلق للسحب. تتأثر حرارة الطرد أيضاً بحرارة الدخول والكفاءة والتبريد بين المراحل.|عند ضغط جوي تقريبي 1 bar، سحب 1 barg وطرد 5 barg يعنيان 2 و6 bar مطلق، فتكون النسبة 3.|قارن المرحلة نفسها وحالة التحميل نفسها. استخدام الضغط المقاس بالنسبة للجو مباشرة يعطي هنا نسبة خاطئة تساوي 5.',
+turbines:'بعد التزامن مع شبكة قوية ترتبط سرعة المولد بالتردد وعدد الأقطاب. يمكن أن يتغير العزم والقدرة مع بقاء السرعة شبه ثابتة.|مولد ثنائي القطب عند 50 Hz يدور تزامنياً عند 3000 rpm. ارتفاع الحمل من 20 إلى 25 MW مع ثبات السرعة يعني ارتفاع العزم الكهربائي بنحو 25% عند إهمال الفواقد.|افصل متوسط حرارة العادم عن تفاوت الحساسات. ارتفاع التفاوت وحده لا يحدد سبباً أو محدد الحمل الفعال.',
+piping:'يوضح P&ID العلاقات الوظيفية واتجاه المسار. يضيف الرسم الأيزومتري تفاصيل الأبعاد والمناسيب، ويسجل جدول الخطوط حدود الخدمة والمواصفات.|عند خروج خط من ورقة، طابق رقم الخط وسهم الاستمرار ورقم الورقة التالية ونقطة الربط قبل متابعة المسار.|تقاطع خطين على الورقة لا يكفي لإثبات اتصالهما. راجع مفتاح الرموز وإصدار الرسم.'
+};
+const contractLessons={
+charter:'يفصل ميثاق المشروع بين النتيجة المطلوبة وصلاحية اعتمادها. حدّد من يقبل المخرج ومن يملك اعتماد زيادة الكلفة.',
+resources:'السعة الفعلية تساوي الساعات المتاحة بعد خصم الالتزامات. تخصيص شخص واحد لمهمتين متزامنتين بنسبة 80% لكل منهما يخلق عجزاً قدره 60% من سعته.',
+meetings:'فرّق في المحضر بين مقترح وقرار وإجراء. يتطلب الإجراء مسؤولاً وموعداً ودليلاً يمكن مراجعته عند الإغلاق.',
+scope:'اربط كل مخرج بحدود العمل والاستثناءات ومعيار القبول. توريد لوحة قد يشمل النقل ويستثني تركيبها، فتحتاج نقطة التسليم إلى تعريف صريح.',
+schedule:'تحرك نشاط على المسار الحرج قد يغيّر تاريخ الإنجاز. تأخر نشاط له سماح خمسة أيام بمقدار يومين يستهلك جزءاً من السماح إذا بقيت العلاقات ثابتة.',
+earned:'EV قيمة ما أُنجز بسعر الميزانية. قسمة EV على AC تقيس كفاءة الكلفة، وقسمتها على PV تقيس أداء الإنجاز قياساً بالخطة.',
+risk:'صف السبب والحدث والأثر على حدة. احتمال 20% لخسارة 10000 يعطي أثراً متوقعاً 2000، بينما الخسارة إذا وقع الحدث قد تبلغ كامل المبلغ.',
+quality:'خطة الفحص تربط الخاصية بطريقة التحقق وحد القبول والسجل المطلوب. حضور الفحص وتوقيع قبول النتيجة قراران منفصلان.',
+compliance:'اربط كل التزام بمصدره وإصداره ودليل تنفيذه. وجود سياسة مكتوبة لا يثبت تطبيقها داخل فترة المراجعة.',
+rfq:'يسهل تسعير مواصفة محددة عبر RFQ. وعندما تختلف الحلول الفنية بين المتنافسين تُبيّن وثيقة RFP طريقة تقييم المنهج والكلفة معاً.',
+evaluate:'افصل شروط الأهلية عن التقييم الموزون. وحّد العملة والنقل ونطاق التوريد قبل ترتيب أسعار العروض المؤهلة.',
+award:'ينبغي أن يستطيع مراجع مستقل إعادة ترتيب العروض من محضر التقييم نفسه. سجّل الاستبعادات وأساس تعديل السعر والموافقة المختصة.',
+vendor:'قِس التسليم مقابل الموعد المتفق عليه والكمية المقبولة. وصول 90 من 100 وحدة في الموعد يختلف عن اكتمال الطلب في الموعد.',
+types:'في سعر الوحدة يتغير الإجمالي مع الكميات المقبولة. في المبلغ المقطوع يبدأ تحليل الزيادة بمقارنة العمل بحدود النطاق المتفق عليه.',
+terms:'تتبّع الحدث الذي يبدأ المهلة وطريقة العد وقناة الإرسال ودليل الاستلام وفق النص المعتمد.',
+subcontract:'قارن واجبات المقاول الفرعي بالتزامات المقاول الرئيسي. إذا تساوت مهلة الإبلاغ في العقدين فقد لا يبقى وقت للمراجعة الداخلية.',
+documents:'رقم الوثيقة يحدد هويتها والإصدار يحدد محتواها وحالة الاعتماد تحدد غرض الاستخدام. أحدث تاريخ وحده لا يثبت الإذن بالتنفيذ.',
+measurement:'الكمية المستحقة تتبع قواعد القياس والقبول. إذا رُكّب 100 متر وقُبل 85، افصل الباقي في سجل المراجعة حسب شروط البند.',
+ipc:'احسب المستحق التراكمي بعد الاستقطاعات ثم اطرح المعتمد سابقاً. فرق المبالغ المعتمدة عن النقد المدفوع يظهر في تسوية منفصلة.',
+change:'افصل المقترح والمعلّق والمعتمد. نقل 1000 من المعلق إلى المعتمد يرفع الالتزام المعتمد ويخفض المعلق بالمقدار نفسه.',
+notice:'افصل تاريخ الحدث عن تاريخ العلم والإرسال والاستلام. ارجع لبند الإشعار لتحديد أي تاريخ يحكم المهلة.',
+delay:'اربط الحدث بالنشاط المتأثر ثم بتسلسل الأعمال حتى الإنجاز. مدة الحدث قد تختلف عن أثره على تاريخ التسليم.',
+dispute:'قسّم المسألة إلى أساس المطالبة ورابطة السببية وإثبات المقدار. الفاتورة تثبت مبلغاً مفوترًا وتحتاج إلى سجل يربطه بالحدث.',
+punch:'عرّف كل ملاحظة بموقعها ومعيار قبولها. بلاغ المقاول بإتمام التصحيح يحتاج إلى سجل تحقق لإغلاق البند.',
+warranty:'قد تختلف بداية الضمان باختلاف دفعات التسليم. اربط كل رقم تسلسلي بمحضر القبول والمدة المنطبقة عليه.',
+close:'طابق التسوية النهائية مع التغييرات والاستقطاعات والضمانات. سجّل أي التزام يستمر بعد الاستلام مع مالكه وتاريخ مراجعته.'
+};
+const kitReading={
+ct:['تربط النسبة التيار الابتدائي بالثانوي في المجال الخطي. CT بنسبة 400/5 يعطي نظرياً 2 A ثانوي عند 160 A ابتدائي.','تحدد القطبية العلاقة الاتجاهية بين الابتدائي والثانوي. عكس المرجع قد يحوّل جمعاً متجهياً إلى طرح ويغيّر تفسير الحماية التفاضلية.','الملفات الثانوية تخص قلوباً مختلفة. مقارنة مقاومتين تتطلب نفس القلب والأطراف ودرجة الحرارة، وكل 1000 mΩ تساوي 1 Ω.','قد تختلف فئة الدقة والتشبع بين قلب القياس وقلب الحماية رغم تطابق النسبة. ارجع إلى بيانات كل قلب ووظيفته.'],
+breaker:['تصف مقاومة العزل مسار التسرب. اربط القيمة بزوج طرفي القياس والحرارة والمدة لأن كل واحد منها يؤثر في المقارنة.','مقاومة التلامس تصف مسار التوصيل. عند تيار ثابت تتناسب خسائر التسخين مع المقاومة وفق I²R.','الفاصل من الأمر حتى تغيّر التلامس المساعد يشمل تأخر التسجيل. لا تساوه بزمن حركة الملامسات الرئيسية دون معرفة مصدر القياس.','ميّز بين طلب الفصل وخرج الريليه وتغير إشارة الوضع. كل سجل يثبت مرحلة محددة من التسلسل.'],
+transformer:['تعتمد النسبة على المأخذ ومجموعة التوصيل. فرّق بين جهد الخط وجهد الطور قبل مقارنة النسبة بلوحة البيانات.','ترتفع مقاومة النحاس مع الحرارة. المقارنة بين ملف بارد وآخر ساخن تحتاج أساساً حرارياً موحداً.','لكل مسار عزل دلالة مختلفة. قياس ملف إلى الأرض يصف مساراً مختلفاً عن القياس بين الملفين.','يغيّر المأخذ عدد اللفات الفعالة. اختلاف النسبة قد يتبع اختلاف الموضع حتى مع تطابق تعريف المحولة.'],
+motor:['افصل عزل الملف عن مقاومة نحاسه. القراءة بالميغا أوم والقراءة بالأوم تصفان خاصيتين مختلفتين.','الملي أوم جزء من ألف من الأوم. مثال 240 mΩ يساوي 0.240 Ω. احتفظ بدقة الجهاز في السجل.','يعتمد الفرق بين U وV على أساس القياس وتوصيل الملفات. فرّق بين قياس طرفين وقياس ملف منفرد.','القيمة المفقودة تترك المقارنة بين الأطوار ناقصة. إدخال صفر بدلاً منها يخفض المتوسط ويشوّه حساب عدم التوازن.'],
+cable:['الاستمرارية دليل على وجود مسار موصل بين طرفين. تقييم العزل وتحديد هوية الموصل يحتاجان أدلة مستقلة.','تتأثر مقاومة العزل بالطول والحرارة. اذكر الموصل والمرجع وطول المقطع قبل مقارنة سجلين.','في موصل متجانس عند حرارة ثابتة تتناسب المقاومة مع الطول. 0.4 Ω على 200 m تعني 2 mΩ لكل متر.','طابق طرفي الكابل مع رقم الموصل والوجهة. تطابق اسم الكابل وحده لا يحسم هوية شعيرة بعينها.']
+};
+function readingRows(m,i,material){
+ const [prefix,k,j]=m.id.split('-'),check=material.isCheck;
+ const n=check?0:i,s=m.steps[n],caseRow=m.steps[1],branch=m.id.split('-').at(-1);
+ const alias={protection:'relay',logic:'controls',loop:'instruments',pump:'pumps',commission:'loops'};
+ const field=fieldLessons[m.group==='engineering'?branch:alias[k]||k]?.split('|');
+ const kit=prefix==='kit'?kitReading[k]:null;
+ const principle=kit?(kit[j]||kit[n]||kit[0]):prefix==='mg'?contractLessons[k]:prefix==='tool'?contractLessons[({payment:'ipc',bids:'evaluate'})[k]||k]:field?.[0];
+ const rows=[];
+ const add=(label,value)=>{if(value&&value!==s.body&&!rows.some(r=>r[1]===value))rows.push([label,value])};
+ if(check){add('قبل الإجابة',principle||m.steps[0].hint||m.steps[0].body);add('راجع من المثال السابق',field?.[2]||caseRow?.hint||caseRow?.record||m.goal);return rows}
+ if(prefix==='practice'){
+ const c=makeCase(k,i,false);add('فكرة الحالة',principle||m.goal);for(const x of c.steps)add(x.name,x.hint);return rows
+ }
+ if(m.group==='engineering'){
+ add('كيف تعمل المنظومة؟',material.notes[0]);add(['المبدأ','مثال بالأرقام','حدود الاستنتاج'][n],field[n]);
+ if(n===0)add('مثال توضيحي',field[1]);
+ if(n===1)add('خطأ شائع',field[2]);
+ if(n===2){add('السجل الذي سيُبنى عليه القرار',caseRow.record);add('قراءة السجل',caseRow.hint)}
+ }else{
+ add('الفكرة الأساسية',principle||m.goal);
+ if(prefix==='mg'||prefix==='tool'||m.id==='register'){
+ add(['سياق القرار','المعلومات المطلوبة','أساس المراجعة'][n],n===0?m.goal:n===1?m.steps[2].record||m.steps[0].record:m.steps[1].body);
+ add('ما الذي قد يغيّر القرار؟',n===0?m.steps[1].body:n===1?m.goal:m.steps[0].body)
+ }else if(kit){
+ add('ما الذي نراجعه؟',m.goal);add(['مثال من سجل الفحص','سياق القراءة','الدليل الذي بُني عليه التقرير'][n]||'سياق القراءة',n===1?m.steps[0].record:caseRow.record);if(n>=2)add('أساس التفسير',caseRow.body)
+ }else if(prefix==='note'){
+ add('منطق الحل',caseRow.hint?.split('\n').at(-1));if(n===2)add('الحساب الأصلي',caseRow.hint)
+ }else{
+ add('كيف تقرأ المثال؟',n===0?field?.[1]||caseRow.body:m.steps[0].body);
+ add('انتبه إلى',n===2?caseRow.hint||caseRow.record:field?.[2]||m.steps[0].record||m.steps[2]?.hint)
+ }}
+ return rows
 }
