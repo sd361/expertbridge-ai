@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {curriculum,sections,correct} from '../public/mastery.mjs';
-import {matches,routeMap,progressBook,roadmaps,skillDomains,skillReport} from '../public/roadmaps.mjs';
+import {matches,routeMap,progressBook,roadmaps,skillDomains,skillReport,graphNodes} from '../public/roadmaps.mjs';
 import {context} from '../public/consultations.mjs';
 import {pathList} from '../public/phases.mjs';
 import {notes} from '../public/academy.mjs';
@@ -173,4 +173,46 @@ test('skills assessment has a reachable bilingual page with all questions and no
   for(const [, , , ids] of skillDomains)for(const id of ids)assert.ok(html.includes('name="'+id+'"'),id);
   assert.doesNotMatch(html,/rm-skill-answer/);
  }
+});
+
+test('all 138 diagrams have one node per existing step plus assessment and preserve sequence',()=>{
+ for(const en of [false,true]){
+  const ui=roadmaps({t:(a,b)=>en?b:a,esc:s=>String(s??''),english:()=>en,standalone:false,viewer:()=>null,missing:()=>'-',
+   btn:(act,txt,icon,css,id)=>'<button data-act="'+act+'" data-id="'+(id??'')+'">'+txt+'</button>',link:(url,text)=>'<a href="#'+url+'">'+text+'</a>'});
+  for(const m of curriculum(en)){
+   const nodes=graphNodes(m,{count:0},en);
+   assert.equal(nodes.length,m.steps.length+1);
+   assert.deepEqual(nodes.map(n=>n.index),Array.from({length:nodes.length},(_,i)=>i));
+   assert.equal(nodes[0].state,'current');assert.equal(nodes.at(-1).kind,'assessment');
+   assert.ok(nodes.slice(1).every(n=>n.state==='upcoming'));
+   assert.deepEqual(nodes.slice(0,-1).map(n=>n.route),m.steps.map(s=>s.route||''));
+   const allDone=graphNodes(m,{count:nodes.length},en);assert.ok(allDone.every(n=>n.state==='done'));
+   const html=ui.detail(m.id);assert.match(html,/rm-map-board/);assert.match(html,/rm-map-inspector/);
+   assert.equal((html.match(/class="rm-graph-node /g)||[]).length,nodes.length);
+   assert.match(html,/data-act="map-view" data-id="list"/);
+   assert.match(html,/data-act="map-reference"/);
+   assert.doesNotMatch(html,/data-form="map-check"/);
+   for(const id of [m.next,...m.related].filter(Boolean))assert.ok(html.includes('#roadmap/'+id),m.id);
+  }
+  const pms=curriculum(en).find(m=>m.id==='commissioning-electrical-pms');assert.match(graphNodes(pms,{count:0},en)[0].title,/PMS/);
+ }
+});
+test('node selection, sequential completion and list mode use existing browser progress',()=>{
+ const previousDoc=globalThis.document,prevStorage=globalThis.localStorage;
+ const db=new Map();globalThis.localStorage={getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v)};
+ const m=at('commissioning-electrical-pms');let markup='';
+ const element={dataset:{id:m.id},set outerHTML(v){markup=v},get outerHTML(){return markup},focus(){},scrollIntoView(){},querySelector(){return element}};
+ globalThis.document={querySelector:()=>element};
+ try{
+  const ui=roadmaps({t:(a,b)=>b,esc:s=>String(s??''),english:()=>true,standalone:false,viewer:()=>({uid:'graph-test'}),missing:()=>'-',
+   btn:(act,txt,icon,css,id)=>'<button data-act="'+act+'" data-id="'+(id??'')+'">'+txt+'</button>',link:(url,text)=>'<a href="#'+url+'">'+text+'</a>'});
+  markup=ui.detail(m.id);
+  ui.act('map-select','2');assert.match(markup,/id="rm-heading-2"/);assert.equal(ui.state(m).count,0);
+  ui.act('map-step','2');assert.equal(ui.state(m).count,0);
+  ui.act('map-select','0');ui.act('map-step','0');assert.equal(ui.state(m).count,1);assert.match(markup,/id="rm-heading-1"/);
+  ui.act('map-view','list');assert.doesNotMatch(markup,/class="rm-map-board"/);assert.match(markup,/rm-cols/);
+  ui.act('map-view','graph');assert.match(markup,/class="rm-map-board"/);
+  ui.act('map-step','1');ui.act('map-step','2');assert.equal(ui.state(m).count,3);assert.match(markup,/data-form="map-check"/);
+  assert.equal(JSON.parse(db.get('eb-roadmaps-v1:graph-test'))[m.id].count,3);
+ }finally{if(previousDoc===undefined)delete globalThis.document;else globalThis.document=previousDoc;if(prevStorage===undefined)delete globalThis.localStorage;else globalThis.localStorage=prevStorage}
 });

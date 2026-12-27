@@ -84,6 +84,33 @@ export function skillReport(catalog,answers){
  });
  return {rows,earned:rows.reduce((n,r)=>n+r.earned,0),total:rows.reduce((n,r)=>n+r.total,0),answered:rows.reduce((n,r)=>n+r.questions.filter(q=>q.answered).length,0)};
 }
+// The diagram uses the existing curriculum, not a second progression system.
+// Engineering captions name the actual phenomenon behind each activity.
+const engineeringNodes={
+ relay:[['مبدأ CT ومسار الحماية','CT and protection path'],['مطابقة النسبة وسجلات الريليه','CT ratio and relay records']],
+ pms:[['بنية PMS: الطلب والأمر والتأكيد','PMS: request, command and feedback'],['قراءة الإشارات وتسلسلها','Read and trace the signals']],
+ lab:[['أهداف القياس ووحداته','Measurement purpose and units'],['تفسير بيانات الفحص','Interpret test data']],
+ power:[['مسار القدرة ووحدات القياس','Power path and units'],['مقارنة قياسات التغذية','Compare supply measurements']],
+ instruments:[['مدى القياس و4–20 mA','Measurement range and 4–20 mA'],['تحويل الإشارة إلى قيمة هندسية','Convert signal to engineering value']],
+ loops:[['مسار الإشارة من Tag إلى I/O','Signal path from tag to I/O'],['مطابقة التوصيل مع سجل الحلقات','Match wiring to loop records']],
+ controls:[['المدخلات والسماح والمخرجات','Inputs, permissives and outputs'],['قراءة المنطق والحالة الراجعة','Read logic and feedback']],
+ valves:[['الأمر وموضع الصمام','Valve demand and travel'],['مقارنة الموضع المطلوب والمقاس','Compare demand and measured travel']],
+ pumps:[['السحب والطرد وفرق الضغط','Suction, discharge and pressure rise'],['مقارنة قراءات المضخة','Compare pump readings']],
+ compressors:[['مراحل الضغط وحالة التحميل','Compression stages and load state'],['مقارنة سجلات الضاغط','Compare compressor records']],
+ turbines:[['السرعة والحمل ودرجة الحرارة','Speed, load and temperature'],['مقارنة قراءات التشغيل','Compare operating readings']],
+ piping:[['رقم الخط والاتجاه والربط','Line identifier, direction and endpoints'],['مطابقة المخطط والسجل','Match drawing and register']]
+};
+export function graphLabels(m,en){
+ const n=+!!en,branch=m.id.split('-').slice(-1)[0],specific=m.group==='engineering'&&engineeringNodes[branch];
+ return m.steps.map((s,i)=>specific&&i<2?specific[i][n]:s.title);
+}
+export function graphNodes(m,v,en){
+ return [...graphLabels(m,en),en?'Mastery check':'اختبار الإتقان'].map((title,i)=>({
+  index:i,title,kind:i===m.steps.length?'assessment':'step',
+  state:i<v.count?'done':i===v.count?'current':'upcoming',
+  route:m.steps[i]?.route||''
+ }));
+}
 export function routeMap(parts){
  const [page,a,b,c]=parts;
  if(page==='stage'&&c)return [a,b,c].join('-');
@@ -120,9 +147,9 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   const v=book.state(m);
   return v.due?t('حان وقت المراجعة','Review due'):v.passed?t('مكتمل','Completed'):v.count?t('قيد التعلّم','In progress'):t('ابدأ','Start');
  };
- let term='',filter='',group='',lastId='',priorUser,diagnostic=null;
+ let term='',filter='',group='',lastId='',priorUser,diagnostic=null,mapMode='graph',mapTopic='',mapSelection=null;
  function checkOwner(){
-  if(priorUser!==viewer()?.uid){term='';filter='';group='';lastId='';diagnostic=null;priorUser=viewer()?.uid}
+  if(priorUser!==viewer()?.uid){term='';filter='';group='';lastId='';diagnostic=null;mapMode='graph';mapTopic='';mapSelection=null;priorUser=viewer()?.uid}
  }
  function referencePanel(m,compact=false){
   const rows=referencesFor(m.id);
@@ -131,12 +158,12 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   const contents=`<div class="rm-reference-list">${rows.map(r=>`<article class="rm-reference-card">
     <div class="rm-reference-meta"><bdi>${esc(r.provider)}</bdi><small>${labels[r.kind]}</small></div>
     <h3>${esc(r.title[+!!english()])}</h3><p>${esc(r.focus[+!!english()])}</p>
-    <a class="btn soft" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('ExternalLink',17)} ${t('افتح المصدر الأصلي','Open original source')}</a>
+    <a class="btn soft" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('ArrowUpRight',17)} ${t('افتح المصدر الأصلي','Open original source')}</a>
    </article>`).join('')}</div>
    <p class="rm-note">${t('روابط خارجية تم التحقق من توفرها في نتائج البحث بتاريخ 27 ديسمبر 2026. الوصف إرشادي من ExpertBridge؛ لا ننقل المقال أو الدورة. قد تتغير إتاحة المصدر. للفحوصات الفعلية اتبع المرجع المعتمد وإجراءات السلامة.','External links located in search on 27 Dec 2026. ExpertBridge provides reading guidance; articles and courses remain on the source sites. Availability may change. For actual tests follow approved references and safety procedures.')}</p>`;
   const title=t('المصادر والمراجعة الخارجية','External review & references');
   return compact?`<details class="rm-reference-panel rm-reference-compact"><summary>${I('BookOpen',20)} ${title} <bdi>${rows.length}</bdi></summary>${contents}</details>`:
-   `<section class="rm-reference-panel"><h2>${I('BookOpen',22)} ${title}</h2><p>${t('ماذا تراجع من هذه المصادر لتتوسع في هذا الموضوع؟','What should you review to deepen your knowledge of this topic?')}</p>${contents}</section>`;
+   `<section class="rm-reference-panel" id="rm-references"><h2 tabindex="-1">${I('BookOpen',22)} ${title}</h2><p>${t('ماذا تراجع من هذه المصادر لتتوسع في هذا الموضوع؟','What should you review to deepen your knowledge of this topic?')}</p>${contents}</section>`;
  }
  function banner(parts){
   checkOwner();
@@ -274,12 +301,49 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
    </div>
   </li>`;
  }
+ function graph(m,v,next,related){
+  const nodes=graphNodes(m,v,!!english());
+  const selected=Number.isInteger(mapSelection)?mapSelection:Math.min(v.count,m.steps.length);
+  const labels={done:t('مكتمل','Done'),current:t('الآن','Current'),upcoming:t('لاحقاً','Upcoming')};
+  const iconFor=n=>n.state==='done'?'CircleCheck':n.kind==='assessment'?'Target':n.state==='current'?'CirclePlay':'BookOpen';
+  const nodeButton=n=>`<button type="button" class="rm-graph-node rm-${n.state}${n.index===selected?' rm-selected':''}" data-act="map-select" data-id="${n.index}" aria-pressed="${n.index===selected}" ${n.state==='current'?'aria-current="step"':''}>
+   <span class="rm-node-meta">${I(iconFor(n),17)} ${labels[n.state]}</span><strong>${esc(n.title)}</strong></button>`;
+  const branchLabel=route=>route.startsWith('roadmap/')?t('خريطة فرعية','Sub-roadmap'):route.startsWith('lab/')?t('حالة عملية','Practice case'):route.startsWith('management/tools/')?t('أداة وحاسبة','Calculator'):route.startsWith('management/register')?t('سجل العمل','Work register'):route.startsWith('lesson/')?t('الدرس','Lesson'):route.startsWith('library/')?t('المسألة','Problem'):route.startsWith('stage/')?t('التطبيق الهندسي','Engineering activity'):t('التطبيق العملي','Practical activity');
+  const branchLink=n=>n.route?link(n.route,branchLabel(n.route),'BookOpen','rm-graph-branch'):
+    n.kind==='assessment'?link('tutor/'+m.id,t('مراجعة مع AI','Review with AI'),'Sparkles','rm-graph-branch'):'';
+  const branch=(html,side)=>html?`<div class="rm-graph-side rm-side-${side}">${html}</div>`:'';
+  const relatedNodes=[...(next?[next]:[]),...related];
+  const panel=selected===m.steps.length?assessment(m,v):stepCard(m,m.steps[selected],selected,v);
+  return `<div class="rm-map-layout">
+   <section class="rm-map-board" id="rm-map-board" aria-label="${t('خريطة التعلّم التفاعلية','Interactive learning map')}">
+    <div class="rm-map-legend"><span> <i class="rm-key done"></i>${labels.done}</span><span><i class="rm-key current"></i>${labels.current}</span><span><i class="rm-key upcoming"></i>${labels.upcoming}</span></div>
+    <div class="rm-graph-row rm-root-row">
+      ${branch(btn('map-reference',t('المراجع الخارجية','References'),'BookOpen','rm-graph-branch'),'start')}
+      <div class="rm-graph-root"><small>${t('ابدأ من هنا','Start here')}</small><strong>${esc(m.title)}</strong></div>
+      ${branch(link('tutor/'+m.id,t('المساعد الذكي','AI tutor'),'Sparkles','rm-graph-branch'),'end')}
+    </div>
+    <div class="rm-graph-spine">${nodes.map((n,i)=>`<div class="rm-graph-row"><span class="rm-graph-line" aria-hidden="true"></span>
+      ${i%2===1?branch(branchLink(n,i),'start'):''}${nodeButton(n)}${i%2===0?branch(branchLink(n,i),'end'):''}
+    </div>`).join('')}</div>
+    ${relatedNodes.length?`<div class="rm-graph-finish"><div class="rm-graph-root rm-related-root">${t('واصل المسار','Continue learning')}</div><div class="rm-graph-children">${relatedNodes.map(x=>link(code(x),`<small>${x===next?t('الخطوة التالية','Up next'):t('موضوع مرتبط','Related topic')}</small><strong>${esc(x.title)}</strong><span>${esc(x.series)}</span>`,'','rm-child-node')).join('')}</div></div>`:''}
+   </section>
+   <section class="rm-map-inspector" id="rm-map-inspector" aria-label="${t('تفاصيل العقدة','Node details')}">
+     <div class="rm-inspector-head"><span>${t('تفاصيل العقدة','Node details')}</span>${btn('map-top',t('الخريطة','Map'),'ListChecks','bare')}</div>
+     <ol class="rm-line">${panel}</ol>
+     <div class="rm-inspector-actions">${selected>0?btn('map-select',t('السابق','Previous'),'','btn soft',selected-1):''}${selected<m.steps.length?btn('map-select',t('التالي','Next'),'','btn soft',selected+1):''}</div>
+     ${!standalone?link(m.mentor,t('اسأل خبيراً عن الموضوع','Ask a mentor about this topic'),'UsersRound','rm-back'):''}
+     <small class="rm-note">${notice()}</small>
+   </section>
+  </div>`;
+ }
  function detail(id){
   checkOwner();
   const {byId}=data(),m=byId.get(id);
   if(!m)return missing();
   lastId=id;
   const v=book.state(m),next=byId.get(m.next);
+  if(mapTopic!==id){mapTopic=id;mapSelection=null;}
+  if(!Number.isInteger(mapSelection)||mapSelection<0||mapSelection>m.steps.length)mapSelection=Math.min(v.count,m.steps.length);
   const related=[...new Set(m.related)].filter(key=>key!==m.next).map(key=>byId.get(key)).filter(Boolean);
   const label=x=>`<span><small>${esc(x.series)}</small>${esc(x.title)}</span>${arrow()}`;
   return `<article id="rm-detail" data-id="${id}" class="rm">
@@ -290,7 +354,8 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
      ${v.passed?`<span>${status(m)}</span>`:btn('map-jump',v.count?t('تابع من هنا','Resume'):t('ابدأ التعلّم','Start learning'),'CirclePlay','bare')}
     </div>
    </div>
-   ${referencePanel(m)}<div class="rm-cols"><ol class="rm-line">${m.steps.map((s,i)=>stepCard(m,s,i,v)).join('')}${assessment(m,v)}</ol>
+   <div class="rm-map-toolbar"><div><h2>${t('خريطة التعلّم','Learning map')}</h2><p>${t('اضغط أي عقدة لفتح تفاصيلها. أكمل العقد بالترتيب لتفعيل الاختبار.','Select a node for details. Complete nodes in order to unlock the assessment.')}</p></div><div class="rm-view-toggle" aria-label="${t('طريقة العرض','View mode')}"><button type="button" data-act="map-view" data-id="graph" aria-pressed="${mapMode==='graph'}">${I('CircuitBoard',18)} ${t('مخطط','Diagram')}</button><button type="button" data-act="map-view" data-id="list" aria-pressed="${mapMode==='list'}">${I('ListChecks',18)} ${t('قائمة','List')}</button></div></div>
+   ${mapMode==='graph'?graph(m,v,next,related):`<div class="rm-cols"><ol class="rm-line">${m.steps.map((s,i)=>stepCard(m,s,i,v)).join('')}${assessment(m,v)}</ol>
    <aside class="rm-aside">
     ${!standalone?`<section class="panel"><h3>${t('عندك سؤال؟','Have a question?')}</h3><p>${t('افتح مسودة سؤال مرتبطة بالموضوع وراجعها قبل الإرسال.','Open a question about this topic and review it before sending.')}</p>${link(m.mentor,t('اسأل خبير','Ask a mentor'),'UsersRound','btn soft')}</section>`:''}
     ${next||related.length?`<section class="panel rm-related">
@@ -298,17 +363,20 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
      ${related.length?`<h3>${t('خرائط مرتبطة','Related roadmaps')}</h3>${related.map(x=>link(code(x),label(x),'','rm-row')).join('')}`:''}
     </section>`:''}
     <div class="rm-note">${notice()} ${t('للتعلّم الذاتي بأمثلة افتراضية فقط. لا تمنح هذه التمارين تصريح عمل أو شهادة مهنية.','Self-study with fictional examples. These exercises confer no professional certification or work authorization.')}</div>
-    ${v.count?btn('map-reset',t('إعادة هذه الخريطة','Reset this roadmap'),'RefreshCw','bare'):''}
-   </aside></div>
+   </aside></div>`}
+   ${referencePanel(m)}
+   <div class="rm-note rm-map-foot">${notice()} ${t('للتعلّم الذاتي بأمثلة افتراضية فقط؛ لا تمنح الخريطة شهادة أو تصريح عمل.','Self-study with fictional examples only; no certification or work authorization.')}</div>
+   ${v.count?btn('map-reset',t('إعادة هذه الخريطة','Reset this roadmap'),'RefreshCw','bare'):''}
   </article>`;
  }
  function jump(m){
   const v=book.state(m);
-  const h=$('#rm-heading-'+Math.min(v.count,m.steps.length));
+  const h=$('#rm-heading-'+(mapMode==='graph'?mapSelection:Math.min(v.count,m.steps.length)));
   h?.focus({preventScroll:true});
   h?.scrollIntoView({block:'center'});
  }
  function refresh(m){
+  mapSelection=Math.min(book.state(m).count,m.steps.length);
   $('#rm-detail').outerHTML=detail(m.id);
   jump(m);
  }
@@ -319,7 +387,14 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   }
   const m=data().byId.get($('#rm-detail')?.dataset.id);
   if(!m)return;
-  if(action==='map-jump')return jump(m);
+  if(action==='map-reference'){const ref=$('#rm-references');ref?.querySelector('h2')?.focus({preventScroll:true});ref?.scrollIntoView({block:'start'});return}
+  if(action==='map-top'){$('#rm-map-board')?.scrollIntoView({block:'start'});return}
+  if(action==='map-view'&&['graph','list'].includes(value)){mapMode=value;$('#rm-detail').outerHTML=detail(m.id);$('#rm-detail').querySelector('.rm-view-toggle [aria-pressed="true"]')?.focus({preventScroll:true});return}
+  if(action==='map-select'){
+   const i=Number(value);if(!Number.isInteger(i)||i<0||i>m.steps.length)return;
+   mapSelection=i;$('#rm-detail').outerHTML=detail(m.id);jump(m);return;
+  }
+  if(action==='map-jump'){mapSelection=Math.min(book.state(m).count,m.steps.length);$('#rm-detail').outerHTML=detail(m.id);return jump(m);}
   if(action==='map-step')book.advance(m,+value);
   else if(action==='map-undo')book.rewind(m,+value);
   else if(action==='map-repeat')book.rewind(m,m.steps.length);
