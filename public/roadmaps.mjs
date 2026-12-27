@@ -1,3 +1,4 @@
+import {siteAgent,layoutOf} from './site-agent.mjs';
 import {editorAgent} from './editor-agent.mjs';
 import {makeCase,findArea} from './practice.mjs';
 import {I} from './icons.mjs';
@@ -134,6 +135,14 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  const agent=editorAgent({t,btn,esc,link,api,owner,viewer,config,nodeFields});
  const controlsFor=id=>owner()?link('edit-topic/'+id,t('تعديل الموضوع','Edit topic'),'BookOpen','btn soft'):'';
  const entries=()=>editions.filter(x=>x.lang===langKey());
+ const layout=()=>layoutOf(entries().find(x=>x.id==='site-layout-v1'&&x.state==='published')?.doc);
+ const manager=siteAgent({t,btn,link,esc,owner,viewer,api,config,langKey,editAPI:a=>editAPI(a),install,topics:()=>data().all,missing,study,audit:m=>{
+  const alerts=[];
+  if(m.steps.some((s,i)=>(m.edited?s.notes||'':english()?nodeLearning(m,i).notes[1]:readingRows(m,i,nodeLearning(m,i)).map(r=>r[1]).join(' ')).length<140))alerts.push(t('شرح أقل من 140 حرفاً','Explanation under 140 characters'));
+  if(m.steps.some(s=>!s.body?.trim()))alerts.push(t('تمرين ناقص','Missing exercise'));
+  if(m.steps.some((s,i)=>!customSources(s.links).length&&!customSources(m.edited?.sources).length&&(m.edited?.replace||!referencesFor(m.edited?.base||m.id).length)))alerts.push(t('مصدر ناقص','Missing reference'));
+  return alerts;
+ }});
  const base=()=>catalog(!!english());
  const safeURL=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}catch{return ''}};
  function customSources(s){
@@ -164,12 +173,12 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   return {base:m.id,title:m.title,goal:m.goal||'',nodes,check:{...m.check,ask:m.question||m.check.ask,why:m.why||m.check.why},rank:0,sources:'',expert:'',price:''}
  }
  async function editor(id,version){
-  if(!owner())return missing();
+  if(!owner()||id==='site-layout-v1')return missing();
   const all=originalList();
   if(!id){
    const rows=(await editAPI({op:'list'})).filter(x=>x.lang===langKey());
    const index=new Map(all.map(m=>[m.id,{title:m.title,series:m.series||t('الجاهزية','Readiness')}]));
-   for(const x of rows)index.set(x.id,{...index.get(x.id),...x});
+   for(const x of rows)if(x.id!=='site-layout-v1')index.set(x.id,{...index.get(x.id),...x});
    return `<section class="rm panel stack">${link('admin/content',t('لوحة الإدارة','Console'),'','bare')}<h1>${t('تحرير الخرائط','Edit roadmaps')}</h1>${link('edit-topic/new',t('إضافة موضوع','New topic'),'BookOpen')}<input id="te-search" placeholder="${t('ابحث عن موضوع','Find a topic')}">${[...index].map(([key,m])=>`<a class="te-row" href="#edit-topic/${esc(key)}">${esc(m.series)} · ${esc(m.title)} <small>${esc(m.state||'')}</small></a>`).join('')}</section>`
   }
   const fresh=id==='new',key=fresh?'custom-'+crypto.randomUUID():id;
@@ -339,20 +348,22 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const guide=current.id==="ready-induction"?'https://www.hse.gov.uk/construction/safetytopics/site-rules-induction.htm':current.id==='ready-permit'?'https://www.hse.gov.uk/comah/sragtech/techmeaspermit.htm':'';
   return top+controlsFor(current.id)+`<article class="rd-lesson">${customSources(current.edited?.sources).map(r=>`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[0])}</a>`).join(" ")}<p>${esc(current.body)}</p><h3>${t('مصادر مباشرة','Direct sources')}</h3>${(guide?[{url:guide,title:['دليل HSE','HSE guide']}]:referencesFor(current.related).slice(0,2)).map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[+!!english()])} ↗</a>`).join('')}${offer({...base().byId.get(current.related),edited:current.edited},0,current.id)}<h2>${esc(current.question)}</h2><div class="rd-options">${current.check.options.map((x,j)=>btn('map-ready',esc(x),'','btn soft',index+'-'+j)).join('')}</div><div id="rd-answer" role="status">${passed?esc(current.why):''}</div><div class="rd-bar">${index?link(dest(items[index-1]),t('السابق','Previous'),'','bare'):''}${next?link(dest(next),t('الموضوع التالي','Next topic'),'','btn'):back}</div>${link('roadmap/'+current.related,t('تعمّق في الموضوع','Related roadmap')+' · '+esc(base().byId.get(current.related).title),'BookOpen','bare')}${guide?`<a class="bare" href="${guide}" target="_blank" rel="noopener noreferrer">HSE ↗</a>`:''}</article>`+foot;
  }
- function study(section=''){
+ function study(section='',design=layout()){
   const topics=data().all;
   const groups=[
    ['construction',t('الإنشاء','Construction')],['commissioning',t('التشغيل التجريبي','Commissioning')],['operation',t('التشغيل','Operation')],
    ...Object.entries(sections(t)).filter(([g])=>g!=='engineering')
   ];
-  const rows=g=>topics.filter(m=>m.group===g||m.group==='engineering'&&(m.edited?.base||m.id).startsWith(g+'-'));
+  const collections=design.sections;
+  groups.push(...collections.map(x=>[x.id,x.name]));
+  const rows=g=>collections.find(x=>x.id===g)?.ids.map(k=>data().byId.get(k)).filter(Boolean)??topics.filter(m=>m.group===g||m.group==='engineering'&&(m.edited?.base||m.id).startsWith(g+'-'));
   const route=g=>'roadmaps/path-'+g;
   const tile=([g,title])=>{const ms=rows(g);return `<a href="#${route(g)}"><strong>${esc(title)}</strong><small>${ms.length} ${t('موضوع','topics')}</small>${arrow()}</a>`};
-  if(!section)return `<div class="rm study-home" id="path-content"><div class="study-intro"><h1>${t('شنو تريد تدرس؟','Choose a field')}</h1>${link('roadmaps/ready',t('قبل دخول المشروع · ابدأ بالأساسيات','Start with project fundamentals'),'ListChecks','btn')}</div><h2>${t('مراحل المشروع','Project phases')}</h2><div class="study-tiles">${groups.slice(0,3).map(tile).join('')}</div><h2>${t('التخصصات والمهارات','Subjects and skills')}</h2><div class="study-tiles">${groups.slice(3).map(tile).join('')}</div></div><div id="path-results" hidden></div>`;
+  if(!section)return `<div class="rm study-home" id="path-content"><div class="study-intro"><h1>${esc(design.heading||t('شنو تريد تدرس؟','Choose a field'))}</h1>${link('roadmaps/ready',t('قبل دخول المشروع · ابدأ بالأساسيات','Start with project fundamentals'),'ListChecks','btn')}</div><h2>${t('مراحل المشروع','Project phases')}</h2><div class="study-tiles">${groups.slice(0,3).map(tile).join('')}</div><h2>${t('التخصصات والمهارات','Subjects and skills')}</h2><div class="study-tiles">${groups.slice(3).map(tile).join('')}</div></div><div id="path-results" hidden></div>`;
   const groupInfo=groups.find(([g])=>g===section);if(!groupInfo)return missing();
   const lanes=new Map();
   for(const m of rows(section)){
-   const lane=m.group==='engineering'?m.series.split(' · ').at(-1):['practice','field','library','tools'].includes(section)?groupInfo[1]:m.group==='equipment'?base().byId.get((m.edited?.base||m.id).split('-').slice(0,2).join('-'))?.title||m.series:m.series;
+   const lane=section.startsWith('collection-')?groupInfo[1]:m.group==='engineering'?m.series.split(' · ').at(-1):['practice','field','library','tools'].includes(section)?groupInfo[1]:m.group==='equipment'?base().byId.get((m.edited?.base||m.id).split('-').slice(0,2).join('-'))?.title||m.series:m.series;
    if(!lanes.has(lane))lanes.set(lane,[]);lanes.get(lane).push(m);
   }
   return `<article class="rm study-path">${link('home',t('الأقسام','Sections'),'House','bare')}<h1>${esc(groupInfo[1])}</h1><div class="study-tree">${[...lanes].map(([label,list])=>`<section><h2>${esc(label)}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span>${esc(m.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div>${['management','library','practice','lessons'].includes(section)?link('activities/'+section,t('كل الأنشطة والأدوات','All activities and tools'),'BookOpen','bare'):''}</article>`;
@@ -591,7 +602,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   form.querySelector('.rm-try').textContent=empty?t('أدخل إجابة.','Enter an answer.'):Number(form.dataset.attempted)>1?t('راجع الطريقة. ','Check the reasoning. ')+m.check.why:
    m.check.options?t('جرّب مرة أخرى. حدّد الدليل الذي يدعم كل خيار.','Try again. Identify what evidence supports each option.'):t('جرّب مرة أخرى. راجع المعطيات والوحدات واكتب الرقم فقط.','Try again. Check the inputs and units, then enter only the number.');
  }
- return {agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+ return {manager,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
 
 // Arabic field notes. Each row links a principle to its consequence and a common misreading.

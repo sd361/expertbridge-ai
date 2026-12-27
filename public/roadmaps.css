@@ -303,3 +303,15 @@
 .te-agent{background:#eff8f6;padding:20px;border:1px solid #badcd6;border-radius:16px;color:#143d43}
 .te-agent h2{margin:0;font-size:21px}.te-agent small{line-height:1.8}.te-agent [data-proposal]{overflow-wrap:anywhere}
 .te-agent :is(ins,del){display:block;padding:12px;border-radius:8px;white-space:pre-wrap;margin:8px 0;line-height:1.85}.te-agent del{background:#fff0eb;color:#823c28}.te-agent ins{background:#daefdf;color:#154831;text-decoration:none}
+[data-palette=default]{--sa-bg:#10314a;--sa-soft:#eef1ff;--sa-accent:#304bdc}
+[data-palette=ocean]{--sa-bg:#092d4a;--sa-soft:#e2f3fc;--sa-accent:#036299}
+[data-palette=emerald]{--sa-bg:#073f3c;--sa-soft:#e4f6ef;--sa-accent:#00745e}
+[data-palette=indigo]{--sa-bg:#29255a;--sa-soft:#eeecff;--sa-accent:#5643bd}
+[data-palette]{--blue:var(--sa-accent);--soft:var(--sa-soft)}
+[data-palette] :is(.study-intro,.study-path h1,.rm-graph-root,.rd-head,.rm-graph-node.rm-selected){background:var(--sa-bg)}
+[data-palette] .study-tiles a:hover,[data-palette] .study-tree h2{background:var(--sa-soft);color:var(--sa-accent)}
+[data-palette] .study-tiles a{border-inline-start:4px solid var(--sa-accent)}
+[data-tight=true] :is(.study-tiles,.study-tree){gap:8px}
+[data-tight=true] :is(.study-tiles a,.study-tree a,.study-intro){padding:10px}
+.sa-sample[data-tight=false] .study-tiles{gap:16px}.sa-sample[data-tight=false] .study-tiles a{padding:17px}
+.sa .actions{flex-wrap:wrap}.sa textarea,.sa select{width:100%;min-width:0;max-width:100%;font-size:16px}.sa-sample{pointer-events:none;overflow:hidden;margin-block:18px}.sa-sample h1{color:white}
