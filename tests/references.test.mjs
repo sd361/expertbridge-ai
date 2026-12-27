@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {curriculum} from '../public/mastery.mjs';
-import {referencesFor,referenceCoverage} from '../public/references.mjs';
+import {referencesFor,referenceCoverage,nodeLearning} from '../public/references.mjs';
 import {roadmaps} from '../public/roadmaps.mjs';
 const allowed=['www.realpars.com','selinc.com','www.megger.com','www.grundfos.com','www.atlascopco.com','www.energy.gov','www.siemens.com','www.interplaylearning.com','help.getmaintainx.com','www.pmi.org','www.worldbank.org','thedocs.worldbank.org','www.osha.gov','learnenglish.britishcouncil.org','www.postgresql.org','www.khanacademy.org','en.khanacademy.org','www1.eere.energy.gov','www.omicronenergy.com'];
 test('every current topic has relevant pre-curated external resource metadata in both languages',()=>{
@@ -34,4 +34,20 @@ test('all topic roadmaps render links securely and an appropriate source panel, 
   assert.match(maps.hub(),/138\/138/);
   assert.match(maps.banner(['stage','commissioning','electrical','pms']),/rm-reference-compact/);
  }
+});
+
+test('every one of the 566 study and assessment nodes has bilingual learning guidance and curated links',()=>{
+ let count=0;
+ for(const m of curriculum(true))for(let i=0;i<=m.steps.length;i++){
+  const n=nodeLearning(m,i);count++;
+  assert.equal(n.notes.length,2);assert.ok(n.notes.every(x=>x.length>35),m.id);
+  assert.ok(n.sources.length>=1&&n.sources.length<=3,m.id);
+  assert.equal(n.isCheck,i===m.steps.length);
+  for(const r of n.sources)assert.ok(allowed.includes(new URL(r.url).hostname),m.id);
+ }
+ assert.equal(count,566);
+ const pms=curriculum(true).find(m=>m.id==='commissioning-electrical-pms');
+ assert.match(nodeLearning(pms,0).notes[1],/PMS/);
+ assert.match(nodeLearning(pms,1).sources[0].url,/rtu/);
+ assert.equal(nodeLearning(pms,-1),null);
 });

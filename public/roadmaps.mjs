@@ -1,5 +1,5 @@
 import {I} from './icons.mjs';
-import {referencesFor,referenceCoverage} from './references.mjs';
+import {referencesFor,referenceCoverage,nodeLearning} from './references.mjs';
 import {tutorCatalog} from './tutor-model.mjs';
 import {sections,correct} from './mastery.mjs';
 
@@ -260,14 +260,23 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   term=$('#rm-search').value;group=$('#rm-group').value;filter=$('#rm-state').value;
   $('#rm-results').innerHTML=list();
  }
+ function nodeStudy(m,i){
+  const material=nodeLearning(m,i),lang=+!!english();
+  const type={article:t('مقال','Article'),guide:t('دليل / وثائق','Guide / documentation'),video:t('فيديو','Video'),course:t('دورة · قد تتطلب تسجيل','Course · registration may be required'),catalog:t('كتالوج · قد يتطلب اشتراك','Catalog · membership may be required')};
+  return `<div class="rm-node-study" data-node-study="${i}"><div class="rm-node-explanation"><strong>${t('شرح مختصر','Brief explanation')}</strong><p>${esc(material.notes[lang])}</p></div>
+   <div class="rm-node-resources"><strong>${I('BookOpen',17)} ${t('توسع في هذه العقدة','Learn more about this node')}</strong>
+   ${material.sources.map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span><bdi>${esc(r.provider)}</bdi> · ${type[r.kind]}</span><b>${esc(r.title[lang])}</b><small>${esc(r.focus[lang])}</small>${I('ArrowUpRight',17)}</a>`).join('')}
+   <small class="rm-note">${t('المراجع مقترحة للمراجعة، وقد تغطي جزءاً من العقدة فقط. الدورات والفيديوهات بحسب إتاحة المصدر.','Suggested reading may cover only part of this node. Courses and videos depend on source availability.')}</small></div></div>`;
+ }
  function stepCard(m,s,i,v){
   const done=i<v.count,active=i===v.count;
   const label=s.route.startsWith('roadmap/')?t('تدرّب على البند','Study this field'):s.route.startsWith('lab/')?t('حل الحالة','Open case'):s.route.startsWith('management/register')?t('افتح السجل','Open register'):s.route.startsWith('management/tools/')?t('جرّب الحاسبة','Try calculator'):t('افتح التطبيق العملي','Open activity');
   return `<li class="rm-step${active?' rm-now':''}${done?' rm-done':''}" ${active?'aria-current="step"':''}>
    <span class="rm-pin">${done?I('Check',18):i+1}</span>
    <div class="rm-block">
-    <h2 tabindex="-1" id="rm-heading-${i}">${esc(s.title)}</h2>
+    <h2 tabindex="-1" id="rm-heading-${i}">${esc(graphLabels(m,!!english())[i])}</h2>
     <p>${esc(s.body)}</p>
+    ${nodeStudy(m,i)}
     ${s.record?`<div class="rm-record" dir="auto">${esc(s.record)}</div>`:''}
     ${s.hint?`<details class="rm-hint"><summary>${t('قارن إجابتك بعد المحاولة','Check your reasoning after trying')}</summary><p dir="auto">${esc(s.hint)}</p></details>`:''}
     <div class="actions">
@@ -297,6 +306,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   return `<li class="rm-step ${v.passed?'rm-done':v.count===i?'rm-now':''}">
    <span class="rm-pin">${I(v.passed?'Check':'Target',19)}</span>
    <div class="rm-block"><h2 tabindex="-1" id="rm-heading-${i}">${title}</h2>
+    ${nodeStudy(m,i)}
     ${v.passed?complete:v.count===i?question:`<p>${t('أكمل الخطوات بالتسلسل لفتح مسألة جديدة.','Complete the steps in order to unlock a new problem.')}</p>`}
    </div>
   </li>`;

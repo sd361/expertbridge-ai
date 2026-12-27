@@ -219,3 +219,15 @@
 }
 @media(max-width:355px){.rm-graph-branch svg{display:none}.rm-map-legend{gap:7px}.rm-graph-children{grid-template-columns:1fr}}
 @media print{.rm-view-toggle,.rm-inspector-actions,.rm-inspector-head button{display:none}.rm-map-inspector{position:static}.rm-map-board{background:#fff}}
+
+.rm-node-study{display:grid;gap:12px;margin:8px 0 12px}
+.rm-node-explanation{padding:13px;background:#eef5f8;border-inline-start:3px solid #267383;border-radius:10px}
+.rm-node-explanation strong,.rm-node-resources>strong{display:flex;align-items:center;gap:7px;font-size:15px;color:#214f63}
+.rm-node-explanation p{margin-top:6px;font-size:15px;line-height:1.75}
+.rm-node-resources{display:grid;gap:8px;min-width:0}
+.rm-node-source{position:relative;display:grid;gap:4px;padding:11px 34px 11px 12px;border:1px solid #cfdee7;border-radius:10px;background:#fff;color:#16475a;line-height:1.5;min-height:48px;overflow-wrap:anywhere}
+[dir=rtl] .rm-node-source{padding:11px 12px 11px 34px}
+.rm-node-source>svg{position:absolute;inset-inline-end:10px;top:12px}
+.rm-node-source span,.rm-node-source small{font-size:13px;color:#4c6573}
+.rm-node-source b{font-size:15px;font-weight:700}
+.rm-node-source:hover,.rm-node-source:focus-visible{border-color:#267383;background:#f2faf8}
