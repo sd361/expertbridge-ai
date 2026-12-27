@@ -95,6 +95,7 @@ export function consultations({t,tr,esc,btn,link,note,head,api,viewer,english,go
   let list=[],unavailable=false;
   try{list=(await api('experts')).filter(e=>e.category===c.category&&e.user_id!==viewer()?.uid&&uuid(e.user_id))}
   catch{unavailable=true}
+  if(quote?.expert)list=list.filter(e=>e.user_id===quote.expert);
   const draft=quote?{nonce:crypto.randomUUID(),text:t('أرغب بمكالمة مدفوعة حول «'+quote.title+'». ما سعر الجلسة والعملة والمدة والمواعيد المتاحة؟ أرجو إرسال العرض قبل تأكيد أي حجز.','I would like a paid call about '+quote.title+'. Please quote the price, currency, duration and availability before any booking is confirmed.')}:topic({...c,kind});
   const opts=areas.filter(a=>a.id!==id).map(a=>link('ask/'+a.id+'/0/topic',tr(a.label),'','btn plain')).join('');
   return head(quote?t('طلب سعر مكالمة','Request a call quote'):t('اسأل خبير','Ask a mentor'),quote?esc(quote.title):c.label+' · '+c.title,inboxLink())+(quote?note(t('راجع الرسالة واختر الخبير قبل الإرسال. لا يتم الحجز أو تحصيل أي مبلغ هنا.','Review your request and select a mentor. No booking or payment is made here.')):'')+

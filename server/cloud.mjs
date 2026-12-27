@@ -45,6 +45,7 @@ export async function action(session,op,args={}) {
  if(op==='ai-reserve')return sb('/rest/v1/rpc/eb_ai_reserve',args,session.access);
  if(op==='admin')return sb('/rest/v1/rpc/eb_console',args,session.access);
  if(op==='discuss')return sb('/rest/v1/rpc/eb_discuss',args,session.access);
+ if(op==='topic-edit')return sb('/rest/v1/rpc/eb_topic_edit',args,session.access);
  if(op==='expert-maps')return sb('/rest/v1/rpc/eb_expert_maps',args,session.access);
  if(op==='fieldwise')return sb('/rest/v1/rpc/eb_fieldwise',args,session.access);
  if(op==='practice')return sb('/rest/v1/rpc/eb_practice',{payload:args},session.access);

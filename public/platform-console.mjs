@@ -18,7 +18,7 @@ export function platformPanels({t,esc,btn,link}){
   const rows=d.rows||[];
   return panel(t('إدارة المحتوى التعليمي','Learning content'),`<p>${t('أضف دروساً وأدلة وتمارين أصلية. المناهج الأساسية الحالية تبقى محفوظة.','Add original lessons, guides and practice questions. Existing core curricula remain intact.')}</p>
    ${link('resources',t('عرض مكتبة المتعلمين','View learner resources'),'BookOpen','btn plain')}
-   <details class="platform-edit"><summary>${t('إضافة محتوى','Add content')}</summary>${editor()}</details>
+   ${link("edit-topic",t("تحرير الخرائط والاختبارات","Edit roadmaps and tests"),"BookOpen","btn")}<details class="platform-edit"><summary>${t('إضافة محتوى','Add content')}</summary>${editor()}</details>
    ${rows.slice(0,20).map(c=>`<details class="platform-edit"><summary><bdi>${esc(t(c.title_ar,c.title_en))}</bdi> · ${c.published?t('منشور','Published'):t('مسودة','Draft')}</summary>${editor(c)}</details>`).join('')}
    <div class="op-pages">${page?btn('adm-prev',t('السابق','Previous'),'','btn plain'):''}${rows.length>20?btn('adm-next',t('التالي','Next'),'','btn plain'):''}</div>`);
  }

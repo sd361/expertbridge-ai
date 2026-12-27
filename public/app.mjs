@@ -298,10 +298,10 @@ async function render(top=false){
  if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
  chrome(section);
  fw.checkUser();ask.identity();desk.check();tutor.identity();em.identity();
- const routes={home,activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,'edit-topic':()=>maps.editor(a,b),activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
-  const onlineOnly=['expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
+  const onlineOnly=['edit-topic','expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
   const studyGroup=({__proto__:null,management:'management',library:'library',lab:'practice',courses:'lessons'})[section];
   html=studyGroup&&!a?maps.study(studyGroup):standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
  }
@@ -354,7 +354,7 @@ function applyForm(){
 const ops=operatorConsole({t,esc,btn,link,viewer:()=>user,api,modal,toast,render,cat,missing});
 const adminLink=()=>ops.staff()?link('admin',t('إدارة المنصة','Admin console'),'ShieldCheck','btn soft'):'';
 const em=expertMapUI({t,esc,api,viewer:()=>user,btn,link,go:dest=>go(dest),render,toast});
-const maps=roadmaps({t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
+const maps=roadmaps({api,t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
 const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:()=>user,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
 const directoryUI=directory({t,tr,btn,link,english:()=>en});
@@ -368,6 +368,7 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act.startsWith('te-'))return maps.editAction(act.slice(3),el);
  if(act==='install'&&installer){
   modal(t('تثبيت التطبيق','Install app'),'<div class="setup-guide"></div>');
   installer.mount(dialog.querySelector('.setup-guide'),t);
@@ -443,6 +444,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op==='topic-save')return;
  if(op?.startsWith('adm-'))return ops.submit(form);
  if(op?.startsWith('tutor-'))return tutor.submit(form);
  if(op==='em-save')return em.submit();
@@ -498,6 +500,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
+ if(e.target.id==='te-search'){for(const row of document.querySelectorAll('.te-row'))row.hidden=!row.textContent.toLowerCase().includes(e.target.value.toLowerCase());return}
  if(e.target.form?.id==='em-form')return em.input();
  if(e.target.id==='at-message')return tutor.input(e.target);
  if(['rm-search','rm-group','rm-state'].includes(e.target.id))return maps.search();
@@ -553,15 +556,17 @@ if(installer)watchShell(window,ready=>{
 // that was opened during a slow connection.
 const initialRoute=url()[0]||'home';
 const localFirst=!tutorReturn&&!standalone&&['home','management','library','stage','field','roadmaps','roadmap'].includes(initialRoute);
+const feedRequest=standalone?Promise.resolve():api('topic-feed').then(rows=>maps.install(rows)).catch(()=>{});
 if(localFirst)await render();
 const initialVersion=version;
 try{await sync()}catch{off=true}
+await feedRequest;
 if(tutorReturn&&!standalone)await tutor.finish(tutorReturn);
 if(!localFirst)await render();
 else if(off){
  if(!$('.net-banner'))$('#main').insertAdjacentHTML?.('afterbegin',connectionNotice());
-}else if(user&&!$('#section-search')?.value&&!dialog.open){
- if((initialRoute==='home'&&version===initialVersion)||['roadmaps','roadmap'].includes(url()[0]))await render();
+}else if(!$('#section-search')?.value&&!dialog.open){
+ if(version===initialVersion&&!document.querySelector('#main input:focus,#main textarea:focus'))await render();
  else chrome(url()[0]||'home');
 }
 if(!standalone){

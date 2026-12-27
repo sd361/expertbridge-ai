@@ -110,6 +110,7 @@ async function handler(req,res){
    const practice=!user?null:s.guest?(s.practice||{}):await cloud.action(s,'practice');
    return json(res,{user,practice,cloud:cloud.enabled,ai:!!user&&!user.trial&&ai,tutorLinked:!!user&&!user.trial&&tutorLinked(s)});
   }
+  if(path==='/api/topic-feed')return json(res,cloud.enabled?await cloud.sb('/rest/v1/rpc/eb_topic_feed',{}):[]);
   if(path==='/api/releases')return json(res,cloud.enabled?await cloud.sb('/rest/v1/rpc/eb_app_releases',{}):{rows:[]});
   if(path==='/api/resources')return json(res,cloud.enabled?await cloud.sb('/rest/v1/rpc/eb_resources',{}):{announcement:{},rows:[]});
   if(path==='/api/experts') return json(res,cloud.enabled?await cloud.directory():[]);
@@ -125,7 +126,7 @@ async function handler(req,res){
    && (!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'forbidden',403);
  const op=path.slice(5);
  limited('post'+ip,450);
- const a=await body(req,op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
+ const a=await body(req,op==='topic-edit'?65000:op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
  if(op==='logout'){
   if(s&&!s.guest)await cloud.sb('/auth/v1/logout?scope=local',{},s.access,'POST').catch(()=>{});
   drop(handle);attach(res,null);return json(res,{ok:true});
@@ -186,6 +187,7 @@ async function handler(req,res){
   if(mode==='reply'||mode==='start')Object.assign(data,{text:clean(a.text,mode==='start'?3:1,800),nonce:uuid(a.nonce)});
   return json(res,await cloud.action(s,'discuss',{op:mode,payload:data}));
  }
+ if(op==='topic-edit'){insist(!s.guest&&a.viewer===s.user,'staff_only',403);limited('topic'+handle,55);return json(res,await cloud.action(s,'topic-edit',{payload:a}))}
  if(op==='expert-maps'){
   insist(!s.guest,'forbidden',403);insist(a.viewer===s.user,'sign_in',401);limited('expertmaps'+handle,45);
   const data=expertMapRequest(a);insist(data);insist(expertMapAllowed(await run('dashboard')),'forbidden',403);

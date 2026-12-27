@@ -297,3 +297,6 @@
 .study-offer{align-items:stretch;flex-direction:column;gap:6px;margin-block:8px}.study-offer small{color:#486470;font-size:13px}.study-offer a.btn{height:auto;white-space:normal;line-height:1.6;padding:12px}
 #rm-detail .rm-map-toolbar{margin-block:8px 12px}#rm-detail .rm-map-toolbar p{display:none}
 @media(max-width:640px){.study-tree{gap:26px}.study-tree:before{display:none}.study-intro{padding:16px}.study-tiles{gap:9px}.study-tiles a{padding:13px}}
+.te-row{display:block;padding:14px;border-bottom:1px solid #d5e3eb;color:#164766}.te-row[hidden]{display:none}
+.te label{display:grid;gap:6px}.te fieldset{padding:18px;min-width:0;border:1px solid #c4d9e4;border-radius:14px}
+.te :is(input,textarea,select){width:100%;min-width:0;max-width:100%;font-size:16px}.te textarea{line-height:1.8}.te .actions{flex-wrap:wrap}#te-status,.rm-node-explanation p{white-space:pre-line;overflow-wrap:anywhere}
