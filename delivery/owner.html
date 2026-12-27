@@ -30,6 +30,14 @@ form{display:grid;gap:13px}
 .inside .btn:hover{background:#005a51}
 #toggle,#exit{font-weight:bold;color:#125584;padding:6px 4px}
 #alert{color:#963513;background:#fff5eb;border-radius:10px;padding:11px 14px;font-size:14px}
+#confirmBox{padding:15px;border:1px solid #cbdedb;border-radius:14px;background:#f4faf9}
+#confirmBox summary{font-weight:bold;color:#086057}
+#confirmBox p{font-size:14px;color:#334f60}
+#confirmBox[open] summary{margin-bottom:9px}
+#verifyForm{margin:13px 0}
+#latest{-webkit-text-security:disc}
+#resend{color:#125584;font-size:14px;font-weight:bold}
+#confirmationNote{margin-top:10px;font-weight:bold}
 footer{display:flex;gap:16px;justify-content:center;font-weight:bold;font-size:14px;color:#36566e}
 @media(max-width:420px){.inside,.intro{padding:18px}.track{font-size:12px}.intro h1{font-size:23px}main{gap:14px;align-content:start;padding:18px 0}}
 </style>
@@ -47,6 +55,17 @@ footer{display:flex;gap:16px;justify-content:center;font-weight:bold;font-size:1
 <div class="inside">
 <div id="profile" hidden><small>بريد حسابك في ChatGPT</small><bdi id="contact" dir="ltr"></bdi></div>
 <p id="status" role="status">نتحقق من حسابك واتصال التطبيق…</p>
+<details id="confirmBox" hidden>
+<summary>تأكيد البريد داخل التطبيق</summary>
+<p>افتح أحدث رسالة من Supabase، خدمة تسجيل الدخول في ExpertBridge. اضغط مطولاً على زر <bdi>Confirm your mail</bdi> واختر «نسخ عنوان الرابط». على الحاسوب استخدم زر الفأرة الأيمن.</p>
+<form method="post" id="verifyForm">
+<label>رابط تأكيد التسجيل<input id="latest" type="url" required dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="3000" placeholder="https://…"></label>
+<p>الصق الرابط هنا فقط. يُرسل طلب التحقق مباشرة إلى Supabase. لا تشارك الرابط مع أحد.</p>
+<button type="submit" class="btn">تأكيد بريدي</button>
+</form>
+<button type="button" id="resend">طلب رسالة تأكيد جديدة</button>
+<p id="confirmationNote" role="status"></p>
+</details>
 <p id="alert" role="alert" hidden></p>
 <form method="post" id="credentials" hidden>
 <input type="email" id="email" name="email" autocomplete="username" hidden readonly>
@@ -54,7 +73,7 @@ footer{display:flex;gap:16px;justify-content:center;font-weight:bold;font-size:1
 <label id="confirm">أعد كتابة كلمة المرور<input id="repeat" type="password" dir="ltr" autocomplete="new-password" required minlength="10" maxlength="128"></label>
 <button class="btn" id="submit" type="submit">إنشاء الحساب وإرسال رابط التأكيد</button>
 </form>
-<button id="toggle" hidden>سبق أن أنشأت حساباً</button>
+<button id="toggle" hidden>تسجيل الدخول</button>
 <button id="activate" class="btn" hidden>تفعيل صلاحية المدير</button>
 <button id="exit" hidden>تسجيل الخروج من التطبيق</button>
 <button id="retry" class="btn" hidden>إعادة المحاولة</button>

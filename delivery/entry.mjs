@@ -9,6 +9,14 @@ const protections={
  'content-security-policy':"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; media-src 'self' blob:"
 };
 const problem=(status,error='offline')=>Response.json({error},{status,headers:protections});
+// Supply only the public Auth client configuration to the signed-in owner.
+// A verification link must travel from this browser directly to its issuer.
+function emailClient(env){
+ const origin=env?.EB_AUTH_ORIGIN, key=env?.EB_AUTH_PUBLIC;
+ if(typeof origin!=='string'||!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(origin)||
+   typeof key!=='string'||!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key))return null;
+ return {origin,key};
+}
 async function limitedBody(req,limit){
  if(Number(req.headers.get('content-length'))>limit||!req.body)return null;
  let size=0;
@@ -33,7 +41,10 @@ async function callApp(req,url,fetchService,env){
   const email=req.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
   if(!req.headers.get('oai-authenticated-user-id')||!email||email!==env?.EB_OWNER_EMAIL||
      !/^[a-f0-9]{64}$/.test(env?.EB_OWNER_TICKET||''))return problem(403,'forbidden');
-  if(contact)return Response.json({email},{headers:protections});
+  if(contact){
+   const auth=emailClient(env);
+   return Response.json(auth?{email,auth}:{email},{headers:protections});
+  }
  }
  const h=new Headers();
  // Only this app's host-only session is relevant to its server.
@@ -90,7 +101,11 @@ export function makeEntry(assets,fetchService=fetch){
   const [mime,data,isBinary]=assets[key];
   const content=request.method==='HEAD'?null:isBinary?Uint8Array.from(atob(data),c=>c.charCodeAt(0)):data;
   const headers={...protections,'content-type':mime,'cache-control':'private, no-cache'};
-  if(key==='/owner.html')headers['cache-control']='private, no-store';
+  if(key==='/owner.html'){
+   headers['cache-control']='private, no-store';
+   const auth=emailClient(env);
+   headers['content-security-policy']+="; connect-src 'self'"+(auth?' '+auth.origin:'');
+  }
   if(key==='/admin-preview.html'){
    headers['content-security-policy']+="; connect-src 'none'";
    headers['cache-control']='private, no-store';

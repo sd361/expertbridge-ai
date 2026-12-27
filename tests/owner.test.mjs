@@ -57,7 +57,7 @@ test('private setup stays out of offline packs and no personal address or secret
 test('the private page registers, waits for email verification, then claims the current account and checks its role',async()=>{
  const nodes={},steps=[],get=id=>nodes[id]??={id,hidden:true,disabled:false,value:'',reset(){},addEventListener(name,fn){this[name]=fn}};
  const document={getElementById:get,querySelectorAll:()=>[]};
- const window={addEventListener(){}};
+ const window={addEventListener(){},location:{hash:'#create'}};
  const sessionStorage={setItem(){},getItem(){},removeItem(){}};
  let active=false,signedIn=false,verified=false;
  const fetch=async(url,opts)=>{
@@ -85,4 +85,59 @@ test('the private page registers, waits for email verification, then claims the 
  verified=true;await submit();
  assert.equal(active,true);assert.equal(get('open').hidden,false);
  assert.deepEqual(steps,['owner-contact','state','signup','login','login','state','owner-claim','state']);
+});
+const origin='https://abcdefghijklmnopqrst.supabase.co';
+const auth={origin,key:'sb_publishable_publiconly'};
+test('only an authorized owner page gets the project public settings and verification origin',async()=>{
+ const worker=makeEntry({'/owner.html':['text/html','OK'],'/index.html':['text/html','OK']});
+ const config={...env,EB_AUTH_ORIGIN:origin,EB_AUTH_PUBLIC:auth.key};
+ const read=(path,headers,c=config)=>worker.fetch(new Request(site+path,{headers}),c);
+ assert.equal((await read('/api/owner-contact',{})).status,403);
+ assert.deepEqual(await (await read('/api/owner-contact',person)).json(),{email,auth});
+ const csp=async path=>(await read(path,person)).headers.get('content-security-policy');
+ assert.ok((await csp('/owner.html')).includes("connect-src 'self' "+origin));
+ assert.ok(!(await csp('/index.html')).includes(origin));
+ for(const cfg of [{...config,EB_AUTH_ORIGIN:'https://fake.invalid'},{...config,EB_AUTH_PUBLIC:'sb_secret_invalid'}]){
+  assert.deepEqual(await (await read('/api/owner-contact',person,cfg)).json(),{email});
+ }
+});
+test('confirmation uses the official project directly, discards the session and never opens the return URL',async()=>{
+ const nodes={},steps=[],get=id=>nodes[id]??={id,hidden:true,disabled:false,value:'',reset(){},focus(){},addEventListener(name,fn){this[name]=fn}};
+ const document={getElementById:get,querySelectorAll:()=>[]};
+ const window={addEventListener(){},location:{hash:'#confirm'},confirm:()=>true};
+ const sessionStorage={setItem(){},getItem(){},removeItem(){}};
+ const token='e'.repeat(62),link=origin+'/auth/v1/verify?type=signup&token='+token+'&redirect_to=http://localhost:3000';
+ let expired=true;
+ const fetch=async(url,opts)=>{
+  if(url==='/api/owner-contact')return Response.json({email,auth});
+  if(url==='/api/state')return Response.json({cloud:true,user:null});
+  const data=JSON.parse(opts.body);
+  steps.push([url,data,opts.credentials,opts.redirect]);
+  if(url===origin+'/auth/v1/resend')return Response.json({},{status:429});
+  if(url===origin+'/auth/v1/logout?scope=local')return new Response(null,{status:204});
+  if(url===origin+'/auth/v1/verify'){
+   if(expired)return Response.json({error_code:'otp_expired'},{status:403});
+   return Response.json({user:{email,email_confirmed_at:'verified'},access_token:'discard'});
+  }
+  throw Error('unexpected request');
+ };
+ runInNewContext(readFileSync('delivery/owner.mjs','utf8'),{document,window,sessionStorage,fetch,AbortSignal,URL});
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ const submit=async input=>{get('latest').value=input;get('verifyForm').submit({preventDefault(){}});await settle();assert.equal(get('latest').value,'')};
+ await settle();assert.equal(get('confirmBox').open,true);assert.equal(get('repeat').disabled,true);
+ for(const bad of ['not a URL',link.replace(origin,'https://foreign.invalid'),link.replace('signup','recovery'),link+'&token='+token,link.replace('/verify','/request')]){
+  await submit(bad);assert.equal(get('alert').hidden,false);
+ }
+ assert.equal(steps.length,0);
+ await submit(link);assert.match(get('alert').textContent,/غير صالح/);
+ await get('resend').onclick();assert.match(get('alert').textContent,/بعد ساعة/);
+ expired=false;await submit(link);
+ assert.equal(get('confirmBox').hidden,true);
+ assert.match(get('status').textContent,/تم تأكيد/);
+ assert.deepEqual(steps,[
+  [origin+'/auth/v1/verify',{type:'signup',token_hash:token},'omit','error'],
+  [origin+'/auth/v1/resend',{type:'signup',email},'omit','error'],
+  [origin+'/auth/v1/verify',{type:'signup',token_hash:token},'omit','error'],
+  [origin+'/auth/v1/logout?scope=local',{},'omit','error']
+ ]);
 });
