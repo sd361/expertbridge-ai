@@ -1,0 +1,12 @@
+[package]
+name = "expertbridge"
+version = "0.9.1"
+description = "ExpertBridge Fieldwise engineering study"
+edition = "2021"
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+[features]
+custom-protocol = ["tauri/custom-protocol"]

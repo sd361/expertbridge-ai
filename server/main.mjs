@@ -109,6 +109,7 @@ async function handler(req,res){
    const practice=!user?null:s.guest?(s.practice||{}):await cloud.action(s,'practice');
    return json(res,{user,practice,cloud:cloud.enabled,ai:!!user&&!user.trial&&ai,tutorLinked:!!user&&!user.trial&&tutorLinked(s)});
   }
+  if(path==='/api/releases')return json(res,cloud.enabled?await cloud.sb('/rest/v1/rpc/eb_app_releases',{}):{rows:[]});
   if(path==='/api/resources')return json(res,cloud.enabled?await cloud.sb('/rest/v1/rpc/eb_resources',{}):{announcement:{},rows:[]});
   if(path==='/api/experts') return json(res,cloud.enabled?await cloud.directory():[]);
   if(/^\/api\/film\/(en|ar)$/.test(path)){

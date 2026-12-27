@@ -1,3 +1,4 @@
+import {validReleaseLink} from './release-model.mjs';
 import {operatorConsole} from './console.mjs';
 import {createTutor,consumeCallback} from './tutor-ui.mjs';
 import {roadmaps} from './roadmaps.mjs';
@@ -147,6 +148,7 @@ function gallery(){
 function home(){
  const b=upcoming()[0],prompt=nextLesson(progress(),user?.enrolled.at(-1)),started=Object.keys(progress()).length>0;
  return directoryUI.landing()+`
+ <div class="row prompt"><span>${t('التنزيلات والتحديثات','Downloads & updates')}</span>${link('downloads',t('عرض الإصدارات','View releases'),'Download','btn plain')}</div>
  <div class="row prompt"><span>${t('مكتبة الموارد والدروس الإضافية','Supplemental learning resources')}</span>${link('resources',t('فتح المكتبة','Open library'),'BookOpen','btn plain')}</div>
  ${b?`<div class="row prompt"><span>${I('CalendarCheck')} ${status(b.status)} · ${esc(b.other)} ${when(b)}</span>${link('sessions',t('جلساتي','Sessions'),'','bare')}</div>`:''}
  ${started&&prompt?`<div class="row prompt"><span>${I('BookOpenCheck')} ${t('تابع تعلّمك','Continue learning')} · ${tr(lookup(prompt).u.name)}</span>${link('lesson/'+prompt,t('متابعة','Continue')+' '+arrow(),'','bare')}</div>`:''}
@@ -280,6 +282,12 @@ async function resources(){
  ${d.announcement?.[t('ar','en')]?`<p class="note">${esc(d.announcement[t('ar','en')])}</p>`:''}
  ${d.rows.map(c=>`<details class="platform-edit"><summary><bdi>${esc(t(c.title_ar,c.title_en))}</bdi></summary><p class="platform-body" dir="auto">${esc(t(c.body_ar,c.body_en))}</p></details>`).join('')||`<p>${t('لا توجد موارد منشورة بعد.','No published resources yet.')}</p>`}</section>`;
 }
+async function downloads(){
+ const d=await api('releases');
+ return `<section class="op-panel platform-panel"><h1>${t('التنزيلات والتحديثات','Downloads & updates')}</h1>
+ <p>${t('استخدم التثبيت من المتصفح الآن، أو نزّل حزمة منشورة بعد مراجعة متطلبات التوقيع.','Install the web app now, or choose a published package after reviewing its signing requirements.')}</p><p><a class="btn" href="/install.html">${t('تثبيت تطبيق الويب','Install web app')}</a></p>
+ ${d.rows.filter(r=>validReleaseLink(r.download_url)).map(r=>`<article class="platform-edit"><h3><bdi>${esc(r.platform)} · ${esc(r.version)}</bdi> · ${r.stage==='preview'?t('تجريبي','Preview'):t('مستقر','Stable')}</h3><p class="platform-body">${esc(t(r.notes_ar,r.notes_en))}</p><a class="btn plain" href="${esc(r.download_url)}" target="_blank" rel="noopener noreferrer">${t('فتح رابط GitHub','Open GitHub link')}</a></article>`).join('')||`<p>${t('لا توجد حزم أصلية منشورة بعد.','No native packages published yet.')}</p>`}</section>`;
+}
 async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
  if(call){call.close();call=null}
@@ -289,10 +297,10 @@ async function render(top=false){
  if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
  chrome(section);
  fw.checkUser();ask.identity();desk.check();tutor.identity();
- const routes={home,resources,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
-  const onlineOnly=['resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
+  const onlineOnly=['downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
   html=standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
  }
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}

@@ -1,7 +1,7 @@
 // Alternate delivery for the same ExpertBridge public UI and existing first-party API.
 // No user-configurable upstream, cookies for the hosting platform, or forwarded identity headers.
 const service='https://expertbridge-sd361.onrender.com';
-const getSet=new Set(['health','state','experts','resources','film/ar','film/en']);
+const getSet=new Set(['health','state','experts','resources','releases','film/ar','film/en']);
 const postSet=new Set(['admin','logout','trial','login','signup','discuss','fieldwise','practice','coach','tutor-link','signal','roomtext','enroll','answer','goal','apply','availability','slot','withdraw','book','confirm','cancel','complete']);
 const protections={
  'cache-control':'private, no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer','x-robots-tag':'noindex, nofollow',

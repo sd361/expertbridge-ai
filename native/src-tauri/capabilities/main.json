@@ -1,0 +1,1 @@
+{"identifier":"main-local","description":"Only the local bundled window; no remote origin or native filesystem/shell access","windows":["main"],"permissions":[]}

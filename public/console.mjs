@@ -1,8 +1,8 @@
 import {platformPanels} from './platform-console.mjs';
 import {I} from './icons.mjs';
 
-const sections=['overview','members','content','ai','applications','bookings','subscriptions','analytics','events','settings','infrastructure'];
-const glyphs=['ChartNoAxesCombined','UsersRound','BookOpen','SlidersHorizontal','UserRoundPlus','CalendarDays','ClipboardList','ChartNoAxesCombined','ShieldCheck','Settings','SlidersHorizontal'];
+const sections=['overview','members','content','ai','applications','bookings','subscriptions','analytics','events','settings','infrastructure','releases'];
+const glyphs=['ChartNoAxesCombined','UsersRound','BookOpen','SlidersHorizontal','UserRoundPlus','CalendarDays','ClipboardList','ChartNoAxesCombined','ShieldCheck','Settings','SlidersHorizontal','Download'];
 const filters={
  members:['all','member','expert','unverified','reviewer','suspended','owner'],
  applications:['all','pending','submitted','reviewing','approved','rejected'],
@@ -22,7 +22,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
   day:'numeric',month:'short',year:'numeric',...(withTime?{hour:'2-digit',minute:'2-digit'}:{})
  }).format(new Date(value));
  const words=()=>({
-  infrastructure:t('البنية التحتية','Infrastructure'),save_infra:t('حفظ خطة الربط','Save infrastructure draft'),rollback_infra:t('استرجاع خطة','Restore draft'),backup_infra:t('نسخ الإعدادات','Configuration backup'),restore_infra:t('استعادة الإعدادات','Restore configuration'),content:t('المحتوى','Content'),ai:t('الذكاء الاصطناعي','AI'),subscriptions:t('الاشتراكات','Subscriptions'),analytics:t('الإحصائيات','Analytics'),settings:t('الإعدادات','Settings'),
+  releases:t('إصدارات التطبيقات','App releases'),save_release:t('تحديث سجل الإصدار','Update release'),infrastructure:t('البنية التحتية','Infrastructure'),save_infra:t('حفظ خطة الربط','Save infrastructure draft'),rollback_infra:t('استرجاع خطة','Restore draft'),backup_infra:t('نسخ الإعدادات','Configuration backup'),restore_infra:t('استعادة الإعدادات','Restore configuration'),content:t('المحتوى','Content'),ai:t('الذكاء الاصطناعي','AI'),subscriptions:t('الاشتراكات','Subscriptions'),analytics:t('الإحصائيات','Analytics'),settings:t('الإعدادات','Settings'),
   save_content:t('حفظ المحتوى','Save content'),save_ai:t('ضبط الذكاء الاصطناعي','AI policy'),save_settings:t('حفظ الإعدادات','Settings update'),save_plan:t('تعديل الخطة','Plan update'),assign_plan:t('تعيين خطة','Assign plan'),saved:t('محفوظ','Saved'),
   overview:t('نظرة عامة','Overview'),members:t('المستخدمون','Users'),applications:t('طلبات الخبراء','Applications'),
   bookings:t('الحجوزات','Bookings'),events:t('الحماية وسجل الإجراءات','Security & activity'),owner:t('مالك المنصة','Owner'),

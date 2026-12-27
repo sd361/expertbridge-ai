@@ -1,0 +1,6 @@
+{
+ "name":"expertbridge-native","version":"0.9.1","private":true,"type":"module",
+ "scripts":{"build:web":"node build.mjs","android":"npm run build:web && cap add android && cap sync android && tauri icon ../public/icon-512.png && node brand.mjs android","ios":"npm run build:web && cap add ios && cap sync ios && tauri icon ../public/icon-512.png && node brand.mjs ios","desktop":"npm run build:web && tauri build"},
+ "dependencies":{"@capacitor/core":"7.4.3","@capacitor/android":"7.4.3","@capacitor/ios":"7.4.3","@capacitor/browser":"7.0.2"},
+ "devDependencies":{"@capacitor/cli":"7.4.3","@tauri-apps/cli":"2.8.4"}
+}

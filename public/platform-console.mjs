@@ -62,13 +62,19 @@ export function platformPanels({t,esc,btn,link}){
    <p>${t('للترحيل الكامل: أنشئ نسخة مزوّد مستقلة، استعدها في مشروع منفصل، افحص الحسابات والصلاحيات والمحتوى والأعداد، واختبر الخادم البديل. لا توقف القديم قبل اجتياز الاختبارات.','For a full migration: create an independent provider backup, restore it to a separate project, validate auth, roles, content and counts, and test the alternate server. Do not stop the old service before verification.')}</p>
    ${provider('https://github.com/sd361/expertbridge-ai/blob/main/docs/infrastructure.md',t('دليل الترحيل والاستعادة','Migration and recovery runbook'))}</article>`);
  }
+ function releases(d){
+  return panel(t('إدارة إصدارات الأجهزة','Application releases'),`<p>${t('سجل الإصدارات وروابط GitHub. حالة النشر يحددها المالك بعد تحقق البناء والتوقيع؛ لا يتم تثبيت تحديث تلقائياً.','Release catalog and GitHub links. Publish only after verifying the build and signature; this does not install updates automatically.')}</p>
+   <a href="https://github.com/sd361/expertbridge-ai/actions" class="btn plain" target="_blank" rel="noopener noreferrer">GitHub Actions</a>
+   ${d.rows.map(r=>`<details class="platform-edit"><summary><bdi>${esc(r.platform)} · ${esc(r.version)} · ${esc(r.stage)}</bdi></summary>
+   ${form('save_release',`<input type="hidden" name="platform" value="${esc(r.platform)}">`+text('version',t('الإصدار','Version'),r.version,14)+select('stage',t('حالة الإصدار','Release status'),[['draft',t('مسودة غير منشورة','Unpublished draft')],['preview',t('تجريبي','Preview')],['stable',t('مستقر بعد التحقق','Verified stable')]],r.stage)+text('download_url',t('رابط GitHub للإصدار أو البناء','GitHub release or run URL'),r.download_url,300,false)+text('notes_ar',t('ملاحظات بالعربية','Arabic notes'),r.notes_ar,300,false,true)+text('notes_en','English notes',r.notes_en,300,false,true))}</details>`).join('')}`);
+ }
  function assignment(id){return form('assign_plan',select('code',t('الخطة','Plan'),plans,'free'),id)}
  function payload(f){
   const a=new FormData(f),op=f.dataset.op,id=f.dataset.id,body={op};
   if(id)body.id=id;
-  const keys={save_infra:['db_ref','hosting','host'],probe_infra:['db_ref','public_key'],restore_infra:['confirm'],save_content:['kind','category','title_ar','title_en','body_ar','body_en','published'],save_ai:['cloud_ai','personal_ai','daily_limit'],save_plan:['code','price_iqd','available'],assign_plan:['code'],save_settings:['announcement_ar','announcement_en']};
+  const keys={save_release:['platform','stage','version','download_url','notes_ar','notes_en'],save_infra:['db_ref','hosting','host'],probe_infra:['db_ref','public_key'],restore_infra:['confirm'],save_content:['kind','category','title_ar','title_en','body_ar','body_en','published'],save_ai:['cloud_ai','personal_ai','daily_limit'],save_plan:['code','price_iqd','available'],assign_plan:['code'],save_settings:['announcement_ar','announcement_en']};
   for(const k of keys[op]||[])body[k]=['published','cloud_ai','personal_ai','available'].includes(k)?a.has(k):['daily_limit','price_iqd'].includes(k)?Number(a.get(k)):String(a.get(k)??'');
   return body;
  }
- return {content,ai,subscriptions,settings,analytics,infrastructure,assignment,payload};
+ return {content,ai,subscriptions,settings,analytics,infrastructure,releases,assignment,payload};
 }
