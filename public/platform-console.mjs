@@ -3,7 +3,7 @@ export function platformPanels({t,esc,btn,link}){
  const select=(name,label,choices,current)=>`<label>${label}<select name="${name}">${choices.map(([v,l])=>`<option value="${v}" ${v===current?'selected':''}>${l}</option>`).join('')}</select></label>`;
  const check=(name,label,value)=>`<label class="platform-check"><input type="checkbox" name="${name}" ${value?'checked':''}> ${label}</label>`;
  const number=(name,label,value,min,max)=>`<label>${label}<input type="number" name="${name}" value="${Number(value)}" min="${min}" max="${max}" step="1" required></label>`;
- const form=(op,html,id='')=>`<form class="stack platform-form" data-form="adm-platform" data-op="${op}" data-id="${esc(id)}">${html}<button class="btn" type="submit">${t('حفظ','Save')}</button></form>`;
+ const form=(op,html,id='')=>`<form class="stack platform-form" data-form="adm-platform" data-op="${op}" data-id="${esc(id)}">${html}<button class="btn" type="submit">${({probe_infra:t('اختبار الاتصال','Test connection'),backup_infra:t('إنشاء نسخة','Create snapshot'),restore_infra:t('استعادة الإعدادات','Restore settings'),rollback_infra:t('استرجاع المسودة','Restore draft'),save_infra:t('حفظ المسودة','Save draft')})[op]||t('حفظ','Save')}</button></form>`;
  const panel=(title,body)=>`<section class="op-panel platform-panel"><h2>${title}</h2>${body}</section>`;
  const kinds=[['guide',t('دليل','Guide')],['course',t('درس إضافي','Supplemental lesson')],['quiz',t('تمرين وأسئلة','Practice questions')]];
  const categories=[['construction',t('الإنشاء','Construction')],['commissioning',t('التكليف','Commissioning')],['operation',t('التشغيل','Operation')],['management',t('الإدارة والعقود','Management & contracts')]];
@@ -43,13 +43,32 @@ export function platformPanels({t,esc,btn,link}){
   [t('المحتوى المنشور الإضافي','Published resources'),d.content],[t('طلبات المزوّد المحجوزة','Reserved provider requests'),d.ai_requests]
  ].map(([l,v])=>stat(l,v)).join('')}</div><h3>${t('طلبات الذكاء الاصطناعي في آخر 30 يوماً','AI requests in the last 30 days')}</h3>
  ${(d.daily_ai||[]).map(r=>`<div class="op-course"><bdi>${esc(r.date)}</bdi><b>${esc(r.count)}</b><progress value="${Number(r.count)}" max="${Math.max(1,...d.daily_ai.map(x=>x.count))}"></progress></div>`).join('')||`<p>${t('لا طلبات مسجلة بعد.','No recorded requests yet.')}</p>`}`)}
+ function infrastructure(d){
+  const curr=d.drafts[0]||{},rt=d.runtime||{},hosts=[['render','Render'],['railway','Railway'],['vps','VPS'],['aws','AWS'],['gcp','Google Cloud']];
+  const status=(ok)=>ok?t('مهيأ','Configured'):t('غير مهيأ','Not configured');
+  const provider=(url,label)=>`<a class="btn plain" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+  return panel(t('إدارة البنية التحتية','Infrastructure management'),`<div class="op-metrics">${stat(t('قاعدة البيانات','Database'),rt.databaseConnected?t('متصلة','Connected'):'—')}${stat(t('الاستضافة','Hosting'),rt.hosting||'—')}${stat(t('مفتاح قاعدة البيانات','Database key'),status(rt.dbKeyConfigured))}${stat('OpenAI',status(rt.cloudKeyConfigured))}</div>
+   <p>${t('الإعدادات الفعلية محفوظة في الخادم. الخطط التالية مسودات فقط؛ لا تغيّر الاتصال أو تفصل الخدمة.','Live credentials stay on the server. The plans below are drafts only; they never change routing or disconnect service.')}</p>
+   <div class="platform-grid">${provider('https://supabase.com/dashboard',t('إدارة Supabase والنسخ الكاملة','Supabase & full backups'))}${provider('https://dashboard.render.com/',t('إدارة Render والأسرار','Render & secrets'))}${provider('https://github.com/sd361/expertbridge-ai',t('GitHub والإصدارات','GitHub & releases'))}${provider('https://platform.openai.com/api-keys',t('مفاتيح OpenAI','OpenAI keys'))}</div>
+   <article class="platform-edit"><h3>${t('خطة الانتقال — لا تؤثر على الإنتاج','Migration draft — no production changes')}</h3>
+   ${form('save_infra',text('db_ref',t('معرّف مشروع Supabase البديل (20 حرفاً)','Target Supabase project ref (20 characters)'),curr.db_ref,20,false)+select('hosting',t('الاستضافة البديلة','Target hosting'),hosts,curr.hosting||'render')+text('host',t('اسم المضيف بدون https أو مسار','Target hostname, no scheme or path'),curr.host,100,false))}
+   <details><summary>${t('الخطط السابقة والرجوع لمسودة','Draft history and rollback')}</summary>${d.drafts.map(x=>`<div class="platform-edit"><bdi>${esc(x.hosting)} · ${esc(x.db_ref)} · ${esc(x.host)}</bdi><p>${esc(x.created_at)}</p>${form('rollback_infra','<p>'+t('استرجاع المسودة فقط','Restore draft only')+'</p>',x.id)}</div>`).join('')||'—'}</details></article>
+   <article class="platform-edit"><h3>${t('اختبار اتصال قاعدة بديلة','Test target database connection')}</h3><p>${t('اختبار واجهة الموارد العامة فقط. لا يتم حفظ المفتاح ولا إرسال بيانات المستخدمين أو مفتاح الإنتاج.','Tests the public resources API only. Key is not stored; no user data or production credentials are sent.')}</p>
+   ${form('probe_infra',text('db_ref',t('معرّف المشروع','Project ref'),curr.db_ref,20)+`<label>${t('المفتاح العام فقط (sb_publishable_)','Publishable key only (sb_publishable_)')}<input type="password" autocomplete="off" name="public_key" maxlength="220" required></label>`)}</article>
+   <article class="platform-edit"><h3>${t('نسخ واستعادة إعدادات التطبيق','Application settings recovery')}</h3><p>${t('نسخة للإعلانات وسياسة AI وأسعار الخطط فقط، داخل قاعدة البيانات الحالية. لا تشمل الحسابات، الأسرار أو المحتوى. قبل الاستعادة تُحفظ الإعدادات الحالية تلقائياً.','Snapshots cover announcements, AI policy and plan prices only, in the current database. Accounts, secrets and content are excluded. Restore automatically saves the previous settings first.')}</p>
+   ${form('backup_infra','<p>'+t('إنشاء نسخة إعدادات الآن','Create a configuration snapshot now')+'</p>')}
+   ${d.snapshots.map(x=>`<details class="platform-edit"><summary>${esc(x.created_at)}</summary>${form('restore_infra',text('confirm',t('اكتب RESTORE للتأكيد','Type RESTORE to confirm'),'',7),x.id)}</details>`).join('')}</article>
+   <article class="platform-edit"><h3>${t('جرد البيانات الحالية','Current data inventory')}</h3><div class="op-metrics">${Object.entries(d.inventory).map(([k,v])=>stat(({accounts:t('الحسابات','Accounts'),owners:t('المالكون','Owners'),courses:t('الدورات','Courses'),content:t('المحتوى','Content'),reports:t('التقارير','Reports'),bookings:t('الحجوزات','Bookings')})[k]||k,v)).join('')}</div>
+   <p>${t('للترحيل الكامل: أنشئ نسخة مزوّد مستقلة، استعدها في مشروع منفصل، افحص الحسابات والصلاحيات والمحتوى والأعداد، واختبر الخادم البديل. لا توقف القديم قبل اجتياز الاختبارات.','For a full migration: create an independent provider backup, restore it to a separate project, validate auth, roles, content and counts, and test the alternate server. Do not stop the old service before verification.')}</p>
+   ${provider('https://github.com/sd361/expertbridge-ai/blob/main/docs/infrastructure.md',t('دليل الترحيل والاستعادة','Migration and recovery runbook'))}</article>`);
+ }
  function assignment(id){return form('assign_plan',select('code',t('الخطة','Plan'),plans,'free'),id)}
  function payload(f){
   const a=new FormData(f),op=f.dataset.op,id=f.dataset.id,body={op};
   if(id)body.id=id;
-  const keys={save_content:['kind','category','title_ar','title_en','body_ar','body_en','published'],save_ai:['cloud_ai','personal_ai','daily_limit'],save_plan:['code','price_iqd','available'],assign_plan:['code'],save_settings:['announcement_ar','announcement_en']};
+  const keys={save_infra:['db_ref','hosting','host'],probe_infra:['db_ref','public_key'],restore_infra:['confirm'],save_content:['kind','category','title_ar','title_en','body_ar','body_en','published'],save_ai:['cloud_ai','personal_ai','daily_limit'],save_plan:['code','price_iqd','available'],assign_plan:['code'],save_settings:['announcement_ar','announcement_en']};
   for(const k of keys[op]||[])body[k]=['published','cloud_ai','personal_ai','available'].includes(k)?a.has(k):['daily_limit','price_iqd'].includes(k)?Number(a.get(k)):String(a.get(k)??'');
   return body;
  }
- return {content,ai,subscriptions,settings,analytics,assignment,payload};
+ return {content,ai,subscriptions,settings,analytics,infrastructure,assignment,payload};
 }

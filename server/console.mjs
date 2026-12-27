@@ -1,8 +1,9 @@
+import {infraRequest} from './infrastructure.mjs';
 import {insist,clean} from './trial.mjs';
 
 // Permissions are evaluated again in Postgres for every call. No service key.
 const lists={
- overview:['all'],events:['all'],content:['all'],ai:['all'],subscriptions:['all'],analytics:['all'],settings:['all'],
+ infrastructure:['all'],overview:['all'],events:['all'],content:['all'],ai:['all'],subscriptions:['all'],analytics:['all'],settings:['all'],
  members:['all','member','owner','reviewer','suspended','unverified','expert'],
  applications:['all','pending','submitted','reviewing','approved','rejected'],
  bookings:['all','upcoming','requested','confirmed','cancelled','completed']
@@ -21,6 +22,8 @@ export function operatorRequest(a,uid){
   const {filter='all',page=0,query=''}=a;
   insist(lists[op].includes(filter)&&typeof query==='string'&&query.length<=80&&Number.isInteger(page)&&page>=0&&page<=5000);
   Object.assign(args,{filter,page,query:query.trim()});
+ }else if(['save_infra','rollback_infra','backup_infra','restore_infra','probe_infra'].includes(op)){
+  infraRequest(a,args);
  }else if(['save_content','save_ai','save_settings','save_plan','assign_plan'].includes(op)){
   const str=(k,max,min=0)=>{insist(typeof a[k]==='string'&&a[k].length>=min&&a[k].length<=max);args[k]=a[k].trim();insist(args[k].length>=min)};
   const bool=k=>{insist(typeof a[k]==='boolean');args[k]=a[k]};

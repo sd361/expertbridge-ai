@@ -1,3 +1,4 @@
+import {probeDatabase} from './infrastructure.mjs';
 import {pathToFileURL} from "node:url";
 import {createServer} from 'node:http';
 import {randomBytes,createHash} from 'node:crypto';
@@ -152,11 +153,19 @@ async function handler(req,res){
   limited('admin'+s.user,55);
   const input=operatorRequest(a,s.user);
   if(input.args.id||input.op.startsWith('save_'))limited('adminWrite'+s.user,24);
+  if(input.op==='probe_infra'){
+   limited('infraProbe'+s.user,5,600);
+   await cloud.action(s,'admin',{op:'infrastructure',args:{viewer:s.user}});
+   const reachable=await probeDatabase(input.args);
+   insist(sessions.get(handle)===s&&s.until>Date.now(),'sign_in',401);
+   return json(res,{ok:true,reachable});
+  }
   const result=await cloud.action(s,'admin',input);
   insist(sessions.get(handle)===s&&s.until>Date.now(),'sign_in',401);
   if(input.op==='suspend'&&result?.ok){
    for(const [h,session] of sessions)if(session.user===input.args.id)drop(h);
   }
+  if(input.op==='infrastructure')result.runtime={databaseConnected:true,hosting:process.env.RENDER?'Render':'Node',cloudKeyConfigured:ai,dbKeyConfigured:cloud.enabled};
   if(input.op==='ai')result.runtime={cloudConfigured:ai,cloudModel:process.env.OPENAI_MODEL||'gpt-4.1-mini',personalModel:'openrouter/free'};
   return json(res,result);
  }
