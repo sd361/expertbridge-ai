@@ -52,7 +52,7 @@ export function directory({t,tr,btn,link,english}){
  }
  function quick(){
   return `<div class="entry-pair">
-    <a href="#management"><span class="entry-icon">${I('BriefcaseBusiness',25)}</span><div><strong>${t('الإدارة والعقود','Management & contracts')}</strong><small>${t('المناقصات والمستخلصات والمطالبات','Tenders, payments and claims')}</small></div>${arrow()}</a>
+    <a href="#roadmaps"><span class="entry-icon">${I('ListChecks',25)}</span><div><strong>${t('خرائط التعلّم','Learning roadmaps')}</strong><small>${t('المهارات والتقييم والمراجعة','Skills, assessment and review')}</small></div>${arrow()}</a>
     <a href="#library"><span class="entry-icon">${I('LibraryBig',25)}</span><div><strong>${t('مكتبة التمارين','Practice library')}</strong><small>${t('مسائل هندسية بأرقام افتراضية','Original engineering exercises')}</small></div>${arrow()}</a>
   </div>`;
  }
@@ -64,7 +64,12 @@ export function directory({t,tr,btn,link,english}){
   const phase=isPhase(phaseId),dept=department(deptId);
   if(!phase||!dept)return missing();
   return `<div class="directory portal">
-   <div id="path-content">${nav(phase,dept)}
+   <div id="path-content">
+    <nav class="rd-start" aria-label="${t('مسار المشروع','Project path')}">
+    <a href="#roadmaps/ready">${I('ListChecks',25)}<span><strong>${t('قبل دخول المشروع','Project readiness')}</strong><small>${t('ابدأ من هنا · 12 موقفاً من أول أسبوع','Start here · 12 first-week scenarios')}</small></span>${arrow()}</a>
+    <a href="#management">${I('BriefcaseBusiness',24)}<span><strong>${t('الإدارة والعقود','Management & contracts')}</strong><small>${t('النطاق والمشتريات والتغييرات','Scope, procurement and changes')}</small></span>${arrow()}</a>
+    </nav>
+    ${nav(phase,dept)}
     <div class="topic-grid">${branches[dept.id].map(b=>card(section(phase.id,dept.id,b.id))).join('')}</div>
    </div>
    <div id="path-results" hidden></div>

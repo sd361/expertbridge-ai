@@ -265,3 +265,16 @@
 .rm-node-resources{margin-top:10px}
 @media(min-width:1050px){.rm-map-layout{grid-template-columns:minmax(330px, .88fr) minmax(0,1.12fr)}.rm-map-inspector{position:static}.rm-map-board{position:sticky;top:82px;max-height:calc(100dvh - 105px);overflow:auto;scrollbar-width:thin}}
 @media(max-width:540px){.rm-map-board .rm-graph-row{gap:10px;grid-template-columns:minmax(0,1fr) 30%}.rm-map-board .rm-graph-row .rm-graph-node{padding:11px}.rm-graph-branch svg{display:none}.rm-graph-branch{font-size:13px}.rm-node-meta{flex-wrap:wrap}.rm-map-inspector{scroll-margin-top:80px}}
+.rd-start,.rd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-block:0 20px}
+.rd-start a,.rd-grid section,.rd-lesson{background:#fff;border:1px solid #d5e2e9;border-radius:16px;padding:20px;color:#15374c}
+.rd-start a,.rd-grid a,.rd-head,.rd-bar{display:flex;align-items:center;gap:14px}
+.rd-start a:first-child{background:#e5f6f1;color:#07594e;border-color:#a7d7cb}
+.rd-start span,.rd-grid span{flex:1;min-width:0}.rd-start strong,.rd-start small{display:block}.rd-start strong{font-size:18px}.rd-start small{font-size:14px;margin-top:4px}
+.rd-wrap{max-width:1000px;margin:auto}.rd-head{background:#12354e;color:white;border-radius:18px;padding:24px;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
+.rd-head h1{color:white;font-size:clamp(21px,3vw,30px);line-height:1.5;margin:4px 0}.rd-head small{color:#a9ebdd;font-size:15px}.rd-head progress{display:block;accent-color:#38c4ad;width:145px;margin-top:6px}
+.rd-grid a{padding-block:15px;border-top:1px solid #dfe9ed;line-height:1.65;color:#143950}.rd-grid a:hover,.rd-start a:hover{color:#007464;background:#f2fbf9}
+.rd-grid b{color:#086c65;min-width:24px}.rd-grid h2,.rd-lesson h2{font-size:19px;line-height:1.7;margin-block:8px 14px}
+.rd-bar{margin:16px 0;flex-wrap:wrap;justify-content:space-between}.rd-lesson{max-width:780px;margin:18px auto;line-height:2}.rd-lesson p{font-size:17px;margin-bottom:24px}
+.rd-options{display:grid;gap:10px}.rd-options button.btn{white-space:normal;text-align:start;justify-content:flex-start;height:auto;padding:14px;line-height:1.65}
+#rd-answer:not(:empty){background:#e6f5f2;padding:16px;border-radius:12px;margin-top:14px;color:#11504b}
+@media(max-width:720px){.rd-start,.rd-grid{grid-template-columns:1fr;gap:10px}.rd-start a,.rd-grid section,.rd-lesson,.rd-head{padding:15px}.rd-start svg{flex-shrink:0}}

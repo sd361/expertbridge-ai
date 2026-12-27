@@ -211,8 +211,31 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
    }).join('')}</div></section>`;
   }).join('');
  }
+ const readyItems=()=>entryCourse.map(([key,related,...fields],i)=>{
+  const [title,body,question,right,wrong,why]=fields.map(f=>f.split('|')[+!!english()]||f);
+  const answer=[1,0,0,1,0,1,1,0,1,0,0,1][i];
+  return {id:'ready-'+key,related,title,body,question,why,steps:[],check:{options:answer?[wrong,right]:[right,wrong],answer}};
+ });
+ function readyPage(section){
+  const items=readyItems(),done=items.filter(x=>book.state(x).passed).length;
+  const index=items.findIndex(x=>x.id===section),current=items[index];
+  if(section!=='ready'&&!current)return missing();
+  const dest=x=>'roadmaps/'+x.id;
+  const groups=[t('أول يوم بالموقع','First day on site'),t('المخططات والبيانات','Drawings and data'),t('متابعة التنفيذ','Tracking construction'),t('التنسيق والتسليم','Coordination and handover')];
+  const back=link('roadmaps/ready',t('كل مواضيع الجاهزية','Readiness topics'),'ListChecks','bare');
+  const top=`<div class="rm rd-wrap" id="rd-page">${current?back:link('home',t('الأقسام','Sections'),'House','bare')}<header class="rd-head"><div><small>${current?groups[Math.floor(index/3)]:t('أساسيات مشتركة لكل التخصصات','Core skills for all disciplines')}</small><h1>${current?esc(current.title):t('قبل دخول المشروع','Project readiness')}</h1></div><div><bdi>${done} / ${items.length}</bdi><progress aria-label="${t('التقدم','Progress')}" max="${items.length}" value="${done}"></progress></div></header>`;
+  const foot=`<p class="rm-note">${notice()} ${t('تدريب افتراضي. اتبع إجراءات مشروعك وتعريف الموقع والتفويض المطلوب لكل مهمة.','Fictional training. Follow local procedures, induction and required authorizations.')}</p></div>`;
+  if(!current){
+   const next=items.find(x=>!book.state(x).passed);
+   return top+`<div class="rd-bar">${next?link(dest(next),t(done?'تابع من آخر تقدّم':'ابدأ المسار',done?'Continue':'Start'),'CirclePlay','btn'):link('stage/construction',t('انتقل إلى الإنشاء','Continue to construction'),'ArrowUpRight','btn')}</div><div class="rd-grid">${groups.map((g,k)=>`<section><h2>${g}</h2>${items.slice(3*k,3*k+3).map((x,j)=>`<a href="#${dest(x)}"><b>${book.state(x).passed?I('CircleCheck',20):3*k+j+1}</b><span>${esc(x.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div>`+foot;
+  }
+  const passed=book.state(current).passed,next=items[index+1];
+  const guide=index===1?'https://www.hse.gov.uk/construction/safetytopics/site-rules-induction.htm':index===2?'https://www.hse.gov.uk/comah/sragtech/techmeaspermit.htm':'';
+  return top+`<article class="rd-lesson"><p>${esc(current.body)}</p><h2>${esc(current.question)}</h2><div class="rd-options">${current.check.options.map((x,j)=>btn('map-ready',esc(x),'','btn soft',index+'-'+j)).join('')}</div><div id="rd-answer" role="status">${passed?esc(current.why):''}</div><div class="rd-bar">${index?link(dest(items[index-1]),t('السابق','Previous'),'','bare'):''}${next?link(dest(next),t('الموضوع التالي','Next topic'),'','btn'):back}</div>${link('roadmap/'+current.related,t('تعمّق في الموضوع','Related roadmap')+' · '+esc(data().byId.get(current.related).title),'BookOpen','bare')}${guide?`<a class="bare" href="${guide}" target="_blank" rel="noopener noreferrer">HSE ↗</a>`:''}</article>`+foot;
+ }
  function hub(section=''){
   checkOwner();
+  if(section==='ready'||section?.startsWith('ready-'))return readyPage(section);
   if(section==='skills')return skills();
   const {all}=data(),groups=sections(t);
   const phases=new Map();
@@ -232,6 +255,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
     <p class="rm-reference-coverage"><bdi>${referenceCoverage(all).covered}/${all.length}</bdi> ${t('موضوعاً مع مراجع خارجية','topics with external references')}</p>
     ${link('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target','btn rm-resume')} ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','rm-back')}${resume?link(code(resume),(current.length?t('تابع · ','Resume · '):t('راجع · ','Review · '))+esc(resume.title),'CirclePlay','btn rm-resume'):''}
    </div><div class="rm-summary"><div><bdi>${done} / ${all.length}</bdi> ${t('مكتملة','completed')}</div><progress aria-label="${name()}" value="${done}" max="${all.length}"></progress><span>${current.length} ${t('قيد التعلّم','in progress')} · ${due.length} ${t('للمراجعة','due for review')}</span></div></section>
+   <div class="rd-bar">${link("roadmaps/ready",t("قبل دخول المشروع · 12 موقفاً عملياً","Project readiness · 12 scenarios"),"ListChecks","btn soft")}</div>
    <div class="rm-controls">
     <label>${t('ابحث بالعربية أو بالإنجليزية','Search in English or Arabic')}<span class="rm-find">${I('Search',19)}<input id="rm-search" type="search" maxlength="90" value="${esc(term)}" placeholder="${t('الريليه، PMS، العقود…','PMS, relay, contracts…')}"></span></label>
     <label>${t('القسم','Section')}<select id="rm-group">${option('',t('كل الأقسام','All sections'),group)}${Object.entries(groups).map(([k,v])=>option(k,v,group)).join('')}<optgroup label="${t('المراحل والتخصصات','Phases & disciplines')}">${[...phases].map(([k,v])=>option(k,v,group)).join('')}</optgroup></select></label>
@@ -392,6 +416,13 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing}){
   jump(m);
  }
  function act(action,value){
+  if(action==='map-ready'){
+   const [index,choice]=String(value).split('-').map(Number),item=readyItems()[index];
+   if(!item||!$('#rd-page'))return;
+   const ok=choice===item.check.answer;
+   if(ok&&!book.state(item).passed){book.check(item,String(choice));$('#rd-page').outerHTML=readyPage(item.id)}
+   const feedback=$('#rd-answer');feedback.textContent=(ok?t('صحيح. ','Correct. '):t('راجع اختيارك. ','Review your choice. '))+item.why;feedback.tabIndex=-1;feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});return
+  }
   if(action==='map-skills-reset'){diagnostic=null;$('#rm-skills').outerHTML=skills();return;}
   if(action==='map-clear'){
    $('#rm-search').value='';$('#rm-state').value='';$('#rm-group').value='';search();$('#rm-search').focus();return;
@@ -515,3 +546,78 @@ function readingRows(m,i,material){
  }}
  return rows
 }
+
+// Fictional onboarding scenarios, independent of existing curriculum IDs.
+const entryCourse=[
+['roles','mg-charter','من يطلب ومن يعتمد؟|Who requests and who approves?',
+'في مشروع EPC يتولى المقاول الهندسة والتوريد والإنشاء ضمن نطاق عقده. قد يراجع الاستشاري المستندات ويتولى المالك القبول أو يفوّضه. ابدأ بمصفوفة الصلاحيات وسجّل من ينفذ ومن يراجع ومن يملك القرار لكل مخرج.|An EPC contractor delivers engineering, procurement and construction within its contract. A consultant may review while the owner or a delegate approves. Map each deliverable to its author, reviewer and authorized approver.',
+'طلب المشرف شفهياً تغيير موقع لوحة. شنو أول خطوة؟|A supervisor verbally requests a panel relocation. What comes first?',
+'وثّق الطلب وراجع حدود الصلاحية ومسار التغيير|Log the request and check change authority',
+'اعتبر طلب المشرف اعتماداً للتغيير|Treat the request as approval',
+'صلاحية توجيه الفريق قد تختلف عن صلاحية تعديل التصميم والكلفة. اكتب اسم صاحب القرار ومرجع موافقته.|Team supervision and design approval can differ. Record who can approve and the approval reference.'],
+['induction','mg-risk','تعريف الموقع والطوارئ • HSE|Site induction and emergencies',
+'قبل الدخول تأكد من استكمال تعريف الموقع ومتطلبات الدخول ومعدات الوقاية حسب المنطقة. اعرف حدود المناطق المقيدة ومعنى الإنذارات وطريق الإخلاء ونقطة التجمع وطريقة الإبلاغ. اطلب من مسؤول الموقع شرح أي معلومة ناقصة.|Complete local induction and confirm access rules and PPE for the area. Identify restricted zones, alarm meanings, evacuation routes, muster point and reporting channel with site personnel.',
+'انتقلت إلى منطقة جديدة وما تعرف نقطة التجمع. شتسوي؟|You move to a new area and do not know its muster point. What do you do?',
+'تحقق من تعليمات المنطقة مع مسؤولها قبل الدخول|Confirm local arrangements with the person in charge before entry',
+'اعتمد نقطة التجمع بمشروعك السابق|Use your previous project’s assembly point',
+'دوّن رقم الطوارئ المحلي ونقطة التجمع والمسؤول من التعليمات المعتمدة. قد تختلف الترتيبات حتى داخل المشروع الواحد.|Record the local emergency number, assembly point and contact from approved instructions. Arrangements can vary within a project.'],
+['permit','mg-compliance','تصريح العمل وتقييم المخاطر • PTW / JSA|Work permits and hazard analysis',
+'تحليل المهمة يربط خطواتها بالمخاطر وضوابطها. يحدد التصريح حدود العمل والمكان والفترة والأشخاص والتنسيق مع الأعمال المتزامنة. العزل والتحقق منه مسؤولية المخولين وفق نظام الموقع. هذه الدراسة لا تخوّلك بتنفيذ عمل.|A job analysis links tasks to hazards and controls. A permit defines work boundaries, location, validity, roles and coordination with simultaneous activities. Isolation and verification belong to authorized personnel under site procedures. Training grants no authorization.',
+'التصريح يذكر P-101A بينما أمر العمل يذكر P-101B. هل تبدأ؟|The permit says P-101A and the work order says P-101B. Start?',
+'أوقف البدء وأبلغ الجهة المخولة لمطابقة الهوية والتصريح|Hold work and refer the mismatch to the permit authority',
+'ابدأ لأن المضختين متطابقتان بالنوع|Start because the pumps are identical',
+'الحرف الأخير قد يغيّر حدود العمل والعزل. سجّل التعارض وانتظر معالجة رسمية وتأكيد صلاحية التصريح من المخولين.|The suffix can change work and isolation boundaries. Record the conflict and await formal resolution and authorization.'],
+['drawings','construction-mechanical-piping','قراءة المخططات • P&ID / SLD / Layout|Reading P&IDs, single lines and layouts',
+'ابدأ من الوسم. يوضح P&ID علاقات العملية والقياس، ويبيّن SLD مصدر التغذية ومسارها الكهربائي، ويحدد Layout الموقع المكاني. يربط جدول المعدات أسماء الوسوم بين التخصصات. راجع مفتاح الرموز قبل تفسير الخطوط.|Start with the tag. A P&ID shows process and instrument relationships, an SLD traces electrical supply, and a layout shows location. Cross-reference equipment tags and check each legend.',
+'تريد تعرف المغذي الكهربائي لمحرك مضخة. من وين تبدأ؟|Where would you first trace a pump motor feeder?',
+'من SLD وجدول المغذيات باستخدام وسم المحرك|Use the motor tag with the SLD and feeder schedule',
+'من شكل المضخة ومكانها على P&ID|Use the pump symbol position on the P&ID',
+'طابق المحرك مع المغذي ثم مع جدول الكابلات. تشابه رقم المضخة والمحرك وحده ما يكفي لإثبات الربط.|Match the motor to a feeder and cable schedule. Similar tag numbers alone do not prove connectivity.'],
+['revision','mg-documents','السيطرة على الوثائق • IFC / Rev / RFI|Document control and technical queries',
+'اقرأ رقم الرسم وإصداره وحالة استخدامه وسجل الإرسال. راجع سجل الوثائق المعتمد لمعرفة النسخة الصالحة للتنفيذ. إذا اختلف مستندان، يحدد طلب الاستيضاح RFI المرجعين ومكان التعارض والقرار المطلوب وأثر التأخير.|Check drawing number, revision, issue status and transmittal against the controlled register. An RFI identifies both references, exact conflict, required decision and schedule impact.',
+'Rev C للمراجعة وRev B للتنفيذ وبينهما اختلاف بالمسار. ما الإجراء؟|Rev C is for review and Rev B for construction. Their routes conflict. What next?',
+'علّق الجزء المتعارض وارفع استيضاحاً محدداً|Hold the affected portion and raise a precise query',
+'اختر C لأن الحرف أحدث|Choose C because it is newer',
+'مثال صياغة الطلب «يرجى تأكيد المسار عند المحور 4 بين B وC قبل إصدار حزمة التنفيذ». حدّد رقمي الوثيقتين وحالة كل منهما.|Example request: Confirm the route at grid 4 before work release. Include both document numbers and issue statuses.'],
+['units','field-power','الوحدات وقراءة البيانات • Excel|Units and spreadsheet checks',
+'افصل القيمة عن الوحدة في الجدول. خصص أعمدة للوسم والزمن والقيمة والوحدة والمصدر وحالة البيانات. احفظ الأصل وحوّل القيم في عمود محسوب. لا تستبدل الخلية الفارغة بصفر لأن هذا يغيّر المتوسط.|Separate tag, time, value, unit, source and quality. Preserve raw data and convert in a calculated column. Replacing a missing reading with zero changes the average.',
+'سجّل جهاز 0.8 kW وسجل آخر 800 W لنفس الحمل. كم الفرق؟|Two records show 0.8 kW and 800 W for one load. What is the difference?',
+'صفر بعد توحيد الوحدات|Zero after conversion',
+'799.2 W|799.2 W',
+'0.8 × 1000 = 800 W. إذا كانت الخلية A2 بالكيلوواط استخدم =A2*1000 بعد التأكد من وجود قيمة رقمية. احتفظ بالوحدة في رأس العمود.|0.8 × 1000 = 800 W. For numeric kW in A2 use =A2*1000. Include the output unit in the column header.'],
+['materials','mg-measurement','الكميات واستلام المواد • BOQ / MTO / MIR|Quantities and materials receiving',
+'جدول BOQ يصف بنود القياس والتسعير. حصر MTO يستخرج المواد من التصميم. عند الاستلام طابق طلب الشراء والمواصفة والكمية وشهادات الفحص، وسجل حالة القبول وفق آلية MIR بالمشروع.|A BOQ defines measured pricing items. An MTO derives material needs from design. Reconcile deliveries with purchase orders, specifications, quantities and certificates, then record inspection status.',
+'وصلت 100 قطعة، قُبلت 92 وبقيت 8 للمراجعة. شلون تكتب التقرير؟|100 arrived, 92 accepted, 8 under review. How do you report it?',
+'100 مستلمة، 92 مقبولة، 8 معلقة|100 received, 92 accepted, 8 pending',
+'100 مقبولة لأن سند التسليم موقّع|100 accepted because delivery was signed',
+'سند التسليم يثبت الاستلام. احتفظ برقم الدفعة ومرجع الفحص حتى يمكن تتبع القطع المعلقة دون احتسابها مرتين.|A delivery receipt records arrival. Use batch and inspection references to track outstanding items without double counting.'],
+['quality','mg-quality','الجودة والفحص • ITP / WIR / NCR|Quality and inspection records',
+'خطة الفحص ITP تحدد المرحلة والمرجع ومعيار القبول والمشاركين. طلب WIR يستدعي الفحص وفق الإجراء. عند عدم المطابقة وثّق الشرط والواقع والدليل وتتبع المعالجة وفق نظام NCR. راجع تعريف نقاط التوقف والشهود بالمشروع.|The ITP defines stage, reference, acceptance criteria and participants. A WIR requests inspection. An NCR records a mismatch against a requirement and tracks disposition. Check local hold and witness rules.',
+'نقطة Hold مطلوبة ولا يوجد تحرير موثق. هل يكفي إرسال طلب الفحص؟|A hold point has no documented release. Is the inspection request enough?',
+'انتظر التحرير المعتمد قبل تجاوزها|Await authorized release before proceeding',
+'تجاوزها بعد إرسال الطلب|Proceed once the request is sent',
+'طلب الفحص يثبت الدعوة. التحرير المطلوب يثبت السماح بالتقدم. اربط كل واحد برقم ومرجع منفصل.|An inspection request records notification. The required release records permission to proceed. Track both references.'],
+['planning','mg-schedule','التخطيط ونسبة الإنجاز • WBS / Lookahead|Planning and progress',
+'قسّم نطاق العمل إلى حزم WBS لها مسؤول ومخرج قابل للقياس. في خطة الأسبوعين اربط كل نشاط بالرسومات والمواد والوصول والفحص السابق. قارن المنجز المقبول بالمخطط باستخدام نفس تاريخ القطع ونفس وحدة القياس.|Break scope into work packages with an owner and measurable output. A two-week lookahead links tasks to drawings, materials, access and prerequisites. Compare accepted work and plan at the same cut-off.',
+'الهدف الأسبوعي 50 نقطة، رُكبت 45 وقُبلت 40. ما نسبة تحقيق الهدف على أساس المقبول؟|50 planned, 45 installed and 40 accepted. What share of the target was accepted?',
+'80%','90%',
+'40 ÷ 50 = 80%. نسبة التركيب 90%. اذكر الخمس بانتظار الفحص منفصلة عن الخمس غير المركبة.|40 ÷ 50 = 80%. Installation reached 90%. Separate the five awaiting acceptance from the five not installed.'],
+['report','mg-meetings','التقرير اليومي والتواصل بالإنجليزية|Daily reports and site English',
+'ابدأ بالتاريخ والمنطقة والحزمة. سجل الكمية ووحدتها ومرجع الفحص ثم العائق وأثره والإجراء المطلوب والمسؤول والموعد. اجعل طلب القرار في أول سطر من الإيميل وحدد الوثيقة المرفقة.|Start with date, area and package. Record quantity, unit, inspection reference, blocker, impact, action owner and deadline. Lead the email with the decision you need.',
+'أي رسالة تمكّن المخطط من متابعة العائق؟|Which message gives the planner an actionable constraint?',
+'Tray T4 blocked by missing supports. Procurement to confirm ETA by 14:00.',
+'Work delayed. Please act urgently.',
+'الرسالة تحدد الجزء المتأثر والسبب والجهة وموعد الرد. ETA هنا وقت الوصول المتوقع. أضف رقم الطلب وأثره على النشاط التالي إذا كانا معلومين.|The message names the affected item, cause, owner and response deadline. ETA means estimated arrival. Add the order reference and downstream impact when known.'],
+['interface','mg-scope','حدود المسؤولية والتغييرات • Interface / VO|Discipline interfaces and change control',
+'عند نقطة ربط مشتركة حدّد من يورّد ومن يركّب ومن يفحص ومن يقبل. راجع حدود التوريد ورسومات الربط ومصفوفة المسؤوليات. سجّل أي طلب إضافي مع أثره المحتمل على الوقت والكلفة وارفعه للجهة المخولة.|At an interface identify who supplies, installs, tests and accepts. Check battery limits, interface drawings and responsibilities. Route extra work with its potential cost and schedule impact for review.',
+'المورّد يورّد الحساس فقط. من ينفذ كابل الإشارة؟|A vendor supplies the sensor only. Who installs its signal cable?',
+'راجع مصفوفة النطاق ووثائق الربط وحدّد أي فجوة|Check scope and interface documents for a gap',
+'المورّد حكماً لأنه يورّد الحساس|Automatically the sensor vendor',
+'وجود العنصرين في حلقة واحدة لا يحدد المسؤولية التعاقدية. اكتب صفاً يبيّن طرفي الكابل والتوريد والتركيب والفحص.|Technical connectivity does not define contractual scope. Record both cable ends, supply, installation and testing ownership.'],
+['handover','mg-punch','التسليم من الإنشاء إلى التشغيل • MC / Punch / As-built|Completion and handover',
+'تابع كل نظام بحدود واضحة. اربط اكتمال التركيب بسجلات الفحص وقائمة النواقص ورسومات الواقع المنفذ ومحاضر التسليم. راجع تعريف Mechanical Completion وشروط الانتقال إلى الكمشننك ثم قبول التشغيل في إجراءات المشروع.|Define each system boundary. Reconcile installation records, punch items, as-built drawings and handover certificates. Check the project criteria for mechanical completion, commissioning release and operational acceptance.',
+'اكتمل التركيب وبقي اختبار مطلوب بلا سجل. شنو تكتب بالتسليم؟|Installation is complete but a mandatory test record is missing. What do you report?',
+'التركيب مكتمل ودليل الاختبار معلق مع مسؤول وموعد|Installation complete, test evidence pending with owner and date',
+'جاهز للتشغيل لأن التركيب انتهى|Ready to operate because installation is complete',
+'غياب السجل لا يثبت نجاح الاختبار أو فشله. افصل حالة التركيب عن قبول الاختبار وإذن التشغيل. سلّم قائمة النواقص وتبعاتها إلى الجهة المخولة.|Missing evidence proves neither pass nor failure. Separate installation, test acceptance and operating authorization. Escalate outstanding items and their impact.']
+];
