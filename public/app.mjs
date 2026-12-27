@@ -147,6 +147,7 @@ function gallery(){
 function home(){
  const b=upcoming()[0],prompt=nextLesson(progress(),user?.enrolled.at(-1)),started=Object.keys(progress()).length>0;
  return directoryUI.landing()+`
+ <div class="row prompt"><span>${t('مكتبة الموارد والدروس الإضافية','Supplemental learning resources')}</span>${link('resources',t('فتح المكتبة','Open library'),'BookOpen','btn plain')}</div>
  ${b?`<div class="row prompt"><span>${I('CalendarCheck')} ${status(b.status)} · ${esc(b.other)} ${when(b)}</span>${link('sessions',t('جلساتي','Sessions'),'','bare')}</div>`:''}
  ${started&&prompt?`<div class="row prompt"><span>${I('BookOpenCheck')} ${t('تابع تعلّمك','Continue learning')} · ${tr(lookup(prompt).u.name)}</span>${link('lesson/'+prompt,t('متابعة','Continue')+' '+arrow(),'','bare')}</div>`:''}
 `;
@@ -273,6 +274,12 @@ function connectionNotice(){
  return `<div class="net-banner" role="status">${I('Wifi',18)}<span>${t('تعذّر الاتصال بالحسابات. يمكنك متابعة التمارين والحسابات الهندسية على جهازك.','Accounts are unavailable. Exercises and calculators still work on this device.')}</span>${btn('refresh',t('إعادة الاتصال','Reconnect'),'RefreshCw','bare')}</div>`;
 }
 function missing(){return `<div class="panel stack">${t('الرابط غير صالح.','Invalid link.')}${link('home',t('الرئيسية','Home'))}</div>`}
+async function resources(){
+ const d=await api('resources');
+ return `<section class="op-panel platform-panel"><h1>${t('مكتبة الموارد التعليمية','Learning resources')}</h1>
+ ${d.announcement?.[t('ar','en')]?`<p class="note">${esc(d.announcement[t('ar','en')])}</p>`:''}
+ ${d.rows.map(c=>`<details class="platform-edit"><summary><bdi>${esc(t(c.title_ar,c.title_en))}</bdi></summary><p class="platform-body" dir="auto">${esc(t(c.body_ar,c.body_en))}</p></details>`).join('')||`<p>${t('لا توجد موارد منشورة بعد.','No published resources yet.')}</p>`}</section>`;
+}
 async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
  if(call){call.close();call=null}
@@ -282,10 +289,10 @@ async function render(top=false){
  if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
  chrome(section);
  fw.checkUser();ask.identity();desk.check();tutor.identity();
- const routes={home,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,resources,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>ask.ask(a,b,url()[3]),inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
-  const onlineOnly=['admin','sessions','experts','book','invite','inbox','discussion','room'];
+  const onlineOnly=['resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
   html=standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
  }
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}

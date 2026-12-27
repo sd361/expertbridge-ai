@@ -1,7 +1,8 @@
+import {platformPanels} from './platform-console.mjs';
 import {I} from './icons.mjs';
 
-const sections=['overview','members','applications','bookings','events'];
-const glyphs=['ChartNoAxesCombined','UsersRound','UserRoundPlus','CalendarDays','ClipboardList'];
+const sections=['overview','members','content','ai','applications','bookings','subscriptions','analytics','events','settings'];
+const glyphs=['ChartNoAxesCombined','UsersRound','BookOpen','SlidersHorizontal','UserRoundPlus','CalendarDays','ClipboardList','ChartNoAxesCombined','ShieldCheck','Settings'];
 const filters={
  members:['all','member','expert','unverified','reviewer','suspended','owner'],
  applications:['all','pending','submitted','reviewing','approved','rejected'],
@@ -9,6 +10,7 @@ const filters={
 };
 
 export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,cat,missing,preview=false}){
+ const platform=platformPanels({t,esc,btn,link});
  let identity='',section='',page=0,query='',filter='all',items=[],decision=null,serial=0;
  function forget(){
   serial++;jump='';identity='';section='';items=[];decision=null;page=0;filter='all';query='';
@@ -20,8 +22,10 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
   day:'numeric',month:'short',year:'numeric',...(withTime?{hour:'2-digit',minute:'2-digit'}:{})
  }).format(new Date(value));
  const words=()=>({
+  content:t('المحتوى','Content'),ai:t('الذكاء الاصطناعي','AI'),subscriptions:t('الاشتراكات','Subscriptions'),analytics:t('الإحصائيات','Analytics'),settings:t('الإعدادات','Settings'),
+  save_content:t('حفظ المحتوى','Save content'),save_ai:t('ضبط الذكاء الاصطناعي','AI policy'),save_settings:t('حفظ الإعدادات','Settings update'),save_plan:t('تعديل الخطة','Plan update'),assign_plan:t('تعيين خطة','Assign plan'),saved:t('محفوظ','Saved'),
   overview:t('نظرة عامة','Overview'),members:t('المستخدمون','Users'),applications:t('طلبات الخبراء','Applications'),
-  bookings:t('الحجوزات','Bookings'),events:t('سجل الإجراءات','Activity log'),owner:t('مالك المنصة','Owner'),
+  bookings:t('الحجوزات','Bookings'),events:t('الحماية وسجل الإجراءات','Security & activity'),owner:t('مالك المنصة','Owner'),
   reviewer:t('مراجع الخبراء','Reviewer'),member:t('مستخدم','Member'),suspended:t('موقوف','Suspended'),
   pending:t('بانتظار القرار','Awaiting decision'),submitted:t('طلب جديد','New'),reviewing:t('قيد المراجعة','In review'),
   rejected:t('مرفوض','Declined'),approved:t('معتمد','Approved'),unverified:t('بريد غير مؤكد','Unverified email'),
@@ -47,7 +51,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
     <div class="op-actions">${!u?btn('auth',t('تسجيل الدخول','Sign in'),'KeyRound'):u.trial?btn('logout',t('تسجيل الخروج','Sign out'),'LogOut'):btn('refresh',t('تحديث الصلاحيات','Refresh access'),'RefreshCw')}${back()}</div></section>`;
  }
  function heading(){
-  const tabs=sections.map((k,i)=>!owner()&&k!=='applications'?'':`<a href="#admin/${k}" ${k===section?'aria-current="page"':''}>${I(glyphs[i],17)}${label(k)}</a>`).join('');
+  const tabs=sections.map((k,i)=>(!owner()&&k!=='applications'||preview&&!['overview','members','applications','bookings','events'].includes(k))?'':`<a href="#admin/${k}" ${k===section?'aria-current="page"':''}>${I(glyphs[i],17)}${label(k)}</a>`).join('');
   return `<div class="op-heading"><div><div class="op-kicker">${I('ShieldCheck',17)}${label(viewer().staff)}</div><h1>${t('إدارة المنصة','Platform administration')}</h1></div>
    ${btn('adm-refresh',t('تحديث','Refresh'),'RefreshCw','btn plain')}</div>
    <nav class="op-tabs" aria-label="${t('إدارة المنصة','Platform administration')}">${tabs}</nav>`;
@@ -84,7 +88,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
     ${link('admin/applications',label('applications'),t('ArrowLeft','ArrowRight'),'btn soft')}</div>`;
  }
  function controls(){
-  if(section==='events')return `<p class="op-hint">${t('سجلّ زمني لقرارات الإدارة فقط. تظهر الأوقات حسب توقيت جهازك.','Only staff decisions are logged here. Times use your device time zone.')}</p>`;
+  if(section==='events')return `<div class="platform-edit"><strong>${t('ضوابط الحماية','Security controls')}</strong><p>${t('صلاحيات المالك مستقلة عن الحسابات العادية. تعتمد الإدارة على جلسة مؤكدة، ويبقى سجل القرارات محفوظاً. إدارة المفاتيح وتأكيد البريد وسياسة كلمات المرور تتم من Supabase وRender.','Owner privileges are separate from ordinary accounts. Administration requires a verified session and decisions are audited. Keys, email verification and password policy are managed in Supabase and Render.')}</p></div><p class="op-hint">${t('سجلّ زمني لقرارات الإدارة فقط. تظهر الأوقات حسب توقيت جهازك.','Only staff decisions are logged here. Times use your device time zone.')}</p>`;
   const hint=section==='members'?t('الاسم أو البريد الإلكتروني','Name or email'):section==='applications'?t('اسم المتقدّم','Applicant name'):t('اسم أحد الطرفين','Participant name');
   return `<form class="op-tools" data-form="adm-find" role="search">
    <label class="op-search">${I('Search',17)}<input type="search" name="query" aria-label="${hint}" maxlength="80" value="${esc(query)}" placeholder="${hint}" autocomplete="off"></label>
@@ -103,7 +107,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
    return `<article class="op-row">
      <div>${left(r.name)}<bdi class="op-sub">${esc(r.email)}</bdi>${when}</div>
      <div class="op-flags">${badge(r.role)}${r.expert?badge('expert'):''}${!r.verified?badge('unverified'):''}</div>
-     <div class="op-actions">${buttons}</div></article>`;
+     <div class="op-actions">${buttons}${!preview?btn('adm-plan',t('تعيين خطة','Assign plan'),'','btn plain',r.id):''}</div></article>`;
   }
   if(section==='applications'){
    const open=['submitted','reviewing'].includes(r.status);
@@ -184,7 +188,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
    const data=await api('admin',{op:section,viewer:me.uid,page,query,filter});
    if(serial!==ticket||identity!==ref(viewer()))return '';
    items=data.rows||[];
-   return `<div class="ops">${heading()}${section==='overview'?overview(data):list(data)}
+   return `<div class="ops">${heading()}${section==='overview'?overview(data):Object.hasOwn(platform,section)?platform[section](data,page):list(data)}
     <div class="op-foot">${I('ShieldCheck',16)}${preview?t('بيانات افتراضية في هذا التبويب فقط.','Sample data for this tab only.'):t('لا تعرض اللوحة المحادثات الخاصة أو محتوى تقارير الفحص.','Private messages and report content stay outside this console.')}</div></div>`;
   }catch(e){
    if(serial!==ticket)return '';
@@ -204,10 +208,18 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
   if(op==='jump'){jump=id;location.hash='admin/'+id.split('/')[0];return}
   if(op==='prev'||op==='next'){page=Math.max(0,page+(op==='prev'?-1:1));return render()}
   if(op==='reset'){page=0;filter='all';query='';return render()}
+  if(op==='plan'&&owner()&&!preview&&items.some(r=>r.id===id))return modal(label('assign_plan'),platform.assignment(id));
   review(op,id);
  }
  async function submit(form){
   if(!staff()||identity!==ref(viewer()))throw Error('staff_only');
+  if(form.dataset.form==='adm-platform'){
+   if(!owner()||preview)throw Error('staff_only');
+   const ticket=serial;const result=await api('admin',{...platform.payload(form),viewer:viewer().uid});
+   if(serial!==ticket)return;
+   if(!result.ok)throw Error('admin_changed');
+   await render();toast(t('تم الحفظ وتسجيل التغيير','Saved and audited'));return;
+  }
   const fields=new FormData(form);
   if(form.dataset.form==='adm-find'){
    query=String(fields.get('query')||'').trim();filter=fields.get('filter')||'all';page=0;

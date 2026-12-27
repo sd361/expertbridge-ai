@@ -210,6 +210,7 @@ test('two signed-in users can study independently end to end with synthetic iden
    return ok({name:'Test',uid:opts.headers.Authorization.slice(7),trial:false});
   }
   if(url===env.SUPABASE_URL+'/rest/v1/rpc/eb_practice')return ok({});
+  if(url===env.SUPABASE_URL+'/rest/v1/rpc/eb_ai_reserve')return ok(true);
   if(url.startsWith(env.SUPABASE_URL+'/auth/v1/logout'))return ok({});
   if(url==='https://openrouter.ai/api/v1/auth/keys')return token();
   if(url==='https://openrouter.ai/api/v1/chat/completions'){
