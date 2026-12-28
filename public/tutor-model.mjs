@@ -1,3 +1,4 @@
+import {lessonDepth} from './lesson-depth.mjs';
 import {curriculum,correct} from './mastery.mjs';
 
 // Bilingual, in-browser nearest-neighbour topic retrieval and a small supervised
@@ -266,7 +267,7 @@ export function tutorReply({question,en=false,topic='',previous='',intent='',ste
  if(!m&&/^(hi|hello|hey|اهلا|مرحبا|السلام عليكم|هلا)[ !.؟]*$/i.test(normalize(question)))return {kind:'welcome',text:t('أهلاً بيك! اختَر موضوعاً من المنهج أو اكتب سؤالاً. مثلاً «اشرحلي نظام PMS» أو «اختبرني في العقود».','Welcome! Pick a course topic or ask a question. Try “Explain PMS” or “Quiz me on contracts”.')};
  if(!m)return {kind:'clarify',text:t('أي موضوع تقصد؟ اكتب اسم المعدة أو التخصص أو اختَر موضوعاً من القائمة. مثلاً «اشرح الفرق بين CMD وFB في PMS».','Which topic do you mean? Choose a topic or name a device or subject. Try “Explain CMD and FB in PMS”.')};
  const kind=intent||classify(question),lead=concept(m,en,question),first=m.steps[0];
- const finish=text=>({id,kind,text});
+ const finish=text=>{const depth=kind==='explain'?lessonDepth(m,Math.max(0,Math.min(Number(step)||0,m.steps.length-1)),en):'';return {id,kind,text:depth?text+'\n\n'+t('تفصيل تطبيقي إضافي','Additional worked context')+' — '+depth:text}};
  if(kind==='plan'){
   const n=Math.min(step,m.steps.length),goal=n===m.steps.length?t('حان وقت الاختبار أو المراجعة.','Ready for a check or review.'):t('ابدأ بالخطوة ','Start at step ')+(n+1)+'.';
   return finish([goal,bullets(m.steps.map(s=>s.title+' — '+s.body)),t('اختبر نفسك بمسألة مستقلة ثم راجع بعد أسبوع.','Try the independent check, then revisit this in a week.')].join('\n\n'));

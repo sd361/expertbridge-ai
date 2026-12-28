@@ -1,3 +1,4 @@
+import {lessonDepth} from './lesson-depth.mjs';
 import {coreExplanation} from './deep-lessons.mjs';
 import {contentManager} from './content-manager.mjs';
 import {menuItems,topicsInSection,isVisible,effectiveSection} from './content-structure.mjs';
@@ -176,7 +177,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  const originalList=()=>[...base().all,...baseReady()];
  function seed(m){
   const r=m.id.startsWith('ready-');
-  const nodes=r?[{title:m.title,body:m.body,notes:m.body,original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:[english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n'),...(!m.advanced&&!m.turbineStudy&&!m.pmsStudy&&!m.constructionGuide&&m.group==='engineering'?[coreExplanation(m.id.split('-').at(-1),i)?.[+!!english()]]:[])].filter(Boolean).join('\n\n')}});
+  const nodes=r?[{title:m.title,body:m.body,notes:[m.body,lessonDepth(m,0,english())].filter(Boolean).join("\n\n"),original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:[english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n'),...(!m.advanced&&!m.turbineStudy&&!m.pmsStudy&&!m.constructionGuide&&m.group==='engineering'?[coreExplanation(m.id.split('-').at(-1),i)?.[+!!english()]]:[]),lessonDepth(m,i,english())].filter(Boolean).join('\n\n')}});
   return {base:m.id,title:m.title,goal:m.goal||'',nodes,check:{...m.check,ask:m.question||m.check.ask,why:m.why||m.check.why},rank:0,sources:'',expert:'',price:''}
  }
  function knowledgeItems(){
@@ -390,8 +391,9 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
    return top+`<div class="rd-bar">${next?link(dest(next),t(done?'تابع من آخر تقدّم':'ابدأ المسار',done?'Continue':'Start'),'CirclePlay','btn'):link('stage/construction',t('انتقل إلى الإنشاء','Continue to construction'),'ArrowUpRight','btn')}</div><div class="rd-grid study-tree">${groups.map((g,k)=>`<section><h2>${g}</h2>${items.filter(x=>Math.floor(x.slot/3)===k).map((x,j)=>`<a href="#${dest(x)}"><b>${book.state(x).passed?I('CircleCheck',20):3*k+j+1}</b><span>${esc(x.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div>`+foot;
   }
   const passed=book.state(current).passed,next=items[index+1];
+  const depth=current.edited?'':lessonDepth(current,0,english());
   const guide=current.id==="ready-induction"?'https://www.hse.gov.uk/construction/safetytopics/site-rules-induction.htm':current.id==='ready-permit'?'https://www.hse.gov.uk/comah/sragtech/techmeaspermit.htm':'';
-  return top+controlsFor(current.id)+`<article class="rd-lesson">${customSources(current.edited?.sources).map(r=>`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[0])}</a>`).join(" ")}<p>${esc(current.body)}</p><h3>${t('مصادر مباشرة','Direct sources')}</h3>${(guide?[{url:guide,title:['دليل HSE','HSE guide']}]:referencesFor(current.related).slice(0,2)).map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[+!!english()])} ↗</a>`).join('')}${offer({...base().byId.get(current.related),edited:current.edited},0,current.id)}${reviewPanel(current)}<h2>${esc(current.question)}</h2><div class="rd-options">${current.check.options.map((x,j)=>btn('map-ready',esc(x),'','btn soft',index+'-'+j)).join('')}</div><div id="rd-answer" role="status">${passed?esc(current.why):''}</div><div class="rd-bar">${index?link(dest(items[index-1]),t('السابق','Previous'),'','bare'):''}${next?link(dest(next),t('الموضوع التالي','Next topic'),'','btn'):back}</div>${link('roadmap/'+current.related,t('تعمّق في الموضوع','Related roadmap')+' · '+esc(base().byId.get(current.related).title),'BookOpen','bare')}${guide?`<a class="bare" href="${guide}" target="_blank" rel="noopener noreferrer">HSE ↗</a>`:''}</article>`+foot;
+  return top+controlsFor(current.id)+`<article class="rd-lesson">${customSources(current.edited?.sources).map(r=>`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[0])}</a>`).join(" ")}<p>${esc(current.body)}</p>${depth?`<section class="rm-node-explanation"><strong>${t('التفسير والتطبيق العملي','Detailed practical explanation')}</strong><p dir="auto">${esc(depth)}</p></section>`:''}<h3>${t('مصادر مباشرة','Direct sources')}</h3>${(guide?[{url:guide,title:['دليل HSE','HSE guide']}]:referencesFor(current.related).slice(0,2)).map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[+!!english()])} ↗</a>`).join('')}${offer({...base().byId.get(current.related),edited:current.edited},0,current.id)}${reviewPanel(current)}<h2>${esc(current.question)}</h2><div class="rd-options">${current.check.options.map((x,j)=>btn('map-ready',esc(x),'','btn soft',index+'-'+j)).join('')}</div><div id="rd-answer" role="status">${passed?esc(current.why):''}</div><div class="rd-bar">${index?link(dest(items[index-1]),t('السابق','Previous'),'','bare'):''}${next?link(dest(next),t('الموضوع التالي','Next topic'),'','btn'):back}</div>${link('roadmap/'+current.related,t('تعمّق في الموضوع','Related roadmap')+' · '+esc(base().byId.get(current.related).title),'BookOpen','bare')}${guide?`<a class="bare" href="${guide}" target="_blank" rel="noopener noreferrer">HSE ↗</a>`:''}</article>`+foot;
  }
  function study(section='',design=layout()){
   const topics=data().all;
@@ -496,6 +498,10 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   // Existing approved owner edits win; no auto-generated material overrides them.
   if(!m.edited&&!material.isCheck&&!isDetailed&&!m.constructionGuide&&m.group==='engineering'){
    const additional=coreExplanation(m.id.split('-').at(-1),i);if(additional)rows.push([t('تفسير هندسي ومثال واضح','Engineering explanation and worked context'),additional[lang]]);
+  }
+  if(!m.edited&&!material.isCheck){
+   const depth=lessonDepth(m,i,lang);
+   if(depth)for(const paragraph of depth.split('\n\n'))rows.push([t('تفصيل وتطبيق هندسي','Detailed explanation and application'),paragraph]);
   }
   if(!m.edited&&material.isCheck&&isDetailed)rows.push([t('راجع هدف الموضوع','Review the topic objective'),m.goal]);
   if(!m.edited&&lang&&!isDetailed&&!material.isCheck){
