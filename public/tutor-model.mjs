@@ -241,6 +241,12 @@ export function tutorReply({question,en=false,topic='',previous='',intent='',ste
   return finish([goal,bullets(m.steps.map(s=>s.title+' — '+s.body)),t('اختبر نفسك بمسألة مستقلة ثم راجع بعد أسبوع.','Try the independent check, then revisit this in a week.')].join('\n\n'));
  }
  if(kind==='quiz')return {...finish(m.check.ask+(m.check.unit?' ('+m.check.unit+')':'')),quiz:true};
+ if(m.constructionGuide){
+  if(kind==='example')return finish([m.check.ask,m.check.why,t('حدّد المستند المطلوب ودليل عدم المطابقة في مثال تدريبي.','Identify the document and nonconformance evidence in a fictional example.')].join('\n\n'));
+  const q=normalize(question),n=/\bwir\b|فحص|تسليم|قبول/.test(q)?3:/\bmir\b|استلام|خزن|تخزين|receiv|storage/.test(q)?1:/تنصيب|تركيب|installation|install/.test(q)?2:/اختيار|selection|select|design/.test(q)?0:-1;
+  const steps=n<0?m.steps:[m.steps[n]];
+  return finish(steps.map(s=>s.title+' — '+s.notes).join('\n\n')+'\n\n'+t('راجع دليل المصنع ووثائق المشروع المعتمدة؛ هذا تدريب وليس تصريح عمل.','Use approved OEM/project documents; this is training, not work authorization.'));
+ }
  const calc=calculation(m,question,en);
  if(calc)return finish(calc);
  if(kind==='simple')return finish((lead||first.body).split(/(?<=[.؟])\s/).slice(0,2).join(' ')+'\n\n'+t('جرّب الآن','Try this')+' — '+m.goal);

@@ -1,3 +1,4 @@
+import {constructionIds,constructionSupplement} from './construction-curriculum.mjs';
 // Original bilingual specialist study supplements. Each row has a unique topic ID,
 // a design/interpretation note, an oral or calculation challenge and a model answer.
 // They supplement rather than replace the original, assessed steps.
@@ -194,8 +195,8 @@ for(const line of [rows,...extras].join('\n').trim().split('\n').filter(Boolean)
  if(localized.some(p=>p.length!==2||p.some(x=>!x.trim())))throw Error('Invalid translation: '+parts[0]);
  catalog.set(parts[0],localized);
 }
-export const reviewedTopicIds=Object.freeze([...catalog.keys()]);
+export const reviewedTopicIds=Object.freeze([...catalog.keys(),...constructionIds]);
 export function expertSupplement(id,en=false){
- const row=catalog.get(id); if(!row)return null;
+ const row=catalog.get(id); if(!row)return constructionSupplement(id,en);
  const [note,question,answer]=row.map(p=>p[en?1:0]);return {note,question,answer};
 }

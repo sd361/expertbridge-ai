@@ -106,7 +106,7 @@ const engineeringNodes={
  piping:[['رقم الخط والاتجاه والربط','Line identifier, direction and endpoints'],['مطابقة المخطط والسجل','Match drawing and register']]
 };
 export function graphLabels(m,en){
- if(m.edited||m.advanced)return m.steps.map(s=>s.title);
+ if(m.edited||m.advanced||m.constructionGuide)return m.steps.map(s=>s.title);
  const n=+!!en,branch=m.id.split('-').slice(-1)[0],specific=m.group==='engineering'&&engineeringNodes[branch];
  return m.steps.map((s,i)=>specific&&i<2?specific[i][n]:s.title);
 }
@@ -398,12 +398,16 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const tile=([g,title])=>{const ms=rows(g);return `<a href="#${route(g)}"><strong>${esc(title)}</strong><small>${ms.length} ${t('موضوع','topics')}</small>${arrow()}</a>`};
   if(!section)return `<div class="rm study-home" id="path-content"><div class="study-intro"><h1>${esc(design.heading||t('شنو تريد تدرس؟','Choose a field'))}</h1>${link('roadmaps/ready',t('قبل دخول المشروع · ابدأ بالأساسيات','Start with project fundamentals'),'ListChecks','btn')}</div><div class="actions">${link('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard','btn soft')}${link('career',t('الاستعداد المهني','Career readiness'),'Target','btn soft')}${link('field-analysis',t('تحليل بيانات CSV','CSV analysis'),'Gauge','btn soft')}</div><h2>${t('مراحل المشروع','Project phases')}</h2><div class="study-tiles">${groups.slice(0,3).map(tile).join('')}</div><h2>${t('التخصصات والمهارات','Subjects and skills')}</h2><div class="study-tiles">${groups.slice(3).map(tile).join('')}</div></div><div id="path-results" hidden></div>`;
   const groupInfo=groups.find(([g])=>g===section);if(!groupInfo)return missing();
-  const lanes=new Map();
-  for(const m of rows(section)){
+  const lanes=new Map(),construction=section==='construction';
+  const available=rows(section),guides=construction?available.filter(m=>m.constructionGuide):[];
+  for(const m of available.filter(m=>!construction||!m.constructionGuide)){
    const lane=section.startsWith('collection-')?groupInfo[1]:m.group==='engineering'?m.series.split(' · ').at(-1):['practice','field','library','tools'].includes(section)?groupInfo[1]:m.group==='equipment'?base().byId.get((m.edited?.base||m.id).split('-').slice(0,2).join('-'))?.title||m.series:m.series;
    if(!lanes.has(lane))lanes.set(lane,[]);lanes.get(lane).push(m);
   }
-  return `<article class="rm study-path">${link('home',t('الأقسام','Sections'),'House','bare')}<h1>${esc(groupInfo[1])}</h1><div class="study-tree">${[...lanes].map(([label,list])=>`<section><h2>${esc(label)}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span>${esc(m.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div>${['management','library','practice','lessons'].includes(section)?link('activities/'+section,t('كل الأنشطة والأدوات','All activities and tools'),'BookOpen','bare'):''}</article>`;
+  const guideLanes=new Map();
+  for(const m of guides){const label=m.series.split(' · ').at(-1);if(!guideLanes.has(label))guideLanes.set(label,[]);guideLanes.get(label).push(m);}
+  const guideBlock=construction&&guides.length?`<section class="construction-index"><h2>${t('دليل مهندس الموقع: المواد والتنصيب','Site engineer guide: materials & installation')}</h2><p>${t('اختر المعدة واتبع مراحل الاختيار والاستلام والتنصيب والفحص. كل موضوع يتضمن حالة عدم مطابقة وتمريناً عملياً.','Choose equipment and follow selection, receipt, installation and inspection. Each topic includes a nonconformity scenario and practical exercise.')}</p><div class="construction-flow"><span>1 · ${t('الاختيار','Selection')}</span><span>2 · MIR</span><span>3 · ${t('التنصيب','Installation')}</span><span>4 · WIR</span></div><div class="study-tree">${[...guideLanes].map(([label,list])=>`<section><h2>${esc(label)} <small>${list.length}</small></h2>${list.map(m=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):I('BookOpen',17)}</b><span>${esc(m.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div></section><h2>${t('المسارات الهندسية الأساسية والمتقدمة','Core and advanced engineering paths')}</h2>`:'';
+  return `<article class="rm study-path">${link('home',t('الأقسام','Sections'),'House','bare')}<h1>${esc(groupInfo[1])}</h1>${guideBlock}<div class="study-tree">${[...lanes].map(([label,list])=>`<section><h2>${esc(label)}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span>${esc(m.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div>${['management','library','practice','lessons'].includes(section)?link('activities/'+section,t('كل الأنشطة والأدوات','All activities and tools'),'BookOpen','bare'):''}</article>`;
  }
  function quote(id,idx){
   const ready=readyItems().find(x=>x.id===id),m=ready?base().byId.get(ready.related):data().byId.get(id);
@@ -477,6 +481,16 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
    ${material.sources.map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span><bdi>${esc(r.provider)}</bdi> · ${type[r.kind]}</span><b>${esc(r.title[lang])}</b><small>${esc(r.focus[lang])}</small>${I('ArrowUpRight',17)}</a>`).join('')}
    <small class="rm-note">${t('المراجع مقترحة للمراجعة، وقد تغطي جزءاً من العقدة فقط. الدورات والفيديوهات بحسب إتاحة المصدر.','Suggested reading may cover only part of this node. Courses and videos depend on source availability.')}</small></div></details>${offer(m,i)}</div>`;
  }
+ function constructionChecklist(m,i){
+  if(!m.constructionGuide)return '';
+  const rows=[
+   [t('حددت وظيفة المعدة وبيانات الخدمة','Identified duty and service conditions'),t('قارنت المواصفة وDatasheet وIFC','Compared specification, datasheet and IFC'),t('تحققت من التوافق مع الواجهات والبيئة','Verified interfaces and environment'),t('سجلت الانحرافات للتوضيح الهندسي','Logged deviations for engineering clarification')],
+   [t('طابقت Tag/Serial والكمية مع PO وDelivery Note','Matched identity and quantity to PO and delivery note'),t('راجعت الشهادات والملحقات المطلوبة','Reviewed certificates and required accessories'),t('وثقت حالة المواد والفحص البصري والحفظ','Recorded condition, visual inspection and preservation'),t('حددت Hold أو Accept أو Reject وفق المرجع','Identified hold, accept or reject per reference')],
+   [t('راجعت الرسم وMethod Statement والتصريح الساري','Reviewed drawing, method statement and authorization'),t('راجعت الأدوات والكفاءة والمواد المطلقة','Verified tools, competency and released materials'),t('راجعت نقاط التنصيب الخاصة بالمعدة والواجهات','Reviewed equipment-specific installation and interfaces'),t('نسقت نقاط Hold/Witness قبل الإخفاء','Coordinated hold/witness points before concealment')],
+   [t('طابقت التركيب الفعلي مع IFC وITP','Compared installed work against IFC and ITP'),t('أرفقت ITR والصور والسجلات المطلوبة','Identified required ITRs, photos and records'),t('سجلت NCR/Punch والانحرافات إن وجدت','Recorded applicable NCRs, punch items and deviations'),t('حددت الجهة المخولة لإطلاق المرحلة التالية','Identified authority for next-stage release')]
+  ][i];if(!rows)return '';
+  return `<fieldset class="construction-checklist"><legend>${t('قائمة تحقق تدريبية','Practice inspection checklist')}</legend>${rows.map((x,j)=>`<label><input type="checkbox" id="construction-check-${i}-${j}"><span>${esc(x)}</span></label>`).join('')}<small>${t('ضع علامة بعد مراجعة المثال فقط. العلامات مؤقتة، وليست سجل فحص أو توقيع اعتماد. استخدم نقاط الفحص الخاصة بالمعدة أعلاه.','Tick after reviewing the example only. Checks are temporary, not an inspection record or acceptance signature. Use equipment-specific points above.')}</small></fieldset>`;
+ }
  function stepCard(m,s,i,v){
   const done=i<v.count,active=i===v.count;
   const label=s.route.startsWith('roadmap/')?t('تدرّب على البند','Study this field'):s.route.startsWith('lab/')?t('حل الحالة','Open case'):s.route.startsWith('management/register')?t('افتح السجل','Open register'):s.route.startsWith('management/tools/')?t('جرّب الحاسبة','Try calculator'):t('افتح التطبيق العملي','Open activity');
@@ -485,6 +499,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
    <div class="rm-block">
     <h2 tabindex="-1" id="rm-heading-${i}">${esc(graphLabels(m,!!english())[i])}</h2>
     ${nodeStudy(m,i)}
+    ${constructionChecklist(m,i)}
     <div class="rm-task"><strong>${t("التمرين العملي","Practice exercise")}</strong><p>${esc(s.body)}</p></div>
     ${s.record?`<div class="rm-record" dir="auto">${esc(s.record)}</div>`:''}
     ${s.hint?`<details class="rm-hint"><summary>${t('قارن إجابتك بعد المحاولة','Check your reasoning after trying')}</summary><p dir="auto">${esc(s.hint)}</p></details>`:''}
@@ -567,6 +582,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const label=x=>`<span><small>${esc(x.series)}</small>${esc(x.title)}</span>${arrow()}`;
   return `<article id="rm-detail" data-id="${id}" class="rm">
    ${controlsFor(id)}<div class="row rm-top">${link('roadmaps/path-'+(m.group==='engineering'?(m.edited?.base||id).split('-')[0]:m.group),esc(m.series),t('ArrowRight','ArrowLeft'),'bare')}<bdi>${progress(m)}</bdi></div>
+   ${m.constructionGuide?`<section class="construction-topic-intro"><h2>${esc(m.title)}</h2><p>${esc(m.goal)}</p><div class="construction-flow"><span>${t('اختيار حسب التصميم','Design selection')}</span><span>MIR · ${t('استلام','Receipt')}</span><span>${t('تنصيب','Installation')}</span><span>WIR · ${t('فحص','Inspection')}</span></div><small>${t('أمثلة تعليمية. القيم الفعلية وحدود القبول من ITP وIFC ودليل المصنع المعتمد؛ لا يمنح هذا الدليل تصريح عمل أو تغذية.','Educational examples. Actual limits and acceptance follow approved ITP, IFC and OEM documentation; this guide is not authorization to work or energize.')}</small></section>`:''}
    <div class="rm-map-toolbar"><div><h2>${t('خريطة التعلّم','Learning map')}</h2><p>${t('اضغط أي عقدة لفتح تفاصيلها. أكمل العقد بالترتيب لتفعيل الاختبار.','Select a node for details. Complete nodes in order to unlock the assessment.')}</p></div><div class="rm-view-toggle" aria-label="${t('طريقة العرض','View mode')}"><button type="button" data-act="map-view" data-id="graph" aria-pressed="${mapMode==='graph'}">${I('CircuitBoard',18)} ${t('مخطط','Diagram')}</button><button type="button" data-act="map-view" data-id="list" aria-pressed="${mapMode==='list'}">${I('ListChecks',18)} ${t('قائمة','List')}</button></div></div>
    ${mapMode==='graph'?graph(m,v,next,related):`<div class="rm-cols"><ol class="rm-line">${m.steps.map((s,i)=>stepCard(m,s,i,v)).join('')}${assessment(m,v)}</ol>
    <aside class="rm-aside">
@@ -699,6 +715,7 @@ motor:['افصل عزل الملف عن مقاومة نحاسه. القراءة 
 cable:['الاستمرارية دليل على وجود مسار موصل بين طرفين. تقييم العزل وتحديد هوية الموصل يحتاجان أدلة مستقلة.','تتأثر مقاومة العزل بالطول والحرارة. اذكر الموصل والمرجع وطول المقطع قبل مقارنة سجلين.','في موصل متجانس عند حرارة ثابتة تتناسب المقاومة مع الطول. 0.4 Ω على 200 m تعني 2 mΩ لكل متر.','طابق طرفي الكابل مع رقم الموصل والوجهة. تطابق اسم الكابل وحده لا يحسم هوية شعيرة بعينها.']
 };
 function readingRows(m,i,material){
+ if(m.constructionGuide)return [[material.isCheck?'التقييم التطبيقي':m.steps[i].title,material.notes[0]]];
  if(m.advanced)return [['المفهوم وفلسفة التصميم',material.notes[0]]];
  const [prefix,k,j]=m.id.split('-'),check=material.isCheck;
  const n=check?0:i,s=m.steps[n],caseRow=m.steps[1],branch=m.id.split('-').at(-1);
