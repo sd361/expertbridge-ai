@@ -370,3 +370,13 @@
 .rm-block .rm-node-explanation p{font-size:17px;line-height:2;margin-block:8px 0;color:#183b4e}
 .rm-hint{font-size:16px;line-height:1.85}
 @media(max-width:560px){.rm-node-explanation section{padding:12px 14px}.rm-block .rm-node-explanation p{font-size:16px;line-height:1.9}}
+
+/* Evidence-first, readable lesson cards; same visual language as the roadmap. */
+.rm-cited-lesson{margin-block:4px 18px;display:grid;gap:12px;min-width:0}
+.rm-cited-lesson h3{font-size:17px;margin:0;color:#145b62}
+.rm-cited-lesson section{background:#f0f7f6;border:1px solid #d7e6e4;border-inline-start:3px solid #147d83;border-radius:12px;padding:16px 18px}
+.rm-cited-lesson p{font-size:17px;line-height:1.95;margin:0 0 10px;overflow-wrap:anywhere;white-space:pre-line}
+.rm-citation{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-top:10px;border-top:1px solid #d7e6e4}
+.rm-citation small{font-size:12px;color:#4c6370}
+.rm-citation a{font-weight:650;font-size:14px;color:#145b62;overflow-wrap:anywhere;text-decoration:underline}
+@media(max-width:560px){.rm-cited-lesson section{padding:12px 14px}.rm-cited-lesson p{font-size:16px;line-height:1.9}}

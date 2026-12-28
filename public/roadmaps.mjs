@@ -1,3 +1,4 @@
+import {sourceLesson,sourceLessonText} from './reference-lessons.mjs';
 import {lessonDepth} from './lesson-depth.mjs';
 import {coreExplanation} from './deep-lessons.mjs';
 import {contentManager} from './content-manager.mjs';
@@ -177,7 +178,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  const originalList=()=>[...base().all,...baseReady()];
  function seed(m){
   const r=m.id.startsWith('ready-');
-  const nodes=r?[{title:m.title,body:m.body,notes:[m.body,lessonDepth(m,0,english())].filter(Boolean).join("\n\n"),original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:[english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n'),...(!m.advanced&&!m.turbineStudy&&!m.pmsStudy&&!m.constructionGuide&&m.group==='engineering'?[coreExplanation(m.id.split('-').at(-1),i)?.[+!!english()]]:[]),lessonDepth(m,i,english())].filter(Boolean).join('\n\n')}});
+  const nodes=r?[{title:m.title,body:m.body,notes:[sourceLessonText(m,0,english()),m.body,lessonDepth(m,0,english())].filter(Boolean).join("\n\n"),original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:[sourceLessonText(m,i,english()),english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n'),...(!m.advanced&&!m.turbineStudy&&!m.pmsStudy&&!m.constructionGuide&&m.group==='engineering'?[coreExplanation(m.id.split('-').at(-1),i)?.[+!!english()]]:[]),lessonDepth(m,i,english())].filter(Boolean).join('\n\n')}});
   return {base:m.id,title:m.title,goal:m.goal||'',nodes,check:{...m.check,ask:m.question||m.check.ask,why:m.why||m.check.why},rank:0,sources:'',expert:'',price:''}
  }
  function knowledgeItems(){
@@ -186,7 +187,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
    const added=extra?[extra.note,extra.question,extra.answer].join('\n'):'';
    return d.nodes.map((n,i)=>({id:m.id,index:i,title:m.title,step:n.title||m.title,explanation:[n.notes||n.body||'',i===0?added:''].filter(Boolean).join('\n\n'),section:m.series||t('جاهزية المشروع','Project readiness'),route:(ready?'roadmaps/':'roadmap/')+m.id,
     text:[m.goal,n.notes,n.body,n.record,n.hint,i===0?added:''].filter(Boolean).join('\n\n'),
-    sources:[...customSources(n.links),...customSources(d.sources),...(d.replace?[]:referencesFor(ready?m.related:d.base||m.id))].filter(s=>safeURL(s.url)).slice(0,4).map(s=>({url:safeURL(s.url),label:s.title[+!!english()]||s.provider}))}));
+    sources:[...customSources(n.links),...customSources(d.sources),...(!m.edited?sourceLesson(m,i,english()):[]),...(d.replace?[]:referencesFor(ready?m.related:d.base||m.id))].filter(s=>safeURL(s.url)).slice(0,4).map(s=>({url:safeURL(s.url),label:s.title[+!!english()]||s.provider}))}));
   });
  }
  async function editor(id,version){
@@ -289,7 +290,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  }
  function reviewInfo(m){
   const d=m.edited||seed(m),ready=m.id.startsWith('ready-'),extra=expertSupplement(m.id,!!english());
-  const refs=[...customSources(d.sources),...d.nodes.flatMap(n=>customSources(n.links)),...(d.replace?[]:referencesFor(ready?m.related:d.base||m.id))];
+  const refs=[...customSources(d.sources),...d.nodes.flatMap(n=>customSources(n.links)),...(!m.edited?d.nodes.flatMap((_,i)=>sourceLesson(m,i,english())):[]),...(d.replace?[]:referencesFor(ready?m.related:d.base||m.id))];
   const criteria=[
    {label:t('شرح مفصل (140 حرفاً على الأقل لكل عقدة)','Detailed explanation (140+ characters per node)'),ok:d.nodes.every(n=>String(n.notes||n.body||'').trim().length>=140)},
    {label:t('تمرين أو اختبار أساسي','Original exercise or assessment'),ok:!!d.check?.ask&&!!d.check?.why},
@@ -393,7 +394,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const passed=book.state(current).passed,next=items[index+1];
   const depth=current.edited?'':lessonDepth(current,0,english());
   const guide=current.id==="ready-induction"?'https://www.hse.gov.uk/construction/safetytopics/site-rules-induction.htm':current.id==='ready-permit'?'https://www.hse.gov.uk/comah/sragtech/techmeaspermit.htm':'';
-  return top+controlsFor(current.id)+`<article class="rd-lesson">${customSources(current.edited?.sources).map(r=>`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[0])}</a>`).join(" ")}<p>${esc(current.body)}</p>${depth?`<section class="rm-node-explanation"><strong>${t('التفسير والتطبيق العملي','Detailed practical explanation')}</strong><p dir="auto">${esc(depth)}</p></section>`:''}<h3>${t('مصادر مباشرة','Direct sources')}</h3>${(guide?[{url:guide,title:['دليل HSE','HSE guide']}]:referencesFor(current.related).slice(0,2)).map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[+!!english()])} ↗</a>`).join('')}${offer({...base().byId.get(current.related),edited:current.edited},0,current.id)}${reviewPanel(current)}<h2>${esc(current.question)}</h2><div class="rd-options">${current.check.options.map((x,j)=>btn('map-ready',esc(x),'','btn soft',index+'-'+j)).join('')}</div><div id="rd-answer" role="status">${passed?esc(current.why):''}</div><div class="rd-bar">${index?link(dest(items[index-1]),t('السابق','Previous'),'','bare'):''}${next?link(dest(next),t('الموضوع التالي','Next topic'),'','btn'):back}</div>${link('roadmap/'+current.related,t('تعمّق في الموضوع','Related roadmap')+' · '+esc(base().byId.get(current.related).title),'BookOpen','bare')}${guide?`<a class="bare" href="${guide}" target="_blank" rel="noopener noreferrer">HSE ↗</a>`:''}</article>`+foot;
+  return top+controlsFor(current.id)+`<article class="rd-lesson">${customSources(current.edited?.sources).map(r=>`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[0])}</a>`).join(" ")}${citedLesson(current,0)}<p>${esc(current.body)}</p>${depth?`<section class="rm-node-explanation"><strong>${t('التفسير والتطبيق العملي','Detailed practical explanation')}</strong><p dir="auto">${esc(depth)}</p></section>`:''}<h3>${t('مصادر مباشرة','Direct sources')}</h3>${(guide?[{url:guide,title:['دليل HSE','HSE guide']}]:referencesFor(current.related).slice(0,2)).map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[+!!english()])} ↗</a>`).join('')}${offer({...base().byId.get(current.related),edited:current.edited},0,current.id)}${reviewPanel(current)}<h2>${esc(current.question)}</h2><div class="rd-options">${current.check.options.map((x,j)=>btn('map-ready',esc(x),'','btn soft',index+'-'+j)).join('')}</div><div id="rd-answer" role="status">${passed?esc(current.why):''}</div><div class="rd-bar">${index?link(dest(items[index-1]),t('السابق','Previous'),'','bare'):''}${next?link(dest(next),t('الموضوع التالي','Next topic'),'','btn'):back}</div>${link('roadmap/'+current.related,t('تعمّق في الموضوع','Related roadmap')+' · '+esc(base().byId.get(current.related).title),'BookOpen','bare')}${guide?`<a class="bare" href="${guide}" target="_blank" rel="noopener noreferrer">HSE ↗</a>`:''}</article>`+foot;
  }
  function study(section='',design=layout()){
   const topics=data().all;
@@ -483,6 +484,13 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   term=$('#rm-search').value;group=$('#rm-group').value;filter=$('#rm-state').value;
   $('#rm-results').innerHTML=list();
  }
+ function citedLesson(m,i){
+  if(m.edited)return '';
+  const cards=sourceLesson(m,i,!!english());
+  if(!cards.length)return '';
+  const access={page:t('مادة متاحة للمراجعة','Accessible material reviewed'),excerpt:t('مقتطف علمي متاح','Available technical excerpt'),scope:t('نطاق دليل / معيار أو دورة، ليس النص الكامل','Public scope / syllabus, not full text')};
+  return `<div class="rm-cited-lesson"><h3>${t('الشرح العلمي المبني على المصادر','Source-based explanation')}</h3>${cards.map(c=>`<section><p dir="auto">${esc(c.body)}</p><div class="rm-citation"><small>${esc(access[c.mode])}</small><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.provider)} · ${esc(c.title[+!!english()])}</a></div></section>`).join('')}<small class="rm-note">${t('صياغة تعليمية أصلية من المادة المتاحة بتاريخ 28-12-2026 مع شرح مكمل. لا يُنسب المثال التدريبي أو إعداد موقع إلى المرجع.','Original educational synthesis from available material reviewed 2026-12-28 with supplementary explanation. Practice examples and site settings are not attributed to the reference.')}</small></div>`;
+ }
  function nodeStudy(m,i){
   const original=base().byId.get(m.edited?.base)||m;
   const pos=m.steps[i]?.original;
@@ -501,17 +509,17 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   }
   if(!m.edited&&!material.isCheck){
    const depth=lessonDepth(m,i,lang);
-   if(depth)for(const paragraph of depth.split('\n\n'))rows.push([t('تفصيل وتطبيق هندسي','Detailed explanation and application'),paragraph]);
+   if(depth)for(const paragraph of depth.split('\n\n'))rows.push([t('تطبيق هندسي وشرح مكمل','Engineering application and supplementary explanation'),paragraph]);
   }
   if(!m.edited&&material.isCheck&&isDetailed)rows.push([t('راجع هدف الموضوع','Review the topic objective'),m.goal]);
   if(!m.edited&&lang&&!isDetailed&&!material.isCheck){
    const parts=[['Learning objective',m.goal],['Evidence to consider',step?.record]];
    for(const [label,value] of parts)if(value&&!rows.some(r=>r[1]===value))rows.push([label,value]);
   }
-  return `<div class="rm-node-study" data-node-study="${i}"><div class="rm-node-explanation">${rows.map(([label,value])=>`<section><strong>${esc(label)}</strong><p dir="auto">${esc(value)}</p></section>`).join('')}</div>
-   <details open class="rm-reading-links"><summary>${I('BookOpen',17)} ${t('المراجع والتفاصيل','Further reading')}</summary><div class="rm-node-resources">
+  return `<div class="rm-node-study" data-node-study="${i}">${material.isCheck?'':citedLesson(m,i)}<div class="rm-node-explanation">${rows.map(([label,value])=>`<section><strong>${esc(label)}</strong><p dir="auto">${esc(value)}</p></section>`).join('')}</div>
+   <details open class="rm-reading-links"><summary>${I('BookOpen',17)} ${t('مراجع إضافية للتوسع','Additional reading')}</summary><div class="rm-node-resources">
    ${material.sources.map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span><bdi>${esc(r.provider)}</bdi> · ${type[r.kind]}</span><b>${esc(r.title[lang])}</b><small>${esc(r.focus[lang])}</small>${I('ArrowUpRight',17)}</a>`).join('')}
-   <small class="rm-note">${t('المراجع مقترحة للمراجعة، وقد تغطي جزءاً من العقدة فقط. الدورات والفيديوهات بحسب إتاحة المصدر.','Suggested reading may cover only part of this node. Courses and videos depend on source availability.')}</small></div></details>${offer(m,i)}</div>`;
+   <small class="rm-note">${t('هذه روابط إضافية، وقد يغطي كل مرجع جزءاً من العقدة فقط. بعض الروابط لم يكن نصها متاحاً أثناء المراجعة؛ الدورات والفيديوهات حسب إتاحة المصدر.','These are supplementary links; some cover only part of the node. Some texts were unavailable during review; courses and videos depend on availability.')}</small></div></details>${offer(m,i)}</div>`;
  }
  function constructionChecklist(m,i){
   if(!m.constructionGuide)return '';
