@@ -361,3 +361,12 @@
 .cm-status{padding:.65rem 1rem;border-inline-start:3px solid #0d9488;background:rgba(13,148,136,.08);border-radius:6px}
 .cm-publish details .btn{margin:.25rem}
 @media(max-width:760px){.cm-grid{grid-template-columns:minmax(0,1fr)}.cm-head{align-items:flex-start}.cm-topic .actions{width:100%}}
+
+/* Learning notes: distinct reading sections, not a compressed description. */
+.rm-node-explanation{gap:14px}
+.rm-node-explanation section{background:#f6fafb;border:1px solid #dbe8eb;border-inline-start:3px solid #147d83;border-radius:12px;padding:16px 18px}
+.rm-node-explanation section:nth-child(2n){background:#fff;border-inline-start-color:#315a79}
+.rm-node-explanation strong{font-size:16px;line-height:1.5;letter-spacing:0}
+.rm-block .rm-node-explanation p{font-size:17px;line-height:2;margin-block:8px 0;color:#183b4e}
+.rm-hint{font-size:16px;line-height:1.85}
+@media(max-width:560px){.rm-node-explanation section{padding:12px 14px}.rm-block .rm-node-explanation p{font-size:16px;line-height:1.9}}

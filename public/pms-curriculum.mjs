@@ -1,3 +1,4 @@
+import {deepExplanation} from './deep-lessons.mjs';
 // Original educational synthesis of the user's PMS discussion. No plant drawings,
 // equipment settings, real topology, private files, or copied external articles.
 const ref=(provider,url,ar,en,kind='article')=>({provider,url,kind,title:[ar,en],focus:['مرجع عام للدراسة، وليس تعليمات تشغيل أو إعدادات للمحطة.','General study reference, not live plant procedures or settings.'],checked:'2026-12-28'});
@@ -89,7 +90,7 @@ export function pmsCurriculum(en,base){
   const p=parents.get(d.parent);if(!p)throw Error('Unknown PMS parent '+d.parent);
   const [ask,right,wrong,why]=d.check;
   return {id:d.id,parent:d.parent,pmsStudy:true,group:p.group,series:p.series,title:L(d.title),goal:L(d.goal),keywords:d.title+' '+d.goal+' PMS Power Management System إدارة القدرة الطاقة',source:p.source,mentor:p.mentor,related:[p.id,...records.filter(x=>x.parent===d.parent&&x!==d).slice(0,4).map(x=>x.id)],next:records[i+1]?.id||p.id,
-   steps:d.steps.map(s=>({title:L(s[0]),detail:pair(s[1]),notes:L(s[1]),body:L(s[2]),hint:L(s[3]),record:'',route:'roadmap/'+p.id})),
+   steps:d.steps.map((s,k)=>{const baseDetail=pair(s[1]),extra=deepExplanation(d.id,k,'pms');const detail=baseDetail.map((v,i)=>extra?v+'\n\n'+extra[i]:v);return {title:L(s[0]),detail,notes:detail[+!!en],body:L(s[2]),hint:L(s[3]),record:'',route:'roadmap/'+p.id}}),
    check:{ask:L(ask),options:[L(right),L(wrong)],answer:0,why:L(why)}};
  });
 }

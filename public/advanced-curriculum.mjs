@@ -1,3 +1,4 @@
+import {advancedExplanation} from './deep-lessons.mjs';
 // Original bilingual instructional writing, inspired by general study discussions.
 // No company records, operational settings, proprietary files or copied articles.
 const src=(provider,url,ar,en,kind='article')=>({provider,url,kind,title:[ar,en],focus:['مرجع للتوسع في المفهوم؛ لا يعتمد لإعداد معدات فعلية.','Background reading; not live equipment settings.'],checked:'2026-12-28'});
@@ -148,6 +149,6 @@ export function advancedCurriculum(en,base){
   if(!p)throw Error('Unknown curriculum parent: '+d.parent);
   const [ask,right,wrong,why]=d.check;
   return {id:d.id,parent:d.parent,advanced:true,group:p.group,series:p.series,title:L(d.title),goal:L(d.goal),keywords:d.title+' '+d.goal,source:p.source,mentor:p.mentor,related:[p.id,...records.filter(x=>x.parent===d.parent&&x!==d).map(x=>x.id).slice(0,3)],next:records.find((x,i)=>i>records.indexOf(d)&&x.parent===d.parent)?.id||p.id,
-   steps:d.steps.map(s=>({title:L(s[0]),detail:pair(s[1]),notes:L(s[1]),body:L(s[2]),hint:L(s[3]),record:'',route:'roadmap/'+p.id})),check:{ask:L(ask),options:[L(right),L(wrong)],answer:0,why:L(why)}};
+   steps:d.steps.map((s,k)=>{const baseDetail=pair(s[1]),extra=advancedExplanation(d.id,k);const detail=baseDetail.map((v,i)=>extra?v+'\n\n'+extra[i]:v);return {title:L(s[0]),detail,notes:detail[+!!en],body:L(s[2]),hint:L(s[3]),record:'',route:'roadmap/'+p.id}}),check:{ask:L(ask),options:[L(right),L(wrong)],answer:0,why:L(why)}};
  });
 }

@@ -1,3 +1,4 @@
+import {deepExplanation} from './deep-lessons.mjs';
 // Original bilingual, evidence-based study questions reconstructed from the
 // available conversation themes. No employer documents or plant settings.
 const ref=(provider,url,ar,en,kind='article')=>({provider,url,kind,title:[ar,en],focus:['مصدر عام للتوسع؛ لا يحل محل دليل الطراز أو تعليمات الموقع.','Public background source; not a model-specific operating instruction.'],checked:'2026-12-28'});
@@ -124,7 +125,7 @@ export function turbineCurriculum(en,base){
   const [ask,right,wrong,why]=d.check;
   const connected=rows.filter(x=>x.parent===d.parent&&x!==d).slice(0,3).map(x=>x.id);
   return {id:d.id,parent:d.parent,turbineStudy:true,group:p.group,series:p.series,title:L(d.title),goal:L(d.goal),keywords:d.title+' '+d.goal+' gas turbine GT توربين غازي ترباين '+d.steps.map(x=>x[0]).join(' '),source:p.source,mentor:p.mentor,related:[p.id,...connected],next:rows[i+1]?.id||p.id,
-   steps:d.steps.map(s=>({title:L(s[0]),detail:pair(s[1]),notes:L(s[1]),body:L(s[2]),hint:L(s[3]),record:'',route:'roadmap/'+p.id})),
+   steps:d.steps.map((s,k)=>{const baseDetail=pair(s[1]),extra=deepExplanation(d.id,k,'turbine');const detail=baseDetail.map((v,i)=>extra?v+'\n\n'+extra[i]:v);return {title:L(s[0]),detail,notes:detail[+!!en],body:L(s[2]),hint:L(s[3]),record:'',route:'roadmap/'+p.id}}),
    check:{ask:L(ask),options:[L(right),L(wrong)],answer:0,why:L(why)}};
  });
 }

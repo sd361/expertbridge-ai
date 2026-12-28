@@ -1,3 +1,4 @@
+import {coreExplanation} from './deep-lessons.mjs';
 import {contentManager} from './content-manager.mjs';
 import {menuItems,topicsInSection,isVisible,effectiveSection} from './content-structure.mjs';
 import {expertSupplement} from './expert-supplements.mjs';
@@ -175,7 +176,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  const originalList=()=>[...base().all,...baseReady()];
  function seed(m){
   const r=m.id.startsWith('ready-');
-  const nodes=r?[{title:m.title,body:m.body,notes:m.body,original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n')}});
+  const nodes=r?[{title:m.title,body:m.body,notes:m.body,original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:[english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n'),...(!m.advanced&&!m.turbineStudy&&!m.pmsStudy&&!m.constructionGuide&&m.group==='engineering'?[coreExplanation(m.id.split('-').at(-1),i)?.[+!!english()]]:[])].filter(Boolean).join('\n\n')}});
   return {base:m.id,title:m.title,goal:m.goal||'',nodes,check:{...m.check,ask:m.question||m.check.ask,why:m.why||m.check.why},rank:0,sources:'',expert:'',price:''}
  }
  function knowledgeItems(){
@@ -486,7 +487,22 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const material=nodeLearning(original,m.edited?(i===m.steps.length?original.steps.length:pos>=0&&pos<original.steps.length?pos:0):i),lang=+!!english();
   if(m.edited)material.sources=[...customSources(m.steps[i]?.links),...customSources(m.edited.sources),...(m.edited.replace?[]:material.sources)];
   const type={article:t('مقال','Article'),guide:t('دليل / وثائق','Guide / documentation'),video:t('فيديو','Video'),course:t('دورة · قد تتطلب تسجيل','Course · registration may be required'),catalog:t('كتالوج · قد يتطلب اشتراك','Catalog · membership may be required')};
-  return `<div class="rm-node-study" data-node-study="${i}"><div class="rm-node-explanation">${(m.edited?[[t('الشرح','Explanation'),m.steps[i]?.notes||m.goal||m.title]]:lang?[['Key idea',material.notes[1]]]:readingRows(m,i,material)).map(([label,value])=>`<section><strong>${esc(label)}</strong><p dir="auto">${esc(value)}</p></section>`).join('')}</div>
+  const step=m.steps[i],isDetailed=m.advanced||m.turbineStudy||m.pmsStudy;
+  let rows=m.edited?[[t('الشرح','Explanation'),step?.notes||m.goal||m.title]]:lang?[['Key idea',material.notes[1]]]:readingRows(m,i,material);
+  if(!m.edited&&isDetailed&&!material.isCheck){
+   const [intro,...explanation]=material.notes[lang].split('\n\n');
+   rows=[[t('الفكرة الأساسية • شنو هو؟','Core idea • what is it?'),intro],...explanation.map(x=>[t('شلون يعمل؟ وليش يهم المهندس؟','How it works and why it matters'),x])];
+  }
+  // Existing approved owner edits win; no auto-generated material overrides them.
+  if(!m.edited&&!material.isCheck&&!isDetailed&&!m.constructionGuide&&m.group==='engineering'){
+   const additional=coreExplanation(m.id.split('-').at(-1),i);if(additional)rows.push([t('تفسير هندسي ومثال واضح','Engineering explanation and worked context'),additional[lang]]);
+  }
+  if(!m.edited&&material.isCheck&&isDetailed)rows.push([t('راجع هدف الموضوع','Review the topic objective'),m.goal]);
+  if(!m.edited&&lang&&!isDetailed&&!material.isCheck){
+   const parts=[['Learning objective',m.goal],['Evidence to consider',step?.record]];
+   for(const [label,value] of parts)if(value&&!rows.some(r=>r[1]===value))rows.push([label,value]);
+  }
+  return `<div class="rm-node-study" data-node-study="${i}"><div class="rm-node-explanation">${rows.map(([label,value])=>`<section><strong>${esc(label)}</strong><p dir="auto">${esc(value)}</p></section>`).join('')}</div>
    <details open class="rm-reading-links"><summary>${I('BookOpen',17)} ${t('المراجع والتفاصيل','Further reading')}</summary><div class="rm-node-resources">
    ${material.sources.map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span><bdi>${esc(r.provider)}</bdi> · ${type[r.kind]}</span><b>${esc(r.title[lang])}</b><small>${esc(r.focus[lang])}</small>${I('ArrowUpRight',17)}</a>`).join('')}
    <small class="rm-note">${t('المراجع مقترحة للمراجعة، وقد تغطي جزءاً من العقدة فقط. الدورات والفيديوهات بحسب إتاحة المصدر.','Suggested reading may cover only part of this node. Courses and videos depend on source availability.')}</small></div></details>${offer(m,i)}</div>`;
@@ -512,7 +528,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
     ${constructionChecklist(m,i)}
     <div class="rm-task"><strong>${t("التمرين العملي","Practice exercise")}</strong><p>${esc(s.body)}</p></div>
     ${s.record?`<div class="rm-record" dir="auto">${esc(s.record)}</div>`:''}
-    ${s.hint?`<details class="rm-hint"><summary>${t('قارن إجابتك بعد المحاولة','Check your reasoning after trying')}</summary><p dir="auto">${esc(s.hint)}</p></details>`:''}
+    ${s.hint?`<details class="rm-hint"><summary>${t('الحل المشروح • افتحه بعد المحاولة','Worked answer • open after trying')}</summary><p dir="auto">${esc(s.hint)}</p></details>`:''}
     <div class="actions">
      ${s.route?link(s.route,label,'ArrowUpRight','btn soft'):''}
      ${active?btn('map-step',t('أكملت الخطوة','Mark step complete'),'Check','btn',i):''}
