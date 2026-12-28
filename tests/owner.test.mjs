@@ -46,7 +46,8 @@ test('private setup stays out of offline packs and no personal address or secret
  const mod=edgeModule(),off=offlinePage();
  assert.ok(!off.includes('owner-contact')&&!off.includes('EB_OWNER_TICKET'));
  const worker=await import('data:text/javascript;base64,'+Buffer.from(mod).toString('base64'));
- const asset=path=>worker.default.fetch(new Request(site+'/'+path),env);
+ const asset=(path,headers=person)=>worker.default.fetch(new Request(site+'/'+path,{headers}),env);
+ for(const path of ['owner.html','owner.mjs']){assert.equal((await asset(path,{})).status,404);assert.equal((await asset(path,{...person,'oai-authenticated-user-email':'other@example.invalid'})).status,404);}
  const html=await asset('owner.html');
  assert.equal(html.status,200);assert.match(html.headers.get('cache-control'),/no-store/);
  assert.match(await html.text(),/new-password/);

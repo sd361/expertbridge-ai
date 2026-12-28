@@ -5,7 +5,7 @@ import {randomBytes,createHash} from 'node:crypto';
 import {readFileSync,statSync,createReadStream} from 'node:fs';
 import {extname} from 'node:path';
 import {Problem,insist,clean,trialStore} from './trial.mjs';
-import {operatorRequest} from './console.mjs';
+import {operatorRequest,requireOwner} from './console.mjs';
 import * as cloud from './cloud.mjs';
 import {ownerProposal,clearTutor,tutorLinked,tutorLink,tutorChat} from './tutor.mjs';
 import {courses,lookup} from '../public/lessons.mjs';
@@ -155,6 +155,7 @@ async function handler(req,res){
   insist(!s.guest,'staff_only',403);
   limited('admin'+s.user,55);
   const input=operatorRequest(a,s.user);
+  requireOwner(await cloud.action(s,'dashboard'),s.user);
   if(input.args.id||input.op.startsWith('save_'))limited('adminWrite'+s.user,24);
   if(input.op==='probe_infra'){
    limited('infraProbe'+s.user,5,600);
@@ -187,7 +188,7 @@ async function handler(req,res){
   if(mode==='reply'||mode==='start')Object.assign(data,{text:clean(a.text,mode==='start'?3:1,800),nonce:uuid(a.nonce)});
   return json(res,await cloud.action(s,'discuss',{op:mode,payload:data}));
  }
- if(op==='topic-edit'){insist(!s.guest&&a.viewer===s.user,'staff_only',403);limited('topic'+handle,55);return json(res,await cloud.action(s,'topic-edit',{payload:a}))}
+ if(op==='topic-edit'){insist(!s.guest&&a.viewer===s.user,'staff_only',403);limited('topic'+handle,55);requireOwner(await cloud.action(s,'dashboard'),s.user);return json(res,await cloud.action(s,'topic-edit',{payload:a}))}
  if(op==='expert-maps'){
   insist(!s.guest,'forbidden',403);insist(a.viewer===s.user,'sign_in',401);limited('expertmaps'+handle,45);
   const data=expertMapRequest(a);insist(data);insist(expertMapAllowed(await run('dashboard')),'forbidden',403);

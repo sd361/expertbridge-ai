@@ -30,6 +30,11 @@ async function limitedBody(req,limit){
   size+=value.byteLength;
  }
 }
+// Trusted Sites ingress identity, not a role provided by the browser app.
+function siteOwner(req,env){
+ const email=req.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
+ return !!req.headers.get('oai-authenticated-user-id')&&!!email&&email===env?.EB_OWNER_EMAIL&&/^[a-f0-9]{64}$/.test(env?.EB_OWNER_TICKET||'');
+}
 async function callApp(req,url,fetchService,env){
  const op=url.pathname.slice(5);
  const post=req.method==='POST',film=op==='film/en'||op==='film/ar';
@@ -38,9 +43,8 @@ async function callApp(req,url,fetchService,env){
  if(claim||contact){
   // Only an interactive sign-in with the designated private Site account.
   // Service access has no visitor identity and must not reveal this contact.
-  const email=req.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
-  if(!req.headers.get('oai-authenticated-user-id')||!email||email!==env?.EB_OWNER_EMAIL||
-     !/^[a-f0-9]{64}$/.test(env?.EB_OWNER_TICKET||''))return problem(403,'forbidden');
+  if(!siteOwner(req,env))return problem(403,'forbidden');
+  const email=req.headers.get('oai-authenticated-user-email').trim().toLowerCase();
   if(contact){
    const auth=emailClient(env);
    return Response.json(auth?{email,auth}:{email},{headers:protections});
@@ -98,9 +102,11 @@ export function makeEntry(assets,fetchService=fetch){
   if(!['GET','HEAD'].includes(request.method))return problem(405,'not_found');
   const key=path==='/'?'/index.html':path;
   if(!Object.hasOwn(assets,key))return problem(404,'not_found');
+  if(['/owner.html','/owner.mjs','/admin-preview.html','/admin-preview.mjs'].includes(key)&&!siteOwner(request,env))return problem(404,'not_found');
   const [mime,data,isBinary]=assets[key];
   const content=request.method==='HEAD'?null:isBinary?Uint8Array.from(atob(data),c=>c.charCodeAt(0)):data;
   const headers={...protections,'content-type':mime,'cache-control':'private, no-cache'};
+  if(['/owner.html','/owner.mjs','/admin-preview.html','/admin-preview.mjs'].includes(key))headers['cache-control']='private, no-store';
   if(key==='/owner.html'){
    headers['cache-control']='private, no-store';
    const auth=emailClient(env);

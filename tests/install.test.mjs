@@ -101,7 +101,7 @@ test('the installed launcher is an accessible static light screen with recovery 
  assert.match(h,/color-scheme" content="light"/);
  assert.match(h,/href="\/\?launch=17#home"/);
  assert.match(h,/href="\/api\/health"/);
- assert.doesNotMatch(h,/<script|<iframe/);
+ assert.doesNotMatch(h,/<script|<iframe|#admin|لوحة المالك|Owner dashboard/);
  assert.match(text('index.html'),/id="start-fallback"/);
  assert.match(text('service.mjs'),/req.mode==='navigate'/);
  const worker=(await import('data:text/javascript;base64,'+Buffer.from(edgeModule()).toString('base64'))).default;

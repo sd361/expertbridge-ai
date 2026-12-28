@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {operatorRequest} from '../server/console.mjs';
-import {operatorConsole} from '../public/console.mjs';
+import {operatorRequest,requireOwner} from '../server/console.mjs';
+import {operatorConsole,isOwnerAccount} from '../public/console.mjs';
 import {makeEntry} from '../delivery/entry.mjs';
 import {bundle,edgeModule,offlinePage} from '../delivery/build.mjs';
 import {readFileSync} from 'node:fs';
@@ -28,11 +28,14 @@ test('signed-out, ordinary, suspended and guest users cannot load staff data or 
  let read=0;
  for(const viewer of [null,{uid},{uid,staff:'suspended'},{uid,staff:'owner',trial:true}]){
   const ui=userUI(()=>viewer,async()=>read++);
-  assert.match(await ui.route('members'),/op-locked/);
+  assert.equal(await ui.route('members'),'404');
+  assert.equal(ui.staff(),false);
  }
  const review=userUI(()=>({uid,staff:'reviewer'}),async()=>read++);
  assert.equal(await review.route('members'),'404');
  assert.equal(await review.route('bookings'),'404');
+ assert.equal(await review.route('applications'),'404');
+ assert.equal(review.staff(),false);
  assert.equal(read,0);
 });
 test('the console escapes untrusted text, rejects stale viewer responses, and drops cached rows on exit',async()=>{
@@ -56,6 +59,7 @@ test('admin gateway retains the same-origin and viewer boundary, denies non-staf
  t.after(()=>{server.close();globalThis.fetch=original});
  const root='http://127.0.0.1:'+server.address().port;
  const good=body=>Response.json(body);
+ const reviewer='00000000-0000-4000-8000-000000000013';
  let calls=0, allowed=true;
  globalThis.fetch=async (url,opts)=>{
   if(url.includes('/auth/v1/token?')){
@@ -63,7 +67,7 @@ test('admin gateway retains the same-origin and viewer boundary, denies non-staf
    return good({access_token:who,refresh_token:'synthetic',expires_in:3800});
   }
   const bearer=opts.headers.Authorization.slice(7);
-  if(url.endsWith('/eb_action'))return good({uid:bearer,staff:bearer===uid?'owner':null,name:'Demo'});
+  if(url.endsWith('/eb_action'))return good({uid:bearer,staff:bearer===uid?'owner':bearer===reviewer?'reviewer':null,name:'Demo'});
   if(url.endsWith('/eb_practice'))return good({});
   if(url.endsWith('/eb_accept_owner'))return good(bearer===uid&&JSON.parse(opts.body).ticket==='c'.repeat(64));
   if(url.endsWith('/eb_console')){
@@ -86,9 +90,10 @@ test('admin gateway retains the same-origin and viewer boundary, denies non-staf
    return result;
   };
  }
- const a=client(),b=client(),guest=client(),login=id=>({email:id+'@example.invalid',password:'synthetic-test'});
+ const a=client(),b=client(),guest=client(),review=client(),login=id=>({email:id+'@example.invalid',password:'synthetic-test'});
  await a('admin',view,401);await guest('trial',{name:'demo'});await guest('admin',view,403);
- await a('login',login(uid));await b('login',login(target));
+ await a('login',login(uid));await b('login',login(target));await review('login',login(reviewer));
+ await review('admin',{op:'applications',viewer:reviewer,staff:'owner'},403);
  const invite={viewer:uid,ticket:'c'.repeat(64)};
  await guest('owner-claim',invite,403);
  await b('owner-claim',invite,403);
@@ -103,7 +108,7 @@ test('admin gateway retains the same-origin and viewer boundary, denies non-staf
  assert.deepEqual(await a('admin',{...view,staff:'owner'}),{rows:[],more:false});
  await a('admin',{...view,op:'suspend',expected:'member',id:target});
  assert.equal((await b('state')).user,null);
- allowed=false;await a('admin',view,403);assert.equal(calls,4);
+ allowed=false;await a('admin',view,403);assert.equal(calls,3);
 });
 test('the alternate site forwards staff calls only through its existing protected POST gateway',async()=>{
  let n=0;
@@ -122,7 +127,13 @@ test('private walkthrough has no network access or persistent storage and exerci
  assert.doesNotMatch(code,/\bfetch\(|localStorage|sessionStorage|document\.cookie/);
  assert.doesNotMatch(offlinePage(),/sample-0|demo-visit-/);
  const worker=(await import('data:text/javascript;base64,'+Buffer.from(edgeModule()).toString('base64'))).default;
- const res=await worker.fetch(new Request('https://example.test/admin-preview.html'));
+ const cfg={EB_OWNER_EMAIL:'owner@example.invalid',EB_OWNER_TICKET:'a'.repeat(64)};
+ const headers={'oai-authenticated-user-id':'verified','oai-authenticated-user-email':cfg.EB_OWNER_EMAIL};
+ for(const asset of ['admin-preview.html','admin-preview.mjs']){
+  assert.equal((await worker.fetch(new Request('https://example.test/'+asset),cfg)).status,404);
+  assert.equal((await worker.fetch(new Request('https://example.test/'+asset,{headers:{...headers,'oai-authenticated-user-email':'other@example.invalid'}}),cfg)).status,404);
+ }
+ const res=await worker.fetch(new Request('https://example.test/admin-preview.html',{headers}),cfg);
  assert.equal(res.status,200);assert.match(res.headers.get('content-security-policy'),/connect-src 'none'/);
  assert.ok((await res.text()).includes('admin-preview.mjs'));
  const nodes=new Map();
@@ -147,4 +158,11 @@ test('the SQL upgrade contains no browser-grantable owner path and uses non-expo
  assert.match(sql,/create function public.eb_console[^;]+security invoker/);
  assert.match(sql,/join auth.sessions/);
  assert.doesNotMatch(sql,/raw_user_meta_data|service_role|secret_key/);
+});
+
+test('only the verified single owner role can expose or request the owner console',()=>{
+ const verified={uid,staff:'owner',trial:false};
+ assert.equal(isOwnerAccount(verified),true);assert.doesNotThrow(()=>requireOwner(verified,uid));
+ for(const u of [null,{uid,name:'Saadoon'},{uid,staff:'reviewer'},{uid,staff:'owner',trial:true},{uid,staff:'suspended'}]){assert.equal(isOwnerAccount(u),false);assert.throws(()=>requireOwner(u,uid),/staff_only/)}
+ assert.throws(()=>requireOwner(verified,target),/staff_only/);
 });

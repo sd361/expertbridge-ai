@@ -20,5 +20,5 @@ test('owner infrastructure panel renders, reviewers and guests cannot load it',a
  let user={uid,staff:'owner'},calls=0;
  const ui=operatorConsole({t:(_,en)=>en,esc:v=>String(v??'').replaceAll('<','&lt;').replaceAll('"','&quot;'),btn:(a,b)=>b,link:(a,b)=>b,viewer:()=>user,api:async()=>{calls++;return {drafts:[],snapshots:[],inventory:{owners:1},runtime:{databaseConnected:true}}},modal:()=>{},toast:()=>{},render:()=>{},cat:x=>x,missing:()=>'404'});
  assert.match(await ui.route('infrastructure'),/Infrastructure management/);
- user={uid,staff:'reviewer'};assert.equal(await ui.route('infrastructure'),'404');user=null;assert.match(await ui.route('infrastructure'),/op-locked/);assert.equal(calls,1);
+ user={uid,staff:'reviewer'};assert.equal(await ui.route('infrastructure'),'404');user=null;assert.equal(await ui.route('infrastructure'),'404');assert.equal(calls,1);
 });

@@ -9,14 +9,16 @@ const filters={
  bookings:['all','upcoming','requested','confirmed','completed','cancelled']
 };
 
+export function isOwnerAccount(user){return !!user?.uid&&user.staff==='owner'&&!user.trial}
+
 export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,cat,missing,preview=false}){
  const platform=platformPanels({t,esc,btn,link});
  let identity='',section='',page=0,query='',filter='all',items=[],decision=null,serial=0;
  function forget(){
   serial++;jump='';identity='';section='';items=[];decision=null;page=0;filter='all';query='';
  }
- const staff=()=>!viewer()?.trial&&['owner','reviewer'].includes(viewer()?.staff);
- const owner=()=>viewer()?.staff==='owner';
+ const owner=()=>isOwnerAccount(viewer());
+ const staff=owner;
  const ref=u=>u?.uid+'|'+u?.staff;
  const date=(value,withTime=true)=>new Intl.DateTimeFormat(t('ar-IQ-u-nu-latn','en-GB'),{
   day:'numeric',month:'short',year:'numeric',...(withTime?{hour:'2-digit',minute:'2-digit'}:{})
@@ -41,15 +43,6 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
  const label=k=>words()[k]||'—';
  const badge=k=>`<span class="op-status op-${esc(k)}">${label(k)}</span>`;
  const back=()=>link('home',t('الأقسام الهندسية','Engineering'),'House','btn plain');
- function locked(){
-  const u=viewer();
-  return `<section class="op-panel op-locked"><span class="op-glyph">${I('LockKeyhole',25)}</span>
-   <small dir="ltr">ExpertBridge</small><h1>${t('إدارة المنصة','Platform administration')}</h1>
-   <p>${!u?t('سجّل الدخول بحساب المالك أو مراجع الخبراء. إنشاء حساب جديد يمنح صلاحيات مستخدم عادي فقط.','Sign in with an owner or reviewer account. New accounts start as ordinary members.'):
-    u.trial?t('حساب الضيف مخصّص للتجربة. سجّل الخروج للدخول بحساب إداري.','Guests have study access. Sign out to use a staff account.'):
-    t('الحساب الحالي ما عنده صلاحية إدارة. إذا تم تعيينك مؤخراً، حدّث الصلاحيات.','This account has no staff access. If you were just assigned a role, refresh your access.')}</p>
-    <div class="op-actions">${!u?btn('auth',t('تسجيل الدخول','Sign in'),'KeyRound'):u.trial?btn('logout',t('تسجيل الخروج','Sign out'),'LogOut'):btn('refresh',t('تحديث الصلاحيات','Refresh access'),'RefreshCw')}${back()}</div></section>`;
- }
  function heading(){
   const tabs=sections.map((k,i)=>(!owner()&&k!=='applications'||preview&&!['overview','members','applications','bookings','events'].includes(k))?'':`<a href="#admin/${k}" ${k===section?'aria-current="page"':''}>${I(glyphs[i],17)}${label(k)}</a>`).join('');
   return `<div class="op-heading"><div><div class="op-kicker">${I('ShieldCheck',17)}${label(viewer().staff)}</div><h1>${t('إدارة المنصة','Platform administration')}</h1></div>
@@ -180,7 +173,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
    <div class="op-actions">${btn('refresh',t('تحديث','Refresh'),'RefreshCw')}${back()}</div></div>`;
  }
  async function route(target,extra=false){
-  if(!staff()){forget();return locked()}
+  if(!staff()){forget();return missing()}
   const next=target||(owner()?'overview':'applications');
   if(extra||!sections.includes(next)||(!owner()&&next!=='applications'))return missing();
   const me=viewer();
@@ -196,7 +189,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
     <div class="op-foot">${I('ShieldCheck',16)}${preview?t('بيانات افتراضية في هذا التبويب فقط.','Sample data for this tab only.'):t('لا تعرض اللوحة المحادثات الخاصة أو محتوى تقارير الفحص.','Private messages and report content stay outside this console.')}</div></div>`;
   }catch(e){
    if(serial!==ticket)return '';
-   forget();return errorBox();
+   forget();return ['staff_only','sign_in','forbidden','suspended'].includes(e?.message)?missing():errorBox();
   }
  }
  let jump='';

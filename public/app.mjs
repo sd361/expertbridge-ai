@@ -1,7 +1,7 @@
 import {engineeringSuite} from './engineering-suite.mjs';
 import {createContextChat} from './context-chat.mjs';
 import {validReleaseLink} from './release-model.mjs';
-import {operatorConsole} from './console.mjs';
+import {operatorConsole,isOwnerAccount} from './console.mjs';
 import {createTutor,consumeCallback} from './tutor-ui.mjs';
 import {expertMapUI,expertMapAllowed} from './expert-maps.mjs';
 import {roadmaps} from './roadmaps.mjs';
@@ -33,6 +33,9 @@ let en=get('eb-en',false), local=get('eb-learn',{}), conf={cloud:false,ai:false}
 let selected='all', version=0, off=false, busy=false, call=null, toastTimer, current=12;
 const t=(a,b)=>en?b:a, tr=pair=>pair[+en], esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const url=()=>location.hash.slice(1).split('/'), progress=()=>user?.progress||local;
+const ownerPages=new Set(['admin','content-manager','curriculum-review','knowledge-agent','site-agent','edit-topic']);
+const ownerAccess=()=>!standalone&&!off&&isOwnerAccount(user);
+const trustedViewer=()=>isOwnerAccount(user)&&!ownerAccess()?{...user,staff:null}:user;
 const score=c=>c.units.filter((u,i)=>progress()[unitKey(c,i)]===true).length;
 const openBooking=b=>['requested','confirmed'].includes(b.status)&&Date.parse(b.end)>Date.now();
 const upcoming=()=>user?.bookings.filter(openBooking)||[];
@@ -123,7 +126,7 @@ function chrome(section){
  ['experts','UsersRound',t('الخبراء','Mentors')],
  ['sessions','CalendarDays',t('جلساتي','My sessions')],
  ['inbox','Send',t('رسائلي','Messages')]];
- if(ops.staff())items.push(['admin','ShieldCheck',t('إدارة المنصة','Admin console')]);
+ if(ownerAccess())items.push(['admin','ShieldCheck',t('لوحة المالك','Owner dashboard')]);
  const active=({'expert-maps':'experts',roadmap:'roadmaps',stage:'home',ask:'experts',discussion:'inbox',record:'reports',inspection:'reports',review:'lab',invite:'sessions',book:'experts',lesson:'courses',room:'sessions'})[section]||section;
  const pageTitle=items.find(x=>x[0]===active)?.[2]||'ExpertBridge';
  document.title=pageTitle+' | ExpertBridge';
@@ -306,7 +309,7 @@ async function render(top=false){
  try{
   const onlineOnly=['content-manager','curriculum-review','knowledge-agent','site-agent','edit-topic','expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
   const studyGroup=({__proto__:null,management:'management',library:'library',lab:'practice',courses:'lessons'})[section];
-  html=studyGroup&&!a?maps.study(studyGroup):standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
+  html=ownerPages.has(section)&&!ownerAccess()?missing():studyGroup&&!a?maps.study(studyGroup):standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
  }
  catch(e){html=note(message(e))+btn('refresh',t('إعادة المحاولة','Retry'),'RefreshCw')}
  if(id!==version)return;
@@ -358,13 +361,13 @@ function applyForm(){
 
 
 
-const ops=operatorConsole({t,esc,btn,link,viewer:()=>user,api,modal,toast,render,cat,missing});
-const adminLink=()=>ops.staff()?link('admin',t('إدارة المنصة','Admin console'),'ShieldCheck','btn soft'):'';
+const ops=operatorConsole({t,esc,btn,link,viewer:trustedViewer,api,modal,toast,render,cat,missing});
+const adminLink=()=>ownerAccess()?link('admin',t('لوحة المالك','Owner dashboard'),'ShieldCheck','btn soft'):'';
 const em=expertMapUI({t,esc,api,viewer:()=>user,btn,link,go:dest=>go(dest),render,toast});
-const maps=roadmaps({config:()=>conf,api,t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
+const maps=roadmaps({config:()=>conf,api,t,esc,btn,link,english:()=>en,viewer:trustedViewer,standalone,missing});
 const suite=engineeringSuite({t,esc,btn,link,maps});
-const contextChat=createContextChat({t,esc,link,btn,api,maps,viewer:()=>user,config:()=>conf,english:()=>en,modal,dialog,parts:url});
-const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:()=>user,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
+const contextChat=createContextChat({t,esc,link,btn,api,maps,viewer:trustedViewer,config:()=>conf,english:()=>en,modal,dialog,parts:url});
+const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:trustedViewer,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
 const directoryUI=directory({t,tr,btn,link,english:()=>en});
 const fw=fieldwise({t,tr,esc,btn,link,head,note,api,viewer:()=>user,english:()=>en,toast,render,go:dest=>go(dest)});
@@ -377,6 +380,7 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(/^(adm|ka|cm|sa|te)-/.test(act)&&!ownerAccess())return;
  if(act==='context-open')return contextChat.open();
  if(act.startsWith('context-'))return contextChat.action(act.slice(8));
  if(act.startsWith('ka-'))return maps.knowledge.act(act.slice(3),id);
@@ -402,6 +406,7 @@ async function click(act,id,el){
  if(act.startsWith('mg-'))return desk.act(act,id);
  if(act==='section-answer')return directoryUI.answer(id,el);
  if(act==='clear-search'){const input=$('#section-search');input.value='';directoryUI.search(input);input.focus();return}
+ if((act==='more'||act==='account')&&isOwnerAccount(user)){try{await sync()}catch{off=true}chrome(url()[0]||'home');if(act==='account'&&!user)return logForm('login')}
  if(act==='more')return modal(t('المزيد','More'),`<div class="stack more-actions">
   ${adminLink()}${installButton()}${expertMapAllowed(user)?link('expert-maps',t('خرائطي الخاصة','My private roadmaps'),'BookOpen','btn soft'):''}
   ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','btn soft')}
@@ -464,6 +469,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(/^(adm|ka|cm|sa|te)-/.test(op||'')&&!ownerAccess())return;
  if(op==='engineering-sim'||op==='engineering-csv')return suite.submit(form);
  if(op==='context-chat')return contextChat.submit(form);
  if(op==='topic-save')return;
@@ -511,6 +517,7 @@ async function guard(el,fn){
  if($('#formError'))$('#formError').textContent='';
  try{await fn()}catch(e){
   if(e.message==='sign_in'||e.message==='suspended'){ops.forget();user=null;lab.setUser(null);inviteCases.clear();await render()}
+  else if(e.message==='staff_only'&&isOwnerAccount(user)){try{await sync()}catch{off=true}await render()}
   if(dialog.open)$('#formError').textContent=message(e);else toast(message(e));
  }finally{busy=false;el.disabled=false;el.removeAttribute('aria-busy')}
 }
@@ -545,13 +552,13 @@ window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('pagehide',()=>{call?.close();ops.forget()});
 // Don't leave a user list or a pending approval visible when switching accounts or tabs.
 document.addEventListener('visibilitychange',async()=>{
- if(url()[0]!=='admin'||!ops.staff())return;
+ if(!ownerPages.has(url()[0])||!isOwnerAccount(user))return;
  if(document.hidden){
   ++version;ops.forget();dialog.close();dialog.innerHTML='';$('#main').innerHTML='';return;
  }
  const now=version;
  try{await sync()}catch{user=null;off=true}
- if(now===version&&url()[0]==='admin')await render();
+ if(now===version&&ownerPages.has(url()[0]))await render();
 });
 window.addEventListener('pageshow',e=>{if(e.persisted&&!navigator.standalone)location.reload()});
 async function poll(){
@@ -564,7 +571,7 @@ async function poll(){
   if(user?.uid!==r.user?.uid){lab.setUser(r.practice);inviteCases.clear()}
   user=r.user;conf={cloud:r.cloud,ai:r.ai,tutorLinked:r.tutorLinked};off=false;
   if(changed||url()[0]==='sessions'&&user?.bookings.some(b=>b.status==='confirmed')&&!document.querySelector('.copy input:focus'))await render();
- }catch{if(!off){off=true;toast(message('offline'))}}
+ }catch{if(!off){off=true;toast(message('offline'));if(isOwnerAccount(user)){ops.forget();chrome(url()[0]||'home');if(ownerPages.has(url()[0]))await render()}}}
 }
 if(/(?:access_token=|refresh_token=|error_description=|[?&]code=)/.test(location.href)){
  history.replaceState({},'',location.pathname);

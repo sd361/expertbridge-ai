@@ -17,7 +17,7 @@ test('all new panels render for owner and are blocked for reviewer or guest',asy
  const ui=operatorConsole({t:(_,en)=>en,esc:v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),btn:(a,b)=>b,link:(a,b)=>b,viewer:()=>user,api:async(_,a)=>{calls++;return configs[a.op]},modal:()=>{},toast:()=>{},render:()=>{},cat:x=>x,missing:()=>'404'});
  for(const tab of Object.keys(configs)){const html=await ui.route(tab);assert.match(html,/platform-panel/);assert.doesNotMatch(html,/<script>|<img>/);}
  user={uid,staff:'reviewer'};for(const tab of Object.keys(configs))assert.equal(await ui.route(tab),'404');assert.equal(calls,5);
- user=null;assert.match(await ui.route('settings'),/op-locked/);
+ user=null;assert.equal(await ui.route('settings'),'404');
 });
 test('private relay serves public resource projection while retaining admin origin checks',async()=>{
  let n=0;

@@ -2,6 +2,11 @@ import {releasePlatforms,releaseStages,validReleaseLink} from '../public/release
 import {infraRequest} from './infrastructure.mjs';
 import {insist,clean} from './trial.mjs';
 
+// Owner is the single confirmed database-owned account. Check live identity
+// before calling any management function; never trust submitted role or email.
+export function requireOwner(viewer,uid){
+ insist(typeof uid==='string'&&viewer?.uid===uid&&viewer.staff==='owner'&&!viewer.trial,'staff_only',403);
+}
 // Permissions are evaluated again in Postgres for every call. No service key.
 const lists={
  releases:['all'],infrastructure:['all'],overview:['all'],events:['all'],content:['all'],ai:['all'],subscriptions:['all'],analytics:['all'],settings:['all'],
