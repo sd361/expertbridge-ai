@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {roadmaps} from '../public/roadmaps.mjs';
 import {curriculum} from '../public/mastery.mjs';
 const create=(staff,en=false)=>roadmaps({t:(a,b)=>en?b:a,esc:v=>String(v??'').replaceAll('<','&lt;'),btn:(a,b)=>b,link:(a,b)=>a+b,english:()=>en,viewer:()=>({staff,uid:'qa'}),missing:()=>'-',api:async(op,a)=>op==='experts'||a?.op==='list'?[]:{history:[]}});
-test('only owners see editor controls and can open the 206 topic forms in either language',async()=>{
+test('only owners see editor controls and can open the 219 topic forms in either language',async()=>{
  for(const en of [true,false]){
  const owner=create('owner',en),other=create('reviewer',en);
- const list=await owner.editor();assert.equal((list.match(/class="te-row"/g)||[]).length,206);
+ const list=await owner.editor();assert.equal((list.match(/class="te-row"/g)||[]).length,219);
  assert.equal(await other.editor(),'-');
  for(const m of curriculum(en)){
  assert.match(await owner.editor(m.id),/topic-save/);

@@ -127,6 +127,19 @@ export function chooseTopic(q,pinned,previous=''){
  const hits=rankTopics(q),all=tutorCatalog(true).byId;
  if(pinned&&all.has(pinned))return pinned;
  const s=normalize(q);
+ const pmsTopics=[
+  [/under.?excitat|\buel\b|نقص الاثاره|انخفاض الاثاره|فقد الاثاره/,'operation-electrical-pms-study-underexcitation'],
+  [/over.?excitat|\boel\b|زياده الاثاره|الاثاره الزايده/,'operation-electrical-pms-study-excitation'],
+  [/capability curve|d.?curve|منحنى القدره|منحني القدره/,'operation-electrical-pms-study-capability'],
+  [/\bpss\b|field forcing|fault.*mvar|mvar.*fault|تخميد|دعم الجهد.*عطل/,'operation-electrical-pms-study-fault-support'],
+  [/\bmvar\b|\bmva\b|قدره غير فعاله|القدره غير الفعاله/,'operation-electrical-pms-study-power'],
+  [/load shedding|فصل الاحمال|لود شيد/,'operation-electrical-pms-study-load-shed'],
+  [/\bpms\b.*(?:droop|isochronous|island)|\b(?:droop|isochronous|island)\b.*pms/,'operation-electrical-pms-study-modes'],
+  [/\bpms\b.*(?:career|engineer|12 month)|مهندس pms/,'construction-electrical-pms-study-career'],
+  [/\bpms\b.*(?:document|sld)|وثائق.*pms/,'construction-electrical-pms-study-documents']
+ ];
+ const pmsMatch=pmsTopics.find(([re,id])=>all.has(id)&&re.test(s));
+ if(pmsMatch)return pmsMatch[1];
  const specific=hits.find(h=>all.get(h.id)?.advanced&&h.score>=14);
  if(specific&&/ct saturation|تشبع|restrain|مقيد|phasor|فازور|dln|fsr|governor|windup|hart|iec 61850|iec 104|spinning reserve|احتياطي|unloader|positioner|cause.{0,4}effect|مطالبات|differential|تفاضل|reverse power|عكسي/.test(s))return specific.id;
  if(/\b(?:pms|scada)\b|نظام اداره القدره|بي ام اس|power management system/.test(s)){
@@ -183,7 +196,7 @@ const concepts={
  'field-logic':['افصل بين أمر الخرج وإشارة الوضع. توافق الطلب والسماح مع الأمر لا يكفي لإثبات استجابة المعدة. حدّد نافذة زمنية لسجل الأحداث.','A command and position feedback are separate signals. Agreement between request, permissive and command alone cannot establish equipment response. Define a common event window.']
 };
 function concept(m,en,q){
- if(m.advanced)return m.steps[0].notes;
+ if(m.advanced||m.pmsStudy)return m.steps[0].notes;
  const key=m.group==='engineering'?m.id.split('-').at(-1):m.id;
  if(key==='pms'&&/\bdcs\b/i.test(q))return en?'A PMS focuses on electrical generation, distribution and load balance. A DCS coordinates process measurements and control loops. The systems can exchange signals, but their exact responsibilities depend on the design.':'يركّز PMS على التوليد والتوزيع وتوازن الأحمال الكهربائية، بينما ينسّق DCS قياسات العملية وحلقات التحكم. يمكنهما تبادل الإشارات وتختلف المهام باختلاف التصميم.';
  if(key==='kit-ct'&&/\b(?:vt|pt)\b/i.test(q))return en?'A CT scales current for an instrument or relay. A VT scales voltage. The two records use different units and ratios.':'محول CT يحوّل التيار إلى قيمة متناسبة للقياس أو الحماية، ومحول VT يحوّل الجهد. لكل واحد نسبة ووحدة مختلفة.';
@@ -241,6 +254,11 @@ export function tutorReply({question,en=false,topic='',previous='',intent='',ste
   return finish([goal,bullets(m.steps.map(s=>s.title+' — '+s.body)),t('اختبر نفسك بمسألة مستقلة ثم راجع بعد أسبوع.','Try the independent check, then revisit this in a week.')].join('\n\n'));
  }
  if(kind==='quiz')return {...finish(m.check.ask+(m.check.unit?' ('+m.check.unit+')':'')),quiz:true};
+ if(m.pmsStudy){
+  if(kind==="example")return finish(m.steps.map(s=>s.body+" — "+s.hint).join("\n\n"));
+  const selected=kind==="simple"?[m.steps[Math.min(step,m.steps.length-1)]]:m.steps;
+  return finish(selected.map(s=>s.title+" — "+s.notes).join("\n\n"));
+ }
  if(m.constructionGuide){
   if(kind==='example')return finish([m.check.ask,m.check.why,t('حدّد المستند المطلوب ودليل عدم المطابقة في مثال تدريبي.','Identify the document and nonconformance evidence in a fictional example.')].join('\n\n'));
   const q=normalize(question),n=/\bwir\b|فحص|تسليم|قبول/.test(q)?3:/\bmir\b|استلام|خزن|تخزين|receiv|storage/.test(q)?1:/تنصيب|تركيب|installation|install/.test(q)?2:/اختيار|selection|select|design/.test(q)?0:-1;

@@ -1,3 +1,4 @@
+import {pmsCurriculum} from './pms-curriculum.mjs';
 import {constructionCurriculum} from './construction-curriculum.mjs';
 import {advancedCurriculum} from './advanced-curriculum.mjs';
 import {pathList,stageAsk} from './phases.mjs';
@@ -175,7 +176,7 @@ export function curriculum(en=false){
     ]});
   });
  }
- const advanced=[...advancedCurriculum(en,all),...constructionCurriculum(en,all)];
+ const advanced=[...advancedCurriculum(en,all),...constructionCurriculum(en,all),...pmsCurriculum(en,all)];
  for(const m of all){
   const children=advanced.filter(x=>x.parent===m.id);
   if(children.length)m.related=[...new Set([...children.map(x=>x.id),...(m.related||[])])];

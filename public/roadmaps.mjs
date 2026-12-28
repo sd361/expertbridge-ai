@@ -108,7 +108,7 @@ const engineeringNodes={
  piping:[['رقم الخط والاتجاه والربط','Line identifier, direction and endpoints'],['مطابقة المخطط والسجل','Match drawing and register']]
 };
 export function graphLabels(m,en){
- if(m.edited||m.advanced||m.constructionGuide)return m.steps.map(s=>s.title);
+ if(m.edited||m.advanced||m.constructionGuide||m.pmsStudy)return m.steps.map(s=>s.title);
  const n=+!!en,branch=m.id.split('-').slice(-1)[0],specific=m.group==='engineering'&&engineeringNodes[branch];
  return m.steps.map((s,i)=>specific&&i<2?specific[i][n]:s.title);
 }
@@ -721,7 +721,7 @@ cable:['الاستمرارية دليل على وجود مسار موصل بين
 };
 function readingRows(m,i,material){
  if(m.constructionGuide)return [[material.isCheck?'التقييم التطبيقي':m.steps[i].title,material.notes[0]]];
- if(m.advanced)return [['المفهوم وفلسفة التصميم',material.notes[0]]];
+ if(m.advanced||m.pmsStudy)return [['المفهوم وفلسفة التصميم',material.notes[0]]];
  const [prefix,k,j]=m.id.split('-'),check=material.isCheck;
  const n=check?0:i,s=m.steps[n],caseRow=m.steps[1],branch=m.id.split('-').at(-1);
  const alias={protection:'relay',logic:'controls',loop:'instruments',pump:'pumps',commission:'loops'};

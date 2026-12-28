@@ -27,7 +27,7 @@ test('roadmaps cover every topic, calculator, course unit, case, asset and repor
   ...equipment.flatMap(k=>['kit-'+k.id,...k.tests.map((_,i)=>'kit-'+k.id+'-'+i)]),'register','reports'
  ];
  assert.equal(english.filter(m=>m.advanced).length,23);
- expected.push(...english.filter(m=>m.advanced||m.constructionGuide).map(m=>m.id));
+ expected.push(...english.filter(m=>m.advanced||m.constructionGuide||m.pmsStudy).map(m=>m.id));
  assert.equal(english.length,expected.length);
  assert.deepEqual(new Set(expected),new Set(byID.keys()));
  assert.deepEqual([...arByID.keys()],[...byID.keys()]);
@@ -137,7 +137,7 @@ test('every roadmap renders in both languages with activity links and offline-sa
   assert.equal(ui.hub('constructor'),'-');
   const hub=ui.hub();
   assert.equal(hub.match(/class="rm-card"/g)?.length,english.length);
-  assert.equal(ui.hub('commissioning-electrical').match(/class="rm-card"/g)?.length,8);
+  assert.equal(ui.hub('commissioning-electrical').match(/class="rm-card"/g)?.length,11);
   for(const m of en?english:arabic){
    const html=ui.detail(m.id);
    assert.ok(html.includes(m.title)&&html.includes('"#'+m.source+'"'));
@@ -177,7 +177,7 @@ test('skills assessment has a reachable bilingual page with all questions and no
  }
 });
 
-test('all 194 diagrams have one node per existing step plus assessment and preserve sequence',()=>{
+test('all 207 diagrams have one node per existing step plus assessment and preserve sequence',()=>{
  for(const en of [false,true]){
   const ui=roadmaps({t:(a,b)=>en?b:a,esc:s=>String(s??''),english:()=>en,standalone:false,viewer:()=>null,missing:()=>'-',
    btn:(act,txt,icon,css,id)=>'<button data-act="'+act+'" data-id="'+(id??'')+'">'+txt+'</button>',link:(url,text)=>'<a href="#'+url+'">'+text+'</a>'});
