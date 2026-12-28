@@ -53,6 +53,7 @@ export function operatorConsole({t,esc,btn,link,viewer,api,modal,toast,render,ca
  function heading(){
   const tabs=sections.map((k,i)=>(!owner()&&k!=='applications'||preview&&!['overview','members','applications','bookings','events'].includes(k))?'':`<a href="#admin/${k}" ${k===section?'aria-current="page"':''}>${I(glyphs[i],17)}${label(k)}</a>`).join('');
   return `<div class="op-heading"><div><div class="op-kicker">${I('ShieldCheck',17)}${label(viewer().staff)}</div><h1>${t('إدارة المنصة','Platform administration')}</h1></div>
+   ${owner()&&!preview?link('curriculum-review',t('مراجعة المحتوى','Curriculum review'),'ListChecks','btn soft'):''}
    ${owner()&&!preview?link('knowledge-agent',t('خبير المعرفة','Knowledge expert'),'BookOpen','btn soft'):''}
    ${owner()&&!preview?link('site-agent',t('وكيل إدارة الموقع','Site assistant'),'Sparkles','btn'):''}
    ${btn('adm-refresh',t('تحديث','Refresh'),'RefreshCw','btn plain')}</div>
