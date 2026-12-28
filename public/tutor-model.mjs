@@ -140,6 +140,24 @@ export function chooseTopic(q,pinned,previous=''){
  ];
  const pmsMatch=pmsTopics.find(([re,id])=>all.has(id)&&re.test(s));
  if(pmsMatch)return pmsMatch[1];
+ const turbineTopics=[
+  [/\b(?:srv|gcv|tnh|p2|speed ratio valve)\b|صمام.*الغاز/,'operation-mechanical-turbines-study-srv-gcv'],
+  [/dln.*(?:transfer|split|dynamics)|fuel split|flashback|combustion dynamics|تحويل.*dln|توزيع الوقود/,'operation-mechanical-turbines-study-dln-transfer'],
+  [/\bdln\b|lean.?lean|primary.*secondary|premix mode/,'operation-mechanical-turbines-study-dln-modes'],
+  [/diffusion.*(?:flame|combustion)|lean premix|\bnox\b|احتراق تقليدي/,'operation-mechanical-turbines-study-conventional-combustion'],
+  [/\bfsr\b|mark\s*vi|مارك.*6|مارك.*ست/,'operation-mechanical-turbines-study-fsr-mark'],
+  [/exhaust.*(?:spread|temp)|spread temp|حراره العادم|سبريد/,'operation-mechanical-turbines-study-temperature-spread'],
+  [/\bdroop\b|isochronous|base load|دروب|ايزوكرون/,'operation-mechanical-turbines-study-droop-iso'],
+  [/\bgovernor\b|3000\s*rpm|حاكم السرعه|كوفرنر|كوفرنر|كفرنر/,'operation-mechanical-turbines-study-governor-physics'],
+  [/\bigv\b|axial compressor|compressor surge|compressor stall|ضاغط محوري/,'construction-mechanical-turbines-study-air-compressor'],
+  [/combustion can|hot gas path|turbine bucket|turbine nozzle|ريش التوربين/,'construction-mechanical-turbines-study-hot-gas-path'],
+  [/\bfsnl\b|coast.?down|turbine startup|turbine shutdown|بدا تشغيل التوربين/,'commissioning-mechanical-turbines-study-sequence'],
+  [/turning gear|lube oil.*turbine|turbine.*lube oil|زيت التوربين/,'construction-mechanical-turbines-study-auxiliary-systems'],
+  [/heat rate|turbine fouling|كفاءه التوربين|حراره الجو.*توربين/,'operation-mechanical-turbines-study-performance-maintenance'],
+  [/brayton|دوره برايتون|simple cycle|combined cycle|توربين غازي|gas turbine fundamentals/,'construction-mechanical-turbines-study-fundamentals']
+ ];
+ const turbineMatch=turbineTopics.find(([re,id])=>all.has(id)&&re.test(s));
+ if(turbineMatch)return turbineMatch[1];
  const specific=hits.find(h=>all.get(h.id)?.advanced&&h.score>=14);
  if(specific&&/ct saturation|تشبع|restrain|مقيد|phasor|فازور|dln|fsr|governor|windup|hart|iec 61850|iec 104|spinning reserve|احتياطي|unloader|positioner|cause.{0,4}effect|مطالبات|differential|تفاضل|reverse power|عكسي/.test(s))return specific.id;
  if(/\b(?:pms|scada)\b|نظام اداره القدره|بي ام اس|power management system/.test(s)){
@@ -196,7 +214,7 @@ const concepts={
  'field-logic':['افصل بين أمر الخرج وإشارة الوضع. توافق الطلب والسماح مع الأمر لا يكفي لإثبات استجابة المعدة. حدّد نافذة زمنية لسجل الأحداث.','A command and position feedback are separate signals. Agreement between request, permissive and command alone cannot establish equipment response. Define a common event window.']
 };
 function concept(m,en,q){
- if(m.advanced||m.pmsStudy)return m.steps[0].notes;
+ if(m.advanced||m.pmsStudy||m.turbineStudy)return m.steps[0].notes;
  const key=m.group==='engineering'?m.id.split('-').at(-1):m.id;
  if(key==='pms'&&/\bdcs\b/i.test(q))return en?'A PMS focuses on electrical generation, distribution and load balance. A DCS coordinates process measurements and control loops. The systems can exchange signals, but their exact responsibilities depend on the design.':'يركّز PMS على التوليد والتوزيع وتوازن الأحمال الكهربائية، بينما ينسّق DCS قياسات العملية وحلقات التحكم. يمكنهما تبادل الإشارات وتختلف المهام باختلاف التصميم.';
  if(key==='kit-ct'&&/\b(?:vt|pt)\b/i.test(q))return en?'A CT scales current for an instrument or relay. A VT scales voltage. The two records use different units and ratios.':'محول CT يحوّل التيار إلى قيمة متناسبة للقياس أو الحماية، ومحول VT يحوّل الجهد. لكل واحد نسبة ووحدة مختلفة.';
@@ -254,10 +272,10 @@ export function tutorReply({question,en=false,topic='',previous='',intent='',ste
   return finish([goal,bullets(m.steps.map(s=>s.title+' — '+s.body)),t('اختبر نفسك بمسألة مستقلة ثم راجع بعد أسبوع.','Try the independent check, then revisit this in a week.')].join('\n\n'));
  }
  if(kind==='quiz')return {...finish(m.check.ask+(m.check.unit?' ('+m.check.unit+')':'')),quiz:true};
- if(m.pmsStudy){
+ if(m.pmsStudy||m.turbineStudy){
   if(kind==="example")return finish(m.steps.map(s=>s.body+" — "+s.hint).join("\n\n"));
   const selected=kind==="simple"?[m.steps[Math.min(step,m.steps.length-1)]]:m.steps;
-  return finish(selected.map(s=>s.title+" — "+s.notes).join("\n\n"));
+  return finish(selected.map(s=>s.title+" — "+s.notes).join("\n\n")+(m.turbineStudy?"\n\n"+t("راجع المصادر المباشرة في خريطة الموضوع؛ الشرح عام والقيم والإعدادات الفعلية حسب دليل الطراز المعتمد.","See direct sources in the topic roadmap; this is general education, and actual settings depend on approved model documentation."):""));
  }
  if(m.constructionGuide){
   if(kind==='example')return finish([m.check.ask,m.check.why,t('حدّد المستند المطلوب ودليل عدم المطابقة في مثال تدريبي.','Identify the document and nonconformance evidence in a fictional example.')].join('\n\n'));

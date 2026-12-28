@@ -20,7 +20,7 @@ const token=()=>ok({key});
 test('local tutor supports explanation, example, plan and practice in both languages for all topics',()=>{
  for(const en of [true,false]){
   const {all}=tutorCatalog(en);
-  assert.equal(all.length,207);
+  assert.equal(all.length,223);
   for(const m of all){
    for(const intent of ['explain','simple','example','plan','quiz']){
     const r=tutorReply({question:en?'Help me':'ساعدني',en,topic:m.id,intent});
