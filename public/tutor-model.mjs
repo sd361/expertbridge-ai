@@ -127,6 +127,8 @@ export function chooseTopic(q,pinned,previous=''){
  const hits=rankTopics(q),all=tutorCatalog(true).byId;
  if(pinned&&all.has(pinned))return pinned;
  const s=normalize(q);
+ const specific=hits.find(h=>all.get(h.id)?.advanced&&h.score>=14);
+ if(specific&&/ct saturation|تشبع|restrain|مقيد|phasor|فازور|dln|fsr|governor|windup|hart|iec 61850|iec 104|spinning reserve|احتياطي|unloader|positioner|cause.{0,4}effect|مطالبات|differential|تفاضل|reverse power|عكسي/.test(s))return specific.id;
  if(/\b(?:pms|scada)\b|نظام اداره القدره|بي ام اس|power management system/.test(s)){
   const ph=/operation|shift|timeout|alarm|ورديه|انذار/.test(s)?'operation':/construct|mapping|قناه|انشاء|تركيب/.test(s)?'construction':'commissioning';
   return ph+'-electrical-pms';
@@ -181,6 +183,7 @@ const concepts={
  'field-logic':['افصل بين أمر الخرج وإشارة الوضع. توافق الطلب والسماح مع الأمر لا يكفي لإثبات استجابة المعدة. حدّد نافذة زمنية لسجل الأحداث.','A command and position feedback are separate signals. Agreement between request, permissive and command alone cannot establish equipment response. Define a common event window.']
 };
 function concept(m,en,q){
+ if(m.advanced)return m.steps[0].notes;
  const key=m.group==='engineering'?m.id.split('-').at(-1):m.id;
  if(key==='pms'&&/\bdcs\b/i.test(q))return en?'A PMS focuses on electrical generation, distribution and load balance. A DCS coordinates process measurements and control loops. The systems can exchange signals, but their exact responsibilities depend on the design.':'يركّز PMS على التوليد والتوزيع وتوازن الأحمال الكهربائية، بينما ينسّق DCS قياسات العملية وحلقات التحكم. يمكنهما تبادل الإشارات وتختلف المهام باختلاف التصميم.';
  if(key==='kit-ct'&&/\b(?:vt|pt)\b/i.test(q))return en?'A CT scales current for an instrument or relay. A VT scales voltage. The two records use different units and ratios.':'محول CT يحوّل التيار إلى قيمة متناسبة للقياس أو الحماية، ومحول VT يحوّل الجهد. لكل واحد نسبة ووحدة مختلفة.';

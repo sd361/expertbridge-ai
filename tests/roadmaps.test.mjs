@@ -26,6 +26,8 @@ test('roadmaps cover every topic, calculator, course unit, case, asset and repor
   ...areas.map(a=>'practice-'+a.id),...areas.slice(0,6).map(a=>'field-'+a.id),
   ...equipment.flatMap(k=>['kit-'+k.id,...k.tests.map((_,i)=>'kit-'+k.id+'-'+i)]),'register','reports'
  ];
+ assert.equal(english.filter(m=>m.advanced).length,23);
+ expected.push(...english.filter(m=>m.advanced).map(m=>m.id));
  assert.equal(english.length,expected.length);
  assert.deepEqual(new Set(expected),new Set(byID.keys()));
  assert.deepEqual([...arByID.keys()],[...byID.keys()]);
@@ -61,7 +63,7 @@ test('each roadmap has a relevant question context, a valid source, activities a
     assert.notEqual(m.id,key);
     assert.ok(at(key),m.id+' to '+key);
    }
-   if(m.group!=='equipment')assert.equal(routeMap(m.source.split('/')),m.id);
+   if(m.group!=='equipment')assert.equal(routeMap(m.source.split('/')),m.parent||m.id);
    for(const path of [m.source,...m.steps.map(s=>s.route)].filter(Boolean)){
     const a=path.split('/');
     assert.ok(at(a[0]==='roadmap'?a[1]:routeMap(a)),path);
@@ -135,14 +137,14 @@ test('every roadmap renders in both languages with activity links and offline-sa
   assert.equal(ui.hub('constructor'),'-');
   const hub=ui.hub();
   assert.equal(hub.match(/class="rm-card"/g)?.length,english.length);
-  assert.equal(ui.hub('commissioning-electrical').match(/class="rm-card"/g)?.length,4);
+  assert.equal(ui.hub('commissioning-electrical').match(/class="rm-card"/g)?.length,8);
   for(const m of en?english:arabic){
    const html=ui.detail(m.id);
    assert.ok(html.includes(m.title)&&html.includes('"#'+m.source+'"'));
    assert.equal(html.includes('"#'+m.mentor+'"'),!standalone);
    assert.equal(html.includes('data-form="map-check"'),false);
    assert.match(html,/data-act="map-step"/);
-   if(m.group!=='equipment')assert.ok(ui.banner(m.source.split('/')).includes('#roadmap/'+m.id));
+   if(m.group!=='equipment')assert.ok(ui.banner(m.source.split('/')).includes('#roadmap/'+(m.parent||m.id)));
   }
  }
  const shell=readFileSync(new URL('../public/service.mjs',import.meta.url),'utf8');
@@ -175,7 +177,7 @@ test('skills assessment has a reachable bilingual page with all questions and no
  }
 });
 
-test('all 138 diagrams have one node per existing step plus assessment and preserve sequence',()=>{
+test('all 161 diagrams have one node per existing step plus assessment and preserve sequence',()=>{
  for(const en of [false,true]){
   const ui=roadmaps({t:(a,b)=>en?b:a,esc:s=>String(s??''),english:()=>en,standalone:false,viewer:()=>null,missing:()=>'-',
    btn:(act,txt,icon,css,id)=>'<button data-act="'+act+'" data-id="'+(id??'')+'">'+txt+'</button>',link:(url,text)=>'<a href="#'+url+'">'+text+'</a>'});

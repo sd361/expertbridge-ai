@@ -1,3 +1,4 @@
+import {engineeringSuite} from './engineering-suite.mjs';
 import {createContextChat} from './context-chat.mjs';
 import {validReleaseLink} from './release-model.mjs';
 import {operatorConsole} from './console.mjs';
@@ -300,7 +301,7 @@ async function render(top=false){
  if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
  chrome(section);
  fw.checkUser();ask.identity();desk.check();tutor.identity();em.identity();
- const routes={home,'site-agent':()=>maps.manager.page(),'knowledge-agent':()=>url().length>1?missing():maps.knowledge.page(),'edit-topic':()=>maps.editor(a,b),activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,'engineering-lab':()=>suite.lab(a),career:()=>suite.career(),'field-analysis':()=>suite.analysisPage(),'site-agent':()=>maps.manager.page(),'knowledge-agent':()=>url().length>1?missing():maps.knowledge.page(),'edit-topic':()=>maps.editor(a,b),activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
   const onlineOnly=['knowledge-agent','site-agent','edit-topic','expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
@@ -361,6 +362,7 @@ const ops=operatorConsole({t,esc,btn,link,viewer:()=>user,api,modal,toast,render
 const adminLink=()=>ops.staff()?link('admin',t('إدارة المنصة','Admin console'),'ShieldCheck','btn soft'):'';
 const em=expertMapUI({t,esc,api,viewer:()=>user,btn,link,go:dest=>go(dest),render,toast});
 const maps=roadmaps({config:()=>conf,api,t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
+const suite=engineeringSuite({t,esc,btn,link,maps});
 const contextChat=createContextChat({t,esc,link,btn,api,maps,viewer:()=>user,config:()=>conf,english:()=>en,modal,dialog,parts:url});
 const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:()=>user,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
@@ -402,6 +404,9 @@ async function click(act,id,el){
  if(act==='more')return modal(t('المزيد','More'),`<div class="stack more-actions">
   ${adminLink()}${installButton()}${expertMapAllowed(user)?link('expert-maps',t('خرائطي الخاصة','My private roadmaps'),'BookOpen','btn soft'):''}
   ${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','btn soft')}
+  ${link('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard','btn soft')}
+  ${link('career',t('مركز الاستعداد المهني','Career readiness'),'Target','btn soft')}
+  ${link('field-analysis',t('تحليل CSV','CSV analysis'),'Gauge','btn soft')}
   ${link('roadmaps',t('خرائط الإتقان','Mastery roadmaps'),'ListChecks','btn soft')}
   ${link('management',t('الإدارة والعقود','Management & contracts'),'BriefcaseBusiness','btn soft')}
   ${link('library',t('مكتبة التمارين','Practice library'),'LibraryBig','btn soft')}
@@ -422,7 +427,10 @@ async function click(act,id,el){
  if(act==='lang'){en=!en;save('eb-en',en);return render()}
  if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${t('مدرّب المنهج محلي. إذا اخترت نموذجاً سحابياً، يُرسل سؤالك مع موضوع الدراسة وآخر حوارين إلى المزوّد المعروض. لا تُرفق تقاريرك أو بيانات حسابك تلقائياً.','Course tutor runs locally. If you choose a cloud model, your question, learning topic and up to two prior exchanges go to the displayed provider. Reports and account details are never attached automatically.')}</p><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر. قراءات Fieldwise وسجل الإدارة ونتائج الحاسبات مؤقتة في التبويب. احتفظ بملفات التصدير بمكان خاص. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language and visitor results. Fieldwise readings, action register and calculators are temporary in this tab. Keep exports private. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
  if(act==='erase'){if(confirm(t('مسح التقدّم المحلي؟','Clear local progress?'))){local={};save('eb-learn',{});lab.erase();maps.clear();return render()}return}
- if(act==='account')return modal(esc(user.name),`<div class="stack">${adminLink()}${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','btn soft')}${ask.inboxLink()}${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
+ if(act==='account')return modal(esc(user.name),`<div class="stack">${adminLink()}${link('tutor',t('المساعد الذكي','AI tutor'),'Sparkles','btn soft')}
+  ${link('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard','btn soft')}
+  ${link('career',t('مركز الاستعداد المهني','Career readiness'),'Target','btn soft')}
+  ${link('field-analysis',t('تحليل CSV','CSV analysis'),'Gauge','btn soft')}${ask.inboxLink()}${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
  if(act==='logout'){await api('logout',{});syncSequence++;ops.forget();user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;conf.tutorLinked=false;tutor.identity();em.identity();dialog.close();return go('home')}
  if(act==='auth'||act==='guest'||act==='signup')return logForm(act==='auth'?'login':act==='guest'?'trial':act,id);
  if(act==='filter'){selected=id;return render()}
@@ -455,6 +463,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op==='engineering-sim'||op==='engineering-csv')return suite.submit(form);
  if(op==='context-chat')return contextChat.submit(form);
  if(op==='topic-save')return;
  if(op?.startsWith('adm-'))return ops.submit(form);
@@ -528,7 +537,7 @@ document.addEventListener('input',e=>{
   $('#dialArc').setAttribute('stroke-dasharray',scaled(current,0,100)+' 100');
  }
 });
-document.addEventListener('change',e=>{if(['at-topic','at-model'].includes(e.target.id))return tutor.input(e.target);if(e.target.id==='mg-restore')return desk.upload(e.target).catch(()=>toast(message('invalid')));if(e.target.matches('[data-fw-csv],[data-fw-import]'))fw.files(e.target)});
+document.addEventListener('change',e=>{if(e.target.id==='es-csv-file')return suite.file(e.target);if(['at-topic','at-model'].includes(e.target.id))return tutor.input(e.target);if(e.target.id==='mg-restore')return desk.upload(e.target).catch(()=>toast(message('invalid')));if(e.target.matches('[data-fw-csv],[data-fw-import]'))fw.files(e.target)});
 window.addEventListener('hashchange',()=>render(true));
 window.addEventListener('pagehide',()=>{call?.close();ops.forget()});
 // Don't leave a user list or a pending approval visible when switching accounts or tabs.

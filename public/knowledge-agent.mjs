@@ -1,7 +1,7 @@
 export const KNOWLEDGE_ID='owner-knowledge-v1';
 const norm=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[\u064b-\u065f\u0640]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/(^| )ال(?=[\p{Script=Arabic}]{3})/gu,'$1').trim();
 const groups=[['pms','power management','اداره الطاقه','اداره القدره'],['relay','relays','protection','ريليه','ريلي','حمايه'],['ct','current transformer','محول التيار'],['hart','هارت'],['plc','بي ال سي'],['dcs','دي سي اس'],['instrumentation','انسترومنت','انسترومنتيشن','اجهزه القياس'],['commissioning','كمشننك','كمشننج','التشغيل التجريبي'],['gas turbine','gtpp','توربين غازي','توربينات الغاز'],['contracts','contract','العقود','عقد'],['troubleshooting','fault','اعطال','تشخيص'],['pid','p id','بي اي دي'],['governor','governer','حوكمه السرعه','حاكم السرعه'],['reverse power','القدره العكسيه','عكس القدره']];
-const stop=new Set('what how the of is for and explain about please to in a an لي عن ما هو هي كيف شنو اشرح اريد ان في من علي على هذا هذه موضوع ال'.split(' '));
+const stop=new Set('what how the of is for and explain about please to in a an لي عن ما هو هي كيف شنو عندك اشرح اريد ان في من علي على هذا هذه موضوع ال'.split(' '));
 export function knowledgeSearch(items,question,limit=8){
  const q=norm(question);if(!q)return [];
  const words=[...new Set(q.split(' ').filter(w=>w.length>1&&!stop.has(w)))].slice(0,24);

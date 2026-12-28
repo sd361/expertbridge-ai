@@ -19,9 +19,21 @@ export function chatEvidence(items,question,scope='',step=-1,previous=''){
  if(scope&&/^(?:هذا|هاي|هاذا|شرح هذا|اشرح هذا|شنو هذا|what is this|explain this)[.؟?!\s]*$/i.test(clean))return scoped.filter(x=>x.index===step).slice(0,1);
  return [];
 }
+export function specialistDomain(item){
+ const id=item?.id||'';
+ if(/-electrical-|^kit-|^field-(protection|power)|^practice-(protection|power)/.test(id))return 'electrical';
+ if(/-instrumentation-|^lesson-loop|^field-(loop|logic)|^practice-(loop|logic)/.test(id))return 'instrumentation';
+ if(/-mechanical-|^field-pump|^practice-pump/.test(id))return 'mechanical';
+ if(/^mg-|^tool-|^register$|^practice-bids/.test(id))return 'management';
+ return 'general';
+}
+export function specialtyItems(items,specialty){
+ return specialty==='auto'||!['electrical','instrumentation','mechanical','management'].includes(specialty)?items:items.filter(x=>specialistDomain(x)===specialty);
+}
 export function createContextChat({t,esc,link,btn,api,maps,viewer,config,english,modal,dialog,parts}){
  let state=null,serial=0;
  const current=()=>viewer()?.uid||'';
+ const domainLabel=k=>({electrical:t('مختص الكهرباء والحماية','Electrical specialist'),instrumentation:t('مختص أجهزة القياس والتحكم','Instrumentation specialist'),mechanical:t('مختص الميكانيك والطاقة','Mechanical specialist'),management:t('مختص الإدارة والعقود','Contracts specialist'),general:t('مساعد عام','General tutor'),auto:t('تلقائي · حسب السؤال والموضوع','Auto · based on question and topic')})[k];
  function close(){serial++;state=null}
  function availableModels(){
   const c=config();return ['local',...(viewer()&&!viewer().trial&&c.ai?['openai']:[]),...(viewer()&&!viewer().trial&&c.tutorLinked?['router']:[])];
@@ -33,7 +45,7 @@ export function createContextChat({t,esc,link,btn,api,maps,viewer,config,english
   const scope=state.index.find(x=>x.id===state.scope&&x.index===state.step)||state.index.find(x=>x.id===state.scope);
   modal(t('اسأل ExpertBridge','Ask ExpertBridge'),`<section id="context-chat" class="cc stack">
    <div class="cc-context" id="cc-context"><span>${I('BookOpen',18)}</span><div><small>${t('سياق المحادثة','Conversation context')}</small><b>${esc(scope?.title||t('كل المنهج الهندسي والإداري','Entire curriculum'))}</b>${scope?.step?'<small>'+esc(scope.step)+'</small>':''}</div>${scope?btn('context-global',t('كل المنهج','All topics'),'','btn soft'):''}</div>
-   <div class="cc-controls"><label>${t('طريقة الإجابة','Answer mode')}<select id="cc-engine">${availableModels().map(k=>'<option value="'+k+'">'+(k==='local'?t('معرفة المنهج · محلي','Course knowledge · local'):k==='router'?'OpenRouter':'OpenAI')+'</option>').join('')}</select></label>${btn('context-reset',t('محادثة جديدة','New chat'),'Plus','bare')}</div>
+   <div class="cc-controls"><label>${t('التخصص المعرفي','Knowledge specialty')}<select id="cc-specialty">${['auto','electrical','instrumentation','mechanical','management'].map(k=>'<option value="'+k+'">'+domainLabel(k)+'</option>').join('')}</select></label><label>${t('طريقة الإجابة','Answer mode')}<select id="cc-engine">${availableModels().map(k=>'<option value="'+k+'">'+(k==='local'?t('معرفة المنهج · محلي','Course knowledge · local'):k==='router'?'OpenRouter':'OpenAI')+'</option>').join('')}</select></label>${btn('context-reset',t('محادثة جديدة','New chat'),'Plus','bare')}</div>
    <div id="cc-thread" class="cc-thread" role="log" aria-live="polite"><p class="cc-welcome">${t('هلا بيك! اسألني عن الموضوع المفتوح أو ابحث في المنهج، مثلاً: شنو عندك عن الريلي؟','Hi! Ask about the open topic or search the course, e.g. What can I learn about relays?')}</p></div>
    <form data-form="context-chat" class="cc-compose" autocomplete="off"><label for="cc-question">${t('سؤالك','Your question')}</label><textarea id="cc-question" name="question" rows="2" maxlength="700" required dir="auto" placeholder="${t('اكتب سؤالك هنا…','Type your question…')}"></textarea><button class="btn" type="submit">${I('Send',18)} ${t('إرسال','Send')}</button></form>
    <small class="cc-note">${t('البحث المحلي لا يرسل أسئلتك إلى أي مزود. اختيار نموذج خارجي يطلب تأكيداً قبل الإرسال. لا تكتب بيانات خاصة.','Local search sends no questions to a provider. External models require confirmation before sending. Omit private data.')}</small>
@@ -63,9 +75,11 @@ export function createContextChat({t,esc,link,btn,api,maps,viewer,config,english
   const engine=dialog.querySelector('#cc-engine')?.value||'local';
   if(!availableModels().includes(engine))return;
   const safe=!sensitive(q)&&!hazardous(q);
-  const hits=safe?chatEvidence(st.index,q,st.scope,st.step,st.previous):[];
+  const specialty=dialog.querySelector('#cc-specialty')?.value||'auto',index=specialtyItems(st.index,specialty);
+  const scope=specialty==='auto'?st.scope:index.some(x=>x.id===st.scope)?st.scope:'';
+  const hits=safe?chatEvidence(index,q,scope,scope?st.step:-1,st.previous):[];
   if(hits.length)st.previous=hits[0].id;
-  const row={question:safe?q:t('سؤال غير محفوظ لأسباب الخصوصية أو السلامة','Question not retained for privacy or safety'),answer:!safe?t('استخدم سؤالاً تعليمياً دون بيانات خاصة أو إجراءات خطرة على معدات فعلية.','Use a study question without private data or hazardous real-equipment instructions.'):hits.length?t('هذه أقرب المعلومات المنشورة في المنهج لسؤالك:','These are the closest published course explanations:'):t('لم أجد شرحاً مطابقاً. حدّد المصطلح أو استخدم زر كل المنهج، أو جرّب اسماً إنجليزياً.','No matching explanation found. Name a technical term, select all topics, or try its English name.'),evidence:hits.slice(0,2)};
+  const row={question:safe?q:t('سؤال غير محفوظ لأسباب الخصوصية أو السلامة','Question not retained for privacy or safety'),answer:!safe?t('استخدم سؤالاً تعليمياً دون بيانات خاصة أو إجراءات خطرة على معدات فعلية.','Use a study question without private data or hazardous real-equipment instructions.'):hits.length?t('هذه أقرب المعلومات المنشورة في المنهج لسؤالك:','These are the closest published course explanations:'):t('لم أجد شرحاً مطابقاً. حدّد المصطلح أو استخدم زر كل المنهج، أو جرّب اسماً إنجليزياً.','No matching explanation found. Name a technical term, select all topics, or try its English name.'),evidence:hits.slice(0,2),model:domainLabel(specialty==='auto'?(hits.length?specialistDomain(hits[0]):'general'):specialty)};
   st.rows.push(row);st.rows=st.rows.slice(-8);form.reset();paint();
   if(engine==='local'||!safe)return;
   const isOwner=viewer()?.staff==='owner'&&!viewer()?.trial;

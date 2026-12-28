@@ -105,7 +105,7 @@ const engineeringNodes={
  piping:[['رقم الخط والاتجاه والربط','Line identifier, direction and endpoints'],['مطابقة المخطط والسجل','Match drawing and register']]
 };
 export function graphLabels(m,en){
- if(m.edited)return m.steps.map(s=>s.title);
+ if(m.edited||m.advanced)return m.steps.map(s=>s.title);
  const n=+!!en,branch=m.id.split('-').slice(-1)[0],specific=m.group==='engineering'&&engineeringNodes[branch];
  return m.steps.map((s,i)=>specific&&i<2?specific[i][n]:s.title);
 }
@@ -285,7 +285,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
     <h3>${esc(r.title[+!!english()])}</h3><p>${esc(r.focus[+!!english()])}</p>
     <a class="btn soft" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${I('ArrowUpRight',17)} ${t('افتح المصدر الأصلي','Open original source')}</a>
    </article>`).join('')}</div>
-   <p class="rm-note">${t('روابط خارجية تم التحقق من توفرها في نتائج البحث بتاريخ 27 ديسمبر 2026. الوصف إرشادي من ExpertBridge؛ لا ننقل المقال أو الدورة. قد تتغير إتاحة المصدر. للفحوصات الفعلية اتبع المرجع المعتمد وإجراءات السلامة.','External links located in search on 27 Dec 2026. ExpertBridge provides reading guidance; articles and courses remain on the source sites. Availability may change. For actual tests follow approved references and safety procedures.')}</p>`;
+   <p class="rm-note">${t('روابط خارجية ظهرت في نتائج البحث بتاريخ 27–28 ديسمبر 2026. الوصف إرشادي من ExpertBridge؛ لا ننقل المقال أو الدورة. قد تتغير إتاحة المصدر. للفحوصات الفعلية اتبع المرجع المعتمد وإجراءات السلامة.','External links located in search on 27–28 Dec 2026. ExpertBridge provides reading guidance; articles and courses remain on the source sites. Availability may change. For actual tests follow approved references and safety procedures.')}</p>`;
   const title=t('المصادر والمراجعة الخارجية','External review & references');
   return compact?`<details class="rm-reference-panel rm-reference-compact"><summary>${I('BookOpen',20)} ${title} <bdi>${rows.length}</bdi></summary>${contents}</details>`:
    `<section class="rm-reference-panel" id="rm-references"><h2 tabindex="-1">${I('BookOpen',22)} ${title}</h2><p>${t('ماذا تراجع من هذه المصادر لتتوسع في هذا الموضوع؟','What should you review to deepen your knowledge of this topic?')}</p>${contents}</section>`;
@@ -369,7 +369,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const rows=g=>collections.find(x=>x.id===g)?.ids.map(k=>data().byId.get(k)).filter(Boolean)??topics.filter(m=>m.group===g||m.group==='engineering'&&(m.edited?.base||m.id).startsWith(g+'-'));
   const route=g=>'roadmaps/path-'+g;
   const tile=([g,title])=>{const ms=rows(g);return `<a href="#${route(g)}"><strong>${esc(title)}</strong><small>${ms.length} ${t('موضوع','topics')}</small>${arrow()}</a>`};
-  if(!section)return `<div class="rm study-home" id="path-content"><div class="study-intro"><h1>${esc(design.heading||t('شنو تريد تدرس؟','Choose a field'))}</h1>${link('roadmaps/ready',t('قبل دخول المشروع · ابدأ بالأساسيات','Start with project fundamentals'),'ListChecks','btn')}</div><h2>${t('مراحل المشروع','Project phases')}</h2><div class="study-tiles">${groups.slice(0,3).map(tile).join('')}</div><h2>${t('التخصصات والمهارات','Subjects and skills')}</h2><div class="study-tiles">${groups.slice(3).map(tile).join('')}</div></div><div id="path-results" hidden></div>`;
+  if(!section)return `<div class="rm study-home" id="path-content"><div class="study-intro"><h1>${esc(design.heading||t('شنو تريد تدرس؟','Choose a field'))}</h1>${link('roadmaps/ready',t('قبل دخول المشروع · ابدأ بالأساسيات','Start with project fundamentals'),'ListChecks','btn')}</div><div class="actions">${link('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard','btn soft')}${link('career',t('الاستعداد المهني','Career readiness'),'Target','btn soft')}${link('field-analysis',t('تحليل بيانات CSV','CSV analysis'),'Gauge','btn soft')}</div><h2>${t('مراحل المشروع','Project phases')}</h2><div class="study-tiles">${groups.slice(0,3).map(tile).join('')}</div><h2>${t('التخصصات والمهارات','Subjects and skills')}</h2><div class="study-tiles">${groups.slice(3).map(tile).join('')}</div></div><div id="path-results" hidden></div>`;
   const groupInfo=groups.find(([g])=>g===section);if(!groupInfo)return missing();
   const lanes=new Map();
   for(const m of rows(section)){
@@ -617,7 +617,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const id=page==='roadmap'||page==='roadmaps'&&a?.startsWith('ready-')||page==='tutor'?a||'':routeMap(parts);
   return {id,step:id===mapTopic&&Number.isInteger(mapSelection)?mapSelection:-1};
  }
- return {manager,knowledge,knowledgeItems,chatContext,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+ return {manager,knowledge,knowledgeItems,topics:()=>data().all,chatContext,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
 
 // Arabic field notes. Each row links a principle to its consequence and a common misreading.
@@ -671,6 +671,7 @@ motor:['افصل عزل الملف عن مقاومة نحاسه. القراءة 
 cable:['الاستمرارية دليل على وجود مسار موصل بين طرفين. تقييم العزل وتحديد هوية الموصل يحتاجان أدلة مستقلة.','تتأثر مقاومة العزل بالطول والحرارة. اذكر الموصل والمرجع وطول المقطع قبل مقارنة سجلين.','في موصل متجانس عند حرارة ثابتة تتناسب المقاومة مع الطول. 0.4 Ω على 200 m تعني 2 mΩ لكل متر.','طابق طرفي الكابل مع رقم الموصل والوجهة. تطابق اسم الكابل وحده لا يحسم هوية شعيرة بعينها.']
 };
 function readingRows(m,i,material){
+ if(m.advanced)return [['المفهوم وفلسفة التصميم',material.notes[0]]];
  const [prefix,k,j]=m.id.split('-'),check=material.isCheck;
  const n=check?0:i,s=m.steps[n],caseRow=m.steps[1],branch=m.id.split('-').at(-1);
  const alias={protection:'relay',logic:'controls',loop:'instruments',pump:'pumps',commission:'loops'};
