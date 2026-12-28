@@ -1,8 +1,8 @@
+import {structureOf,removeCollection} from './content-structure.mjs';
 const themes=['default','ocean','emerald','indigo'];
 export function layoutOf(doc){
  const d=doc?.layout||{};
- const sections=(Array.isArray(d.sections)?d.sections:[]).filter(s=>/^collection-[a-f0-9-]{36}$/.test(s?.id)&&typeof s.name==='string'&&Array.isArray(s.ids)).slice(0,20).map(s=>({id:s.id,name:s.name.slice(0,80),ids:[...new Set(s.ids.filter(id=>typeof id==='string'&&/^[a-z0-9-]{2,95}$/.test(id)))].slice(0,40)}));
- return {theme:themes.includes(d.theme)?d.theme:'default',heading:typeof d.heading==='string'?d.heading.slice(0,90):'',compact:d.compact===true,sections};
+ return {theme:themes.includes(d.theme)?d.theme:'default',heading:typeof d.heading==='string'?d.heading.slice(0,90):'',compact:d.compact===true,...structureOf(d)};
 }
 export function siteIntent(raw){
  const s=raw.trim().replace(/[.؟!]+$/,'').trim(),v=s.toLowerCase().replace(/[إأآ]/g,'ا').replace(/[\u064b-\u065f]/g,'');
@@ -59,7 +59,7 @@ export function siteAgent({t,btn,link,esc,owner,viewer,api,config,langKey,editAP
   const out=document.querySelector('#sa-result'),input=document.querySelector('#sa-input'),panel=document.querySelector('#sa-preview'),d=st.draft;
   const valid=()=>state===st&&owner()&&id()===st.who&&out.isConnected;
   if(op==='publish'){
-   if(d.sections.some(s=>!s.ids.length)){out.textContent=t('أضف موضوعاً لكل قسم قبل النشر.','Add at least one topic to each section.');return}
+   
    if(!confirm(t('نشر هذا التصميم والأقسام للطلاب؟','Publish this layout and collections?')))return;
    const r=await editAPI({op:'published',id:key,rev:st.rev,doc:{title:'Site layout',nodes:[{type:'layout'}],layout:d}});
    if(!valid())return;
@@ -77,7 +77,7 @@ export function siteAgent({t,btn,link,esc,owner,viewer,api,config,langKey,editAP
   const [sid,pos]=String(value||'').split('/'),s=d.sections.find(x=>x.id===sid);
   if(s){
    panel.innerHTML='';
-   if(op==='remove'){d.sections=d.sections.filter(x=>x!==s);out.innerHTML='';return preview()}
+   if(op==='remove'){removeCollection(d,s.id);out.innerHTML='';return preview()}
    if(op==='append'){const k=document.querySelector('#sa-select')?.value;if(k&&!s.ids.includes(k)&&s.ids.length<40)s.ids.push(k)}
    const i=Number(pos);
    if(op==='drop')s.ids.splice(i,1);
@@ -104,8 +104,8 @@ export function siteAgent({t,btn,link,esc,owner,viewer,api,config,langKey,editAP
    out.innerHTML=`<section class="panel"><h2>${rows.length} / ${topics().length}</h2><p>${t('الفحص يقيس طول الشرح واكتمال التمارين والمصادر. الدقة الهندسية تحتاج مراجعة بشرية.','Checks explanation length, exercises and references. Technical accuracy needs human review.')}</p>${rows.map(({m,issues})=>link('edit-topic/'+m.id,esc(m.series+' · '+m.title+' — '+issues.join('، ')),'','te-row')).join('')}</section>`;return
   }
   if(cmd.op==='section'){
-   if(d.sections.length>=20||cmd.value.length>80||d.sections.some(x=>x.name===cmd.value)){out.textContent=t('راجع الاسم أو عدد الأقسام.','Check section name or limit.');return}
-   const item={name:cmd.value,id:'collection-'+crypto.randomUUID(),ids:[]};d.sections.push(item);panel.innerHTML='';document.querySelector('#sa-sections').innerHTML=sectionRows();return picker(item)
+   if(d.sections.length>=40||cmd.value.length>80||d.sections.some(x=>x.name===cmd.value)){out.textContent=t('راجع الاسم أو عدد الأقسام.','Check section name or limit.');return}
+   const item={name:cmd.value,id:'collection-'+crypto.randomUUID(),ids:[],parent:'',hidden:false};d.sections.push(item);panel.innerHTML='';document.querySelector('#sa-sections').innerHTML=sectionRows();return picker(item)
   }
   if(['theme','heading','compact'].includes(cmd.op)){d[cmd.op]=typeof cmd.value==='string'?cmd.value.slice(0,90):cmd.value;out.innerHTML='';return preview()}
   out.textContent=t('اختر أمراً من الأمثلة أو اكتب «أنشئ قسم» متبوعاً بالاسم.','Pick a suggestion or type “Create section” followed by a name.');
