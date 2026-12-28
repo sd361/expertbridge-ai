@@ -1,3 +1,4 @@
+import {createContextChat} from './context-chat.mjs';
 import {validReleaseLink} from './release-model.mjs';
 import {operatorConsole} from './console.mjs';
 import {createTutor,consumeCallback} from './tutor-ui.mjs';
@@ -135,7 +136,7 @@ function chrome(section){
  <div class="wrap top">${brand}<div class="top-place">${I(items.find(x=>x[0]===active)?.[1]||'House',20)}${pageTitle}</div>
  ${active==='home'&&url().length<=3?directoryUI.searchBox():''}
  <div class="actions">${installButton()}${btn('lang',t('EN','عربي'),'Globe','bare lang')}${standalone?btn('offline-info',t('دون إنترنت','Offline'),'Info','bare offline-label'):user?btn('account',`<bdi>${esc(user.name||t('حسابي','Account'))}</bdi>`,'CircleUserRound','btn soft account'):btn('auth',t('تسجيل الدخول','Sign in'),'CircleUserRound','btn sign')}</div></div>`;
- $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.9</span>${standalone?'':btn('shell',shellStatus(),savedShell?'CheckCircle2':'Wifi','bare shell-status')}${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div>`;
+ $('#foot').innerHTML=`<div class="wrap row"><span dir="ltr">ExpertBridge AI &nbsp; · &nbsp; Fieldwise &nbsp; · &nbsp; Beta 0.9</span>${standalone?'':btn('shell',shellStatus(),savedShell?'CheckCircle2':'Wifi','bare shell-status')}${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div><button type="button" class="cc-launch" data-act="context-open" aria-haspopup="dialog" aria-label="${t('اسأل ExpertBridge داخل التطبيق','Ask ExpertBridge inside the app')}">${I('Sparkles',23)}<span>${t('اسأل المساعد','Ask assistant')}</span></button>`;
 }
 function gallery(){
  return `<div class="grid">${courses.filter(c=>selected==='all'||selected===c.category).map(c=>{
@@ -292,6 +293,7 @@ async function downloads(){
 async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
  if(call){call.close();call=null}
+ contextChat.close();
  $('#dialog').close?.();
  if(section!=='admin')ops.forget();
  if($('#dialog').querySelector?.('.op-confirm'))$('#dialog').replaceChildren();
@@ -316,6 +318,7 @@ async function render(top=false){
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
 const dialog=$('#dialog');
+dialog.addEventListener('close',()=>{if(!dialog.open){contextChat.close();if(dialog.querySelector('#context-chat'))dialog.replaceChildren()}});
 function modal(title,body){
  dialog.innerHTML=`<div class="row"><h2 id="dialogTitle">${title}</h2>${btn('close',t('إغلاق','Close'),'X','bare')}</div>${body}<p class="red" id="formError" role="alert"></p>`;
  if(!dialog.open)dialog.showModal();
@@ -358,6 +361,7 @@ const ops=operatorConsole({t,esc,btn,link,viewer:()=>user,api,modal,toast,render
 const adminLink=()=>ops.staff()?link('admin',t('إدارة المنصة','Admin console'),'ShieldCheck','btn soft'):'';
 const em=expertMapUI({t,esc,api,viewer:()=>user,btn,link,go:dest=>go(dest),render,toast});
 const maps=roadmaps({config:()=>conf,api,t,esc,btn,link,english:()=>en,viewer:()=>user,standalone,missing});
+const contextChat=createContextChat({t,esc,link,btn,api,maps,viewer:()=>user,config:()=>conf,english:()=>en,modal,dialog,parts:url});
 const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:()=>user,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
 const directoryUI=directory({t,tr,btn,link,english:()=>en});
@@ -371,6 +375,8 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act==='context-open')return contextChat.open();
+ if(act.startsWith('context-'))return contextChat.action(act.slice(8));
  if(act.startsWith('ka-'))return maps.knowledge.act(act.slice(3),id);
  if(act.startsWith('sa-'))return maps.manager.act(act.slice(3),id);
  if(act.startsWith('te-'))return maps.editAction(act.slice(3),el);
@@ -449,6 +455,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op==='context-chat')return contextChat.submit(form);
  if(op==='topic-save')return;
  if(op?.startsWith('adm-'))return ops.submit(form);
  if(op?.startsWith('tutor-'))return tutor.submit(form);

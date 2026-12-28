@@ -85,3 +85,15 @@
 }
 @media(max-width:375px){.at-pickers{grid-template-columns:minmax(0,1fr)}.at-pickers label{grid-template-columns:1fr 2fr;align-items:center}.at-head .bare svg{display:none}}
 @media print{.at{display:none}}
+
+/* Contextual chat: keep the reader on the current lesson. */
+.cc-launch{position:fixed;z-index:9;inset-inline-end:clamp(16px,3vw,38px);bottom:26px;display:flex;align-items:center;gap:9px;padding:13px 20px;border:1px solid #0d756b;border-radius:999px;background:#123e49;color:white;box-shadow:0 8px 26px #123e4940;font:600 15px Bridge,Arial;cursor:pointer}
+.cc-launch:hover,.cc-launch:focus-visible{background:#09695f;outline:2px solid #86d8ce;outline-offset:3px}
+dialog:has(#context-chat){width:min(740px,94vw);max-height:92dvh;padding:clamp(14px,2vw,25px)}
+.cc{gap:13px;min-width:0}.cc-context{background:#eff8f6;border:1px solid #cae6e0;padding:12px;border-radius:12px;display:flex;gap:10px;align-items:center}.cc-context div{flex:1;min-width:0;display:grid;gap:3px}.cc-context small{font-size:13px;color:#496a70}.cc-context b{overflow-wrap:anywhere}
+.cc-controls,.cc-compose{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.cc-controls label{flex:1;min-width:160px}.cc-controls select{width:100%;font-size:15px}
+.cc-thread{max-height:min(46dvh,460px);min-height:138px;overflow:auto;overscroll-behavior:contain;background:#f5f8fa;border:1px solid #e2e9ed;border-radius:13px;padding:12px;scrollbar-width:thin}
+.cc-welcome{color:var(--muted);margin:5px 1px}.cc-turn{display:grid;gap:8px;margin-bottom:14px}.cc-me{background:#dcefeb;color:#153d43;padding:10px 14px;border-radius:13px 13px 4px 13px;max-width:85%;justify-self:end;overflow-wrap:anywhere}.cc-reply{background:white;border:1px solid #dae6e9;border-radius:13px;padding:12px;min-width:0;overflow-wrap:anywhere}.cc-reply>strong{display:flex;gap:7px;align-items:center;color:#13695e;font-size:14px}.cc-reply p,.cc-source p{white-space:pre-line;line-height:1.75;margin:7px 0;font-size:15px}
+.cc-source{border-top:1px solid #e0e9ed;padding-top:10px;margin-top:10px}.cc-source strong{font-size:14px}.cc-source a{font-size:13px}.cc-compose label{flex-basis:100%;font-size:14px}.cc-compose textarea{flex:1;min-width:0;resize:vertical;font-size:16px}.cc-compose button{min-height:44px}.cc-note{font-size:12px;color:var(--muted);line-height:1.6}
+@media(max-width:1000px){.cc-launch{bottom:calc(90px + env(safe-area-inset-bottom));inset-inline-end:14px;padding:12px 14px}}
+@media(max-width:520px){.cc-launch span{display:none}.cc-launch{width:49px;height:49px;justify-content:center;padding:0}.cc-thread{max-height:37dvh}.cc-controls .bare,.cc-context .btn{font-size:12px}.cc-context{align-items:flex-start}}

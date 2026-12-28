@@ -177,7 +177,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  function knowledgeItems(){
   return [...data().all,...readyItems()].flatMap(m=>{
    const d=m.edited||seed(m),ready=m.id.startsWith('ready-');
-   return d.nodes.map((n,i)=>({id:m.id,title:m.title,step:n.title||m.title,section:m.series||t('جاهزية المشروع','Project readiness'),route:(ready?'roadmaps/':'roadmap/')+m.id,
+   return d.nodes.map((n,i)=>({id:m.id,index:i,title:m.title,step:n.title||m.title,explanation:n.notes||n.body||'',section:m.series||t('جاهزية المشروع','Project readiness'),route:(ready?'roadmaps/':'roadmap/')+m.id,
     text:[m.goal,n.notes,n.body,n.record,n.hint].filter(Boolean).join('\n\n'),
     sources:[...customSources(n.links),...customSources(d.sources),...(d.replace?[]:referencesFor(d.base||m.id))].filter(s=>safeURL(s.url)).slice(0,4).map(s=>({url:safeURL(s.url),label:s.title[+!!english()]||s.provider}))}));
   });
@@ -612,7 +612,12 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   form.querySelector('.rm-try').textContent=empty?t('أدخل إجابة.','Enter an answer.'):Number(form.dataset.attempted)>1?t('راجع الطريقة. ','Check the reasoning. ')+m.check.why:
    m.check.options?t('جرّب مرة أخرى. حدّد الدليل الذي يدعم كل خيار.','Try again. Identify what evidence supports each option.'):t('جرّب مرة أخرى. راجع المعطيات والوحدات واكتب الرقم فقط.','Try again. Check the inputs and units, then enter only the number.');
  }
- return {manager,knowledge,knowledgeItems,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+ function chatContext(parts){
+  const [page,a]=parts;
+  const id=page==='roadmap'||page==='roadmaps'&&a?.startsWith('ready-')||page==='tutor'?a||'':routeMap(parts);
+  return {id,step:id===mapTopic&&Number.isInteger(mapSelection)?mapSelection:-1};
+ }
+ return {manager,knowledge,knowledgeItems,chatContext,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
 
 // Arabic field notes. Each row links a principle to its consequence and a common misreading.
