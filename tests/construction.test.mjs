@@ -5,10 +5,10 @@ import {constructionIds,constructionSupplement} from '../public/construction-cur
 import {referencesFor,nodeLearning} from '../public/references.mjs';
 import {tutorReply} from '../public/tutor-model.mjs';
 import {roadmaps,graphNodes} from '../public/roadmaps.mjs';
-test('32 new construction equipment roadmaps cover every construction branch with four independent stages and a case',()=>{
+test('33 new construction equipment roadmaps cover every construction branch with four independent stages and a case',()=>{
  for(const en of [false,true]){
   const all=curriculum(en),guides=all.filter(x=>x.constructionGuide),by=new Map(all.map(x=>[x.id,x]));
-  assert.equal(guides.length,32);
+  assert.equal(guides.length,33);
   assert.deepEqual(new Set(guides.map(x=>x.id)),new Set(constructionIds));
   const parents=all.filter(m=>m.id.startsWith('construction-')&&!m.parent);
   assert.equal(parents.length,12);
