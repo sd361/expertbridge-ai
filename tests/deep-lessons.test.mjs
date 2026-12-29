@@ -21,7 +21,7 @@ test('all specialist nodes have unique expanded bilingual explanations and intac
 });
 test('all 36 foundational engineering roadmaps expose extended topic explanations and practice',()=>{
  for(const en of [false,true]){
-  const a=curriculum(en),core=a.filter(m=>m.group==='engineering'&&!m.advanced&&!m.pmsStudy&&!m.turbineStudy&&!m.constructionGuide);
+  const a=curriculum(en),core=a.filter(m=>m.group==='engineering'&&!m.advanced&&!m.pmsStudy&&!m.turbineStudy&&!m.constructionGuide&&!m.generatorStudy);
   assert.equal(core.length,36);
   const ui=roadmaps({t:(a,b)=>en?b:a,english:()=>en,viewer:()=>({uid:'test',staff:'owner'}),link:(r,s)=>'<a href="#'+r+'">'+s+'</a>',btn:()=>'',esc:String,missing:()=>'DENIED'});
   const items=ui.knowledgeItems();

@@ -6,10 +6,10 @@ import {roadmaps} from '../public/roadmaps.mjs';
 import {tutorReply} from '../public/tutor-model.mjs';
 const ready=['roles','induction','permit','drawings','revision','units','materials','quality','planning','report','interface','handover'];
 const create=en=>roadmaps({t:(a,b)=>en?b:a,english:()=>en,viewer:()=>({uid:'test',staff:'owner'}),link:(r,s)=>'<a href="#'+r+'">'+s+'</a>',btn:()=>'',esc:String,missing:()=>'DENIED'});
-test('all 732 learning nodes and 12 readiness lessons have distinct bilingual expanded material and knowledge indexing',()=>{
+test('all 792 learning nodes and 12 readiness lessons have distinct bilingual expanded material and knowledge indexing',()=>{
  for(const en of [false,true]){
   const ui=create(en),items=ui.knowledgeItems(),all=curriculum(en),allNotes=[];
-  assert.equal(all.length,223);
+  assert.equal(all.length,243);
   for(const m of all){
    for(let i=0;i<m.steps.length;i++){
     const depth=lessonDepth(m,i,en);
@@ -21,8 +21,8 @@ test('all 732 learning nodes and 12 readiness lessons have distinct bilingual ex
    assert.equal(lessonDepth(m,m.steps.length,en),'');
    assert.ok(ui.detail(m.id).includes(lessonDepth(m,0,en).split('\n\n')[0]),m.id);
   }
-  assert.equal(allNotes.length,732);
-  assert.equal(new Set(allNotes).size,732);
+  assert.equal(allNotes.length,792);
+  assert.equal(new Set(allNotes).size,792);
   for(const key of ready){
    const id='ready-'+key,d=lessonDepth({id},0,en);
    assert.ok(d.length>100&&items.find(x=>x.id===id).text.includes(d),id);

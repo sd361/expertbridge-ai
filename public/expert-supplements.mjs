@@ -1,3 +1,4 @@
+import {generatorIds,generatorSupplement} from './generator-protection.mjs';
 import {turbineIds,turbineSupplement} from './turbine-curriculum.mjs';
 import {pmsIds,pmsSupplement} from './pms-curriculum.mjs';
 import {constructionIds,constructionSupplement} from './construction-curriculum.mjs';
@@ -197,8 +198,8 @@ for(const line of [rows,...extras].join('\n').trim().split('\n').filter(Boolean)
  if(localized.some(p=>p.length!==2||p.some(x=>!x.trim())))throw Error('Invalid translation: '+parts[0]);
  catalog.set(parts[0],localized);
 }
-export const reviewedTopicIds=Object.freeze([...catalog.keys(),...constructionIds,...pmsIds,...turbineIds]);
+export const reviewedTopicIds=Object.freeze([...catalog.keys(),...constructionIds,...pmsIds,...turbineIds,...generatorIds]);
 export function expertSupplement(id,en=false){
- const row=catalog.get(id); if(!row)return constructionSupplement(id,en)||pmsSupplement(id,en)||turbineSupplement(id,en);
+ const row=catalog.get(id); if(!row)return constructionSupplement(id,en)||pmsSupplement(id,en)||turbineSupplement(id,en)||generatorSupplement(id,en);
  const [note,question,answer]=row.map(p=>p[en?1:0]);return {note,question,answer};
 }

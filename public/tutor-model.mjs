@@ -129,6 +129,9 @@ export function chooseTopic(q,pinned,previous=''){
  const hits=rankTopics(q),all=tutorCatalog(true).byId;
  if(pinned&&all.has(pinned))return pinned;
  const s=normalize(q);
+ const generatorCodes=[[/\b87g\b/,'87g'],[/\b64g\b/,'64g'],[/\b59n\b/,'59n'],[/\b64f\b/,'64f'],[/\b50bf\b/,'50bf'],[/\b50\s*\/\s*27\b/,'50-27'],[/\b50\s*\/\s*51\b|\b51v\b/,'50-51'],[/\b81[uo]\b/,'81'],[/\b27\s*\/\s*59\b/,'27-59'],[/\bansi\s*40\b/,'40'],[/\bansi\s*24\b/,'24'],[/\bansi\s*78\b/,'78'],[/\bansi\s*46\b/,'46'],[/\bansi\s*49\b/,'49'],[/\bansi\s*86\b/,'86'],[/\bansi\s*25\b/,'25']];
+ const gen=generatorCodes.find(([re,key])=>re.test(s)&&all.has('operation-electrical-relay-gen-'+key));
+ if(gen)return 'operation-electrical-relay-gen-'+gen[1];
  const pmsTopics=[
   [/under.?excitat|\buel\b|نقص الاثاره|انخفاض الاثاره|فقد الاثاره/,'operation-electrical-pms-study-underexcitation'],
   [/over.?excitat|\boel\b|زياده الاثاره|الاثاره الزايده/,'operation-electrical-pms-study-excitation'],
@@ -216,7 +219,7 @@ const concepts={
  'field-logic':['افصل بين أمر الخرج وإشارة الوضع. توافق الطلب والسماح مع الأمر لا يكفي لإثبات استجابة المعدة. حدّد نافذة زمنية لسجل الأحداث.','A command and position feedback are separate signals. Agreement between request, permissive and command alone cannot establish equipment response. Define a common event window.']
 };
 function concept(m,en,q){
- if(m.advanced||m.pmsStudy||m.turbineStudy)return m.steps[0].notes;
+ if(m.advanced||m.pmsStudy||m.turbineStudy||m.generatorStudy)return m.steps[0].notes;
  const key=m.group==='engineering'?m.id.split('-').at(-1):m.id;
  if(key==='pms'&&/\bdcs\b/i.test(q))return en?'A PMS focuses on electrical generation, distribution and load balance. A DCS coordinates process measurements and control loops. The systems can exchange signals, but their exact responsibilities depend on the design.':'يركّز PMS على التوليد والتوزيع وتوازن الأحمال الكهربائية، بينما ينسّق DCS قياسات العملية وحلقات التحكم. يمكنهما تبادل الإشارات وتختلف المهام باختلاف التصميم.';
  if(key==='kit-ct'&&/\b(?:vt|pt)\b/i.test(q))return en?'A CT scales current for an instrument or relay. A VT scales voltage. The two records use different units and ratios.':'محول CT يحوّل التيار إلى قيمة متناسبة للقياس أو الحماية، ومحول VT يحوّل الجهد. لكل واحد نسبة ووحدة مختلفة.';
@@ -274,7 +277,7 @@ export function tutorReply({question,en=false,topic='',previous='',intent='',ste
   return finish([goal,bullets(m.steps.map(s=>s.title+' — '+s.body)),t('اختبر نفسك بمسألة مستقلة ثم راجع بعد أسبوع.','Try the independent check, then revisit this in a week.')].join('\n\n'));
  }
  if(kind==='quiz')return {...finish(m.check.ask+(m.check.unit?' ('+m.check.unit+')':'')),quiz:true};
- if(m.pmsStudy||m.turbineStudy){
+ if(m.pmsStudy||m.turbineStudy||m.generatorStudy){
   if(kind==="example")return finish(m.steps.map(s=>s.body+" — "+s.hint).join("\n\n"));
   const selected=kind==="simple"?[m.steps[Math.min(step,m.steps.length-1)]]:m.steps;
   return finish(selected.map(s=>s.title+" — "+s.notes).join("\n\n")+(m.turbineStudy?"\n\n"+t("راجع المصادر المباشرة في خريطة الموضوع؛ الشرح عام والقيم والإعدادات الفعلية حسب دليل الطراز المعتمد.","See direct sources in the topic roadmap; this is general education, and actual settings depend on approved model documentation."):""));

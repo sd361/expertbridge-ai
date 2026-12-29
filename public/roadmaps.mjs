@@ -1,3 +1,4 @@
+import {generatorGroups} from './generator-protection.mjs';
 import {primerFor} from './learning-primers.mjs';
 import {learningVisual} from './learning-visuals.mjs';
 import {sourceLesson,sourceLessonText} from './reference-lessons.mjs';
@@ -113,7 +114,7 @@ const engineeringNodes={
  piping:[['رقم الخط والاتجاه والربط','Line identifier, direction and endpoints'],['مطابقة المخطط والسجل','Match drawing and register']]
 };
 export function graphLabels(m,en){
- if(m.edited||m.advanced||m.constructionGuide||m.pmsStudy||m.turbineStudy)return m.steps.map(s=>s.title);
+ if(m.edited||m.advanced||m.constructionGuide||m.pmsStudy||m.turbineStudy||m.generatorStudy)return m.steps.map(s=>s.title);
  const n=+!!en,branch=m.id.split('-').slice(-1)[0],specific=m.group==='engineering'&&engineeringNodes[branch];
  return m.steps.map((s,i)=>specific&&i<2?specific[i][n]:s.title);
 }
@@ -418,7 +419,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const guideLanes=new Map();
   for(const m of guides){const label=m.series.split(' · ').at(-1);if(!guideLanes.has(label))guideLanes.set(label,[]);guideLanes.get(label).push(m);}
   const guideBlock=construction&&guides.length?`<section class="construction-index"><h2>${t('دليل مهندس الموقع: المواد والتنصيب','Site engineer guide: materials & installation')}</h2><p>${t('اختر المعدة واتبع مراحل الاختيار والاستلام والتنصيب والفحص. كل موضوع يتضمن حالة عدم مطابقة وتمريناً عملياً.','Choose equipment and follow selection, receipt, installation and inspection. Each topic includes a nonconformity scenario and practical exercise.')}</p><div class="construction-flow"><span>1 · ${t('الاختيار','Selection')}</span><span>2 · MIR</span><span>3 · ${t('التنصيب','Installation')}</span><span>4 · WIR</span></div><div class="study-tree">${[...guideLanes].map(([label,list])=>`<section><h2>${esc(label)} <small>${list.length}</small></h2>${list.map(m=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):I('BookOpen',17)}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section>`).join('')}</div></section><h2>${t('المسارات الهندسية الأساسية والمتقدمة','Core and advanced engineering paths')}</h2>`:'';
-  return `<article class="rm study-path reader-catalog">${link(item.parent?route(item.parent):'home',t('الأقسام','Sections'),'House','bare')}<h1>${esc(groupInfo[1])}</h1>${owner()?link('content-manager',t('تعديل الأقسام والمواضيع','Manage sections & topics'),'ListChecks','btn soft'):''}${subSections}${available.some(m=>m.turbineStudy)?link('roadmaps/turbine-study',t('مسار التوربين الغازي الكامل وبنك الأسئلة','Complete gas turbine study path & question bank'),'BookOpen','btn soft'):''}${guideBlock}<div class="study-tree">${[...lanes].map(([label,list])=>`<section><h2>${esc(label)}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section>`).join('')}</div>${['management','library','practice','lessons'].includes(section)?link('activities/'+section,t('كل الأنشطة والأدوات','All activities and tools'),'BookOpen','bare'):''}</article>`;
+  return `<article class="rm study-path reader-catalog">${link(item.parent?route(item.parent):'home',t('الأقسام','Sections'),'House','bare')}<h1>${esc(groupInfo[1])}</h1>${owner()?link('content-manager',t('تعديل الأقسام والمواضيع','Manage sections & topics'),'ListChecks','btn soft'):''}${subSections}${['operation','construction','commissioning'].includes(section)?link('roadmaps/generator-protection',t('مسار حماية المولدات المتكامل','Generator Protection Engineering'),'BookOpen','btn soft'):''}${available.some(m=>m.turbineStudy)?link('roadmaps/turbine-study',t('مسار التوربين الغازي الكامل وبنك الأسئلة','Complete gas turbine study path & question bank'),'BookOpen','btn soft'):''}${guideBlock}<div class="study-tree">${[...lanes].map(([label,list])=>`<section><h2>${esc(label)}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section>`).join('')}</div>${['management','library','practice','lessons'].includes(section)?link('activities/'+section,t('كل الأنشطة والأدوات','All activities and tools'),'BookOpen','bare'):''}</article>`;
  }
  function quote(id,idx){
   const ready=readyItems().find(x=>x.id===id),m=ready?base().byId.get(ready.related):data().byId.get(id);
@@ -427,6 +428,10 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  }
  function offer(m,i,topic=m.id){
   return standalone?'':`<div class="study-offer">${m.edited?.price?`<strong>${t("سعر استرشادي","Indicative rate")} · ${esc(m.edited.price)} IQD</strong>`:""}${link(m.mentor+'/quote/'+topic+'/'+i,t('اطلب سعر مكالمة مدفوعة مع خبير','Request a paid call quote'),'Video','btn soft')}<small>${t('استفسار عن السعر والمدة فقط. لا حجز أو دفع تلقائي.','Ask for price and duration. No automatic booking or charge.')}</small></div>`;
+ }
+ function generatorIndex(){
+  const {byId}=data(),groups=generatorGroups.map(g=>({...g,maps:g.ids.map(id=>byId.get(id)).filter(m=>m&&isVisible(effectiveSection(m,layout()),layout()))})).filter(g=>g.maps.length);
+  return `<article class="rm study-path reader-catalog">${link('roadmaps/path-operation',t('التشغيل','Operation'),'','bare')}<h1>${t('حماية المولدات','Generator Protection Engineering')}</h1><p>${t('مسار من القياس والريليات إلى حماية الاستاتور والروتور والتنسيق والاختبارات. اختر الدرس أو تابع بالترتيب.','From measurement fundamentals through stator and rotor protection, coordination and functional testing. Choose a lesson or follow the sequence.')}</p><div class="study-tree">${groups.map(g=>`<section><h2>${esc(g.label[+!!english()])}</h2>${g.maps.map(m=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):I('BookOpen',18)}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section>`).join('')}</div></article>`;
  }
  function turbineIndex(){
   const list=data().all.filter(m=>m.turbineStudy&&isVisible(effectiveSection(m,layout()),layout()));
@@ -438,6 +443,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   if(section==='ready'||section?.startsWith('ready-'))return readyPage(section);
   if(section==='skills')return skills();
   if(section==='turbine-study')return turbineIndex();
+  if(section==='generator-protection')return generatorIndex();
   const {all}=data(),groups=sections(t);
   const phases=new Map();
   for(const m of all.filter(v=>v.group==='engineering')){
@@ -499,7 +505,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const material=nodeLearning(original,m.edited?(i===m.steps.length?original.steps.length:pos>=0&&pos<original.steps.length?pos:0):i),lang=+!!english();
   if(m.edited)material.sources=[...customSources(m.steps[i]?.links),...customSources(m.edited.sources),...(m.edited.replace?[]:material.sources)];
   const type={article:t('مقال','Article'),guide:t('دليل / وثائق','Guide / documentation'),video:t('فيديو','Video'),course:t('دورة · قد تتطلب تسجيل','Course · registration may be required'),catalog:t('كتالوج · قد يتطلب اشتراك','Catalog · membership may be required')};
-  const step=m.steps[i],isDetailed=m.advanced||m.turbineStudy||m.pmsStudy;
+  const step=m.steps[i],isDetailed=m.advanced||m.turbineStudy||m.pmsStudy||m.generatorStudy;
   let rows=m.edited?[[t('الشرح','Explanation'),step?.notes||m.goal||m.title]]:lang?[['Key idea',material.notes[1]]]:readingRows(m,i,material);
   if(!m.edited&&isDetailed&&!material.isCheck){
    const [intro,...explanation]=material.notes[lang].split('\n\n');
@@ -656,6 +662,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
     ${m.constructionGuide?`<p class="construction-topic-intro reader-note">${t('للتعلّم فقط؛ الفحص والقبول حسب وثائق المشروع المعتمدة.','Training only; inspection and acceptance follow approved project documents.')}</p>`:''}
     ${mapMode==='graph'?graph(m,v,next,related):`<div class="rm-cols reader-full"><div class="reader-full-head">${btn('map-view',t('العودة إلى درس واحد','Back to single lesson'),'','btn soft','graph')}</div><ol class="reader-units">${m.steps.map((step,i)=>stepCard(m,step,i,v)).join('')}${assessment(m,v)}</ol></div>`}
     <footer class="reader-footer">
+    ${(generatorGroups.some(g=>g.ids.includes(m.id))||m.id.endsWith('-electrical-relay')||m.id==='operation-electrical-relay-generator-suite')?link('roadmaps/generator-protection',t('مسار حماية المولدات المتكامل','Generator Protection Engineering'),'','bare'):''}
     ${link(m.source,t('النشاط المرتبط','Related activity'),'','bare')}
     ${(m.turbineStudy||m.id.endsWith('-turbines'))?link('roadmaps/turbine-study',t('مسار التوربين الكامل','Full turbine path'),'','bare'):''}
     ${v.count?btn('map-reset',t('إعادة التقدم','Reset progress'),'','bare'):''}
@@ -794,7 +801,7 @@ cable:['الاستمرارية دليل على وجود مسار موصل بين
 };
 function readingRows(m,i,material){
  if(m.constructionGuide)return [[material.isCheck?'التقييم التطبيقي':m.steps[i].title,material.notes[0]]];
- if(m.advanced||m.pmsStudy||m.turbineStudy)return [['المفهوم وفلسفة التصميم',material.notes[0]]];
+ if(m.advanced||m.pmsStudy||m.turbineStudy||m.generatorStudy)return [['المفهوم وفلسفة التصميم',material.notes[0]]];
  const [prefix,k,j]=m.id.split('-'),check=material.isCheck;
  const n=check?0:i,s=m.steps[n],caseRow=m.steps[1],branch=m.id.split('-').at(-1);
  const alias={protection:'relay',logic:'controls',loop:'instruments',pump:'pumps',commission:'loops'};

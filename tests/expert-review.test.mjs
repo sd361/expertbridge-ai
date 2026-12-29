@@ -7,9 +7,9 @@ const make=(en,staff='owner')=>roadmaps({t:(a,b)=>en?b:a,english:()=>en,viewer:(
 test('every published baseline topic has a distinct bilingual review and optional challenge',()=>{
  for(const en of [false,true]){
   const ui=make(en),items=ui.knowledgeItems(),ids=[...new Set(items.map(x=>x.id))];
-  assert.equal(items.length,744);assert.equal(ids.length,235);
+  assert.equal(items.length,804);assert.equal(ids.length,255);
   assert.deepEqual(new Set(reviewedTopicIds),new Set(ids));
-  assert.equal(new Set(ids.map(id=>expertSupplement(id,en).question)).size,235);
+  assert.equal(new Set(ids.map(id=>expertSupplement(id,en).question)).size,255);
   for(const id of ids){
    const r=expertSupplement(id,en);
    assert.ok(r.note.length>20&&r.question.length>10&&r.answer.length>10,id);
@@ -17,8 +17,8 @@ test('every published baseline topic has a distinct bilingual review and optiona
    const page=id.startsWith('ready-')?ui.hub(id):ui.detail(id);
    assert.ok(page.includes(r.note)&&page.includes(r.question)&&page.includes(r.answer),id);
   }
-  assert.equal(curriculum(en).length,223);
-  assert.equal((ui.reviewPage().match(/class="rm-review-row"/g)||[]).length,235);
+  assert.equal(curriculum(en).length,243);
+  assert.equal((ui.reviewPage().match(/class="rm-review-row"/g)||[]).length,255);
  }
 });
 test('review dashboard is owner-only, hides archived topic and flags owner-edited content',()=>{
@@ -26,6 +26,6 @@ test('review dashboard is owner-only, hides archived topic and flags owner-edite
  const ui=make(true);
  const m=curriculum(true)[0];
  ui.install([{id:m.id,lang:'en',state:'hidden'}]);
- assert.equal((ui.reviewPage().match(/class="rm-review-row"/g)||[]).length,234);
+ assert.equal((ui.reviewPage().match(/class="rm-review-row"/g)||[]).length,254);
  assert.ok(!ui.knowledgeItems().some(x=>x.id===m.id));
 });

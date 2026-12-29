@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {curriculum} from '../public/mastery.mjs';
 import {referencesFor,referenceCoverage,nodeLearning} from '../public/references.mjs';
 import {roadmaps} from '../public/roadmaps.mjs';
-const allowed=['new.abb.com','library.e.abb.com','www.pes-psrc.org','www.se.com','www.electrical-installation.org','www.eaton.com','www.cmp-products.com','www.te.com','api.grundfos.com','www.asme.org','static.weg.net','productinfo.se.com','www.realpars.com','selinc.com','www.megger.com','www.grundfos.com','www.atlascopco.com','www.energy.gov','www.siemens.com','www.interplaylearning.com','help.getmaintainx.com','www.pmi.org','www.worldbank.org','thedocs.worldbank.org','www.osha.gov','learnenglish.britishcouncil.org','www.postgresql.org','www.khanacademy.org','en.khanacademy.org','www1.eere.energy.gov','www.omicronenergy.com','www.nerc.com','iec61850.dvl.iec.ch','webstore.iec.ch','www.isa.org','www.fieldcommgroup.org','www.emerson.com','www.gevernova.com','cms-cdn.selinc.com','pubdocs.worldbank.org'];
+const allowed=['cache.industry.siemens.com','pes-psrc.org','sieportal.siemens.com','new.abb.com','library.e.abb.com','www.pes-psrc.org','www.se.com','www.electrical-installation.org','www.eaton.com','www.cmp-products.com','www.te.com','api.grundfos.com','www.asme.org','static.weg.net','productinfo.se.com','www.realpars.com','selinc.com','www.megger.com','www.grundfos.com','www.atlascopco.com','www.energy.gov','www.siemens.com','www.interplaylearning.com','help.getmaintainx.com','www.pmi.org','www.worldbank.org','thedocs.worldbank.org','www.osha.gov','learnenglish.britishcouncil.org','www.postgresql.org','www.khanacademy.org','en.khanacademy.org','www1.eere.energy.gov','www.omicronenergy.com','www.nerc.com','iec61850.dvl.iec.ch','webstore.iec.ch','www.isa.org','www.fieldcommgroup.org','www.emerson.com','www.gevernova.com','cms-cdn.selinc.com','pubdocs.worldbank.org'];
 test('every current topic has relevant pre-curated external resource metadata in both languages',()=>{
  const topics=curriculum(true),ar=curriculum(false);
- assert.equal(referenceCoverage(topics).topics,223);assert.equal(referenceCoverage(topics).covered,223);assert.ok(referenceCoverage(topics).sources>54);
+ assert.equal(referenceCoverage(topics).topics,243);assert.equal(referenceCoverage(topics).covered,243);assert.ok(referenceCoverage(topics).sources>54);
  assert.equal(referenceCoverage(ar).covered,ar.length);
  for(const m of topics){
   const sources=referencesFor(m.id);
@@ -31,12 +31,12 @@ test('all topic roadmaps render links securely and an appropriate source panel, 
    assert.match(html,/rm-reference-panel/);assert.match(html,/target="_blank" rel="noopener noreferrer"/);
    for(const r of referencesFor(m.id))assert.ok(html.includes(esc(r.url)),m.id);
   }
-  assert.match(maps.hub(),/223\/223/);
+  assert.match(maps.hub(),/243\/243/);
   assert.match(maps.banner(['stage','commissioning','electrical','pms']),/rm-reference-compact/);
  }
 });
 
-test('every one of the 955 study and assessment nodes has bilingual learning guidance and curated links',()=>{
+test('every one of the 1035 study and assessment nodes has bilingual learning guidance and curated links',()=>{
  let count=0;
  for(const m of curriculum(true))for(let i=0;i<=m.steps.length;i++){
   const n=nodeLearning(m,i);count++;
@@ -45,7 +45,7 @@ test('every one of the 955 study and assessment nodes has bilingual learning gui
   assert.equal(n.isCheck,i===m.steps.length);
   for(const r of n.sources)assert.ok(allowed.includes(new URL(r.url).hostname),m.id);
  }
- assert.equal(count,955);
+ assert.equal(count,1035);
  const pms=curriculum(true).find(m=>m.id==='commissioning-electrical-pms');
  assert.match(nodeLearning(pms,0).notes[1],/PMS/);
  assert.match(nodeLearning(pms,1).sources[0].url,/rtu/);
