@@ -8,9 +8,9 @@ header{box-shadow:0 1px 4px #102c4804}
 .brand img{width:42px}
 .top{min-height:76px;gap:10px}
 .top .actions{flex-wrap:nowrap;gap:8px}
-nav{gap:4px}
-nav a{font-size:14px;padding:10px 12px;color:#4c6276;gap:7px;border-radius:10px}
-nav [aria-current],nav a:hover,.more-nav.nav-current{color:#075b74;background:#e5f3f6}
+.rail nav{gap:4px}
+.rail nav a{font-size:14px;padding:10px 12px;color:#4c6276;gap:7px;border-radius:10px}
+.rail nav [aria-current],.rail nav a:hover,.more-nav.nav-current{color:#075b74;background:#e5f3f6}
 .more-nav{display:none}
 .panel,.card,.prompt{box-shadow:var(--shadow)}
 .btn{border-radius:11px}
@@ -104,26 +104,26 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
 .fw-doc summary{font-size:16px}
 #main [hidden]{display:none!important}
 @media(max-width:1249px){
- nav a{padding:9px 7px;font-size:14px;gap:5px}
+ .rail nav a{padding:9px 7px;font-size:14px;gap:5px}
  .top .btn{padding-inline:10px}
  .top{gap:6px}
  .brand{font-size:18px;gap:7px}.brand img{width:37px}
  .topic-link{gap:12px;padding:16px}
 }
 @media(min-width:1001px) and (max-width:1140px){
- nav a{font-size:13px;padding-inline:6px}
- nav a svg{width:16px}
+ .rail nav a{font-size:13px;padding-inline:6px}
+ .rail nav a svg{width:16px}
  .top .actions{gap:3px}.top .btn{font-size:13px}
  .brand{font-size:17px}
  .top .account bdi{max-width:56px}
 }
 @media(max-width:1000px){
  .top{min-height:66px}
- nav .nav-plan,nav .nav-courses,nav .nav-sessions{display:none}
- nav a,.more-nav{display:flex;position:relative;flex:1;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:bold;padding:7px 3px;max-width:130px;min-width:0;line-height:1.5;border-radius:11px}
+ .rail nav .nav-plan,.rail nav .nav-courses,.rail nav .nav-sessions{display:none}
+ .rail nav a,.more-nav{display:flex;position:relative;flex:1;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:bold;padding:7px 3px;max-width:130px;min-width:0;line-height:1.5;border-radius:11px}
  .more-nav{color:#49657c}
- nav .more-nav i{inset-inline-end:5px}
- nav{gap:3px;background:white;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
+ .rail nav .more-nav i{inset-inline-end:5px}
+ .rail nav{gap:3px;background:white;padding:7px 8px calc(7px + env(safe-area-inset-bottom))}
  .directory{--gap:12px;padding-top:22px}
  .dual b{font-size:18px}.dual small{font-size:13px}
  .topic-link{padding:14px;gap:12px;min-height:100px}
@@ -190,7 +190,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px soli
  .topic-name{display:block}.topic-name span{display:inline-block;margin-inline:6px}
  .topic-name strong{vertical-align:middle}
  .detail-name .topic-symbol{display:none}
- nav a,.more-nav{font-size:12px}
+ .rail nav a,.more-nav{font-size:12px}
  .top .account bdi{max-width:73px}
  .stage-switch a{font-size:13px}
  footer .wrap{flex-wrap:wrap;font-size:11px}

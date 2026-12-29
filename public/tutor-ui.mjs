@@ -1,5 +1,4 @@
 import {I} from './icons.mjs';
-import {sections} from './mastery.mjs';
 import {tutorCatalog,tutorReply,quizFeedback,replyLanguage,sensitive,hazardous,chooseTopic} from './tutor-model.mjs';
 
 const deviceOptions={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
@@ -126,15 +125,14 @@ export function createTutor({t,esc,btn,link,english,viewer,config,api,maps,progr
   identity();
   if(id&&!all().byId.has(id))return missing();
   if(id!==scope){clear();scope=id}
-  const groups=sections(t),m=all().byId.get(scope||active)||review();
-  const options=Object.entries(groups).map(([g,name])=>`<optgroup label="${esc(name)}">${all().all.filter(x=>x.group===g).map(x=>`<option value="${x.id}" ${x.id===scope?'selected':''}>${topicName(x)}</option>`).join('')}</optgroup>`).join('');
+  const m=all().byId.get(scope||active)||review();
   const title=scope?t('موضوعك','Your topic'):active?t('موضوع المحادثة','Conversation topic'):t('مقترح لك','Suggested for you');
   return `<div class="at" id="at-root">
    <div class="at-head"><div class="at-title"><span>${I('Sparkles',24)}</span><h1>${heading()}</h1></div>
     ${btn('tutor-clear',t('محادثة جديدة','New chat'),'Plus','bare')}</div>
    ${success?`<p role="status" class="at-status">${esc(success)}</p>`:''}
    <div class="at-grid"><div class="at-panel">
-    <div class="at-pickers"><label>${t('موضوع الدراسة','Study topic')}<select id="at-topic"><option value="">${t('تلقائي من السؤال','Auto-detect from question')}</option>${options}</select></label>
+    <div class="at-pickers"><div class="st-pick"><span>${t('موضوع الدراسة','Study topic')}</span>${btn('studio-pick',scope?esc(m.title):t('تلقائي من السؤال','Auto-detect from question'),'Search','btn plain')}</div>
     <label>${t('النموذج','Model')}<select id="at-model">${choices()}</select></label></div>
     ${conversation()}
    </div>
@@ -159,10 +157,6 @@ export function createTutor({t,esc,btn,link,english,viewer,config,api,maps,progr
    draft=el.value;
    $('#at-length').textContent=draft.length+' / 700';
    return;
-  }
-  if(el.id==='at-topic'){
-   if(el.value&& !all().byId.has(el.value))return;
-   return go(route(el.value));
   }
   if(el.id==='at-model'&&engineList().includes(el.value)&&el.value!==engine){
    const keep=draft;
