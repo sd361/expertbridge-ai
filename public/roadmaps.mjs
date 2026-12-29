@@ -1,3 +1,5 @@
+import {primerFor} from './learning-primers.mjs';
+import {learningVisual} from './learning-visuals.mjs';
 import {sourceLesson,sourceLessonText} from './reference-lessons.mjs';
 import {lessonDepth} from './lesson-depth.mjs';
 import {coreExplanation} from './deep-lessons.mjs';
@@ -401,7 +403,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const items=menuItems(design,t),groups=items.map(x=>[x.id,x.name]);
   const rows=g=>topicsInSection(g,topics,design);
   const route=g=>'roadmaps/path-'+g;
-  const tile=([g,title])=>{const ms=rows(g);return `<a href="#${route(g)}"><strong>${esc(title)}</strong><small>${ms.length} ${t('موضوع','topics')}</small>${arrow()}</a>`};
+  const tile=([g,title])=>{const ms=rows(g);return `<a href="#${route(g)}"><strong>${esc(title)}</strong><small>${ms.length} ${t('موضوع','topics')}</small></a>`};
   const roots=items.filter(x=>!x.parent&&isVisible(x.id,design)),phases=new Set(['construction','commissioning','operation']);
   if(!section)return `<div class="rm study-home" id="path-content"><div class="study-intro"><h1>${esc(design.heading||t('شنو تريد تدرس؟','Choose a field'))}</h1>${link('roadmaps/ready',t('قبل دخول المشروع · ابدأ بالأساسيات','Start with project fundamentals'),'ListChecks','btn')}</div><div class="actions">${link('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard','btn soft')}${link('career',t('الاستعداد المهني','Career readiness'),'Target','btn soft')}${link('field-analysis',t('تحليل بيانات CSV','CSV analysis'),'Gauge','btn soft')}${owner()?link('content-manager',t('إدارة الأقسام والمواضيع','Manage sections & topics'),'ListChecks','btn soft'):''}</div><h2>${t('مراحل المشروع','Project phases')}</h2><div class="study-tiles">${roots.filter(x=>phases.has(x.id)).map(x=>tile([x.id,x.name])).join('')}</div><h2>${t('التخصصات والمهارات','Subjects and skills')}</h2><div class="study-tiles">${roots.filter(x=>!phases.has(x.id)).map(x=>tile([x.id,x.name])).join('')}</div></div><div id="path-results" hidden></div>`;
   const groupInfo=groups.find(([g])=>g===section);if(!groupInfo||!isVisible(section,design))return missing();
@@ -415,8 +417,8 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   }
   const guideLanes=new Map();
   for(const m of guides){const label=m.series.split(' · ').at(-1);if(!guideLanes.has(label))guideLanes.set(label,[]);guideLanes.get(label).push(m);}
-  const guideBlock=construction&&guides.length?`<section class="construction-index"><h2>${t('دليل مهندس الموقع: المواد والتنصيب','Site engineer guide: materials & installation')}</h2><p>${t('اختر المعدة واتبع مراحل الاختيار والاستلام والتنصيب والفحص. كل موضوع يتضمن حالة عدم مطابقة وتمريناً عملياً.','Choose equipment and follow selection, receipt, installation and inspection. Each topic includes a nonconformity scenario and practical exercise.')}</p><div class="construction-flow"><span>1 · ${t('الاختيار','Selection')}</span><span>2 · MIR</span><span>3 · ${t('التنصيب','Installation')}</span><span>4 · WIR</span></div><div class="study-tree">${[...guideLanes].map(([label,list])=>`<section><h2>${esc(label)} <small>${list.length}</small></h2>${list.map(m=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):I('BookOpen',17)}</b><span>${esc(m.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div></section><h2>${t('المسارات الهندسية الأساسية والمتقدمة','Core and advanced engineering paths')}</h2>`:'';
-  return `<article class="rm study-path">${link(item.parent?route(item.parent):'home',t('الأقسام','Sections'),'House','bare')}<h1>${esc(groupInfo[1])}</h1>${owner()?link('content-manager',t('تعديل الأقسام والمواضيع','Manage sections & topics'),'ListChecks','btn soft'):''}${subSections}${available.some(m=>m.turbineStudy)?link('roadmaps/turbine-study',t('مسار التوربين الغازي الكامل وبنك الأسئلة','Complete gas turbine study path & question bank'),'BookOpen','btn soft'):''}${guideBlock}<div class="study-tree">${[...lanes].map(([label,list])=>`<section><h2>${esc(label)}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span>${esc(m.title)}</span>${arrow()}</a>`).join('')}</section>`).join('')}</div>${['management','library','practice','lessons'].includes(section)?link('activities/'+section,t('كل الأنشطة والأدوات','All activities and tools'),'BookOpen','bare'):''}</article>`;
+  const guideBlock=construction&&guides.length?`<section class="construction-index"><h2>${t('دليل مهندس الموقع: المواد والتنصيب','Site engineer guide: materials & installation')}</h2><p>${t('اختر المعدة واتبع مراحل الاختيار والاستلام والتنصيب والفحص. كل موضوع يتضمن حالة عدم مطابقة وتمريناً عملياً.','Choose equipment and follow selection, receipt, installation and inspection. Each topic includes a nonconformity scenario and practical exercise.')}</p><div class="construction-flow"><span>1 · ${t('الاختيار','Selection')}</span><span>2 · MIR</span><span>3 · ${t('التنصيب','Installation')}</span><span>4 · WIR</span></div><div class="study-tree">${[...guideLanes].map(([label,list])=>`<section><h2>${esc(label)} <small>${list.length}</small></h2>${list.map(m=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):I('BookOpen',17)}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section>`).join('')}</div></section><h2>${t('المسارات الهندسية الأساسية والمتقدمة','Core and advanced engineering paths')}</h2>`:'';
+  return `<article class="rm study-path">${link(item.parent?route(item.parent):'home',t('الأقسام','Sections'),'House','bare')}<h1>${esc(groupInfo[1])}</h1>${owner()?link('content-manager',t('تعديل الأقسام والمواضيع','Manage sections & topics'),'ListChecks','btn soft'):''}${subSections}${available.some(m=>m.turbineStudy)?link('roadmaps/turbine-study',t('مسار التوربين الغازي الكامل وبنك الأسئلة','Complete gas turbine study path & question bank'),'BookOpen','btn soft'):''}${guideBlock}<div class="study-tree">${[...lanes].map(([label,list])=>`<section><h2>${esc(label)}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section>`).join('')}</div>${['management','library','practice','lessons'].includes(section)?link('activities/'+section,t('كل الأنشطة والأدوات','All activities and tools'),'BookOpen','bare'):''}</article>`;
  }
  function quote(id,idx){
   const ready=readyItems().find(x=>x.id===id),m=ready?base().byId.get(ready.related):data().byId.get(id);
@@ -428,7 +430,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  }
  function turbineIndex(){
   const list=data().all.filter(m=>m.turbineStudy&&isVisible(effectiveSection(m,layout()),layout()));
-  return `<article class="rm study-path">${link('home',t('الأقسام','Sections'),'House','bare')}<h1>${t('التوربين الغازي · من الأساسيات إلى الخبرة','Gas turbine · fundamentals to advanced')}</h1><p>${t('بنك أسئلة هندسية مع تفسير وأمثلة ومراجع عامة وتمارين. اتبع المسار بالترتيب أو اختر أي موضوع.','Engineering question bank with explanations, examples, public references and exercises. Follow the sequence or choose any topic.')}</p><div class="study-tree"><section><h2>${t('مسار التوربين الغازي','Gas turbine study path')}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span>${esc(m.title)}</span>${arrow()}</a>`).join('')}</section></div></article>`;
+  return `<article class="rm study-path">${link('home',t('الأقسام','Sections'),'House','bare')}<h1>${t('التوربين الغازي · من الأساسيات إلى الخبرة','Gas turbine · fundamentals to advanced')}</h1><p>${t('بنك أسئلة هندسية مع تفسير وأمثلة ومراجع عامة وتمارين. اتبع المسار بالترتيب أو اختر أي موضوع.','Engineering question bank with explanations, examples, public references and exercises. Follow the sequence or choose any topic.')}</p><div class="study-tree"><section><h2>${t('مسار التوربين الغازي','Gas turbine study path')}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section></div></article>`;
  }
  function hub(section=''){
   checkOwner();
@@ -489,7 +491,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const cards=sourceLesson(m,i,!!english());
   if(!cards.length)return '';
   const access={page:t('مادة متاحة للمراجعة','Accessible material reviewed'),excerpt:t('مقتطف علمي متاح','Available technical excerpt'),scope:t('نطاق دليل / معيار أو دورة، ليس النص الكامل','Public scope / syllabus, not full text')};
-  return `<div class="rm-cited-lesson"><h3>${t('الشرح العلمي المبني على المصادر','Source-based explanation')}</h3>${cards.map(c=>`<section><p dir="auto">${esc(c.body)}</p><div class="rm-citation"><small>${esc(access[c.mode])}</small><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.provider)} · ${esc(c.title[+!!english()])}</a></div></section>`).join('')}<small class="rm-note">${t('صياغة تعليمية أصلية من المادة المتاحة بتاريخ 28-12-2026 مع شرح مكمل. لا يُنسب المثال التدريبي أو إعداد موقع إلى المرجع.','Original educational synthesis from available material reviewed 2026-12-28 with supplementary explanation. Practice examples and site settings are not attributed to the reference.')}</small></div>`;
+  return `<div class="rm-cited-lesson"><h3>${t('ما الذي تؤيده المراجع؟','What the references support')}</h3>${cards.map(c=>`<section><p dir="auto">${esc(c.body)}</p><div class="rm-citation"><small>${esc(access[c.mode])}</small><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.provider)} · ${esc(c.title[+!!english()])}</a></div></section>`).join('')}<small class="rm-note">${t('صياغة تعليمية أصلية من المادة المتاحة بتاريخ 28-12-2026 مع شرح مكمل. لا يُنسب المثال التدريبي أو إعداد موقع إلى المرجع.','Original educational synthesis from available material reviewed 2026-12-28 with supplementary explanation. Practice examples and site settings are not attributed to the reference.')}</small></div>`;
  }
  function nodeStudy(m,i){
   const original=base().byId.get(m.edited?.base)||m;
@@ -516,10 +518,21 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
    const parts=[['Learning objective',m.goal],['Evidence to consider',step?.record]];
    for(const [label,value] of parts)if(value&&!rows.some(r=>r[1]===value))rows.push([label,value]);
   }
-  return `<div class="rm-node-study" data-node-study="${i}">${material.isCheck?'':citedLesson(m,i)}<div class="rm-node-explanation">${rows.map(([label,value])=>`<section><strong>${esc(label)}</strong><p dir="auto">${esc(value)}</p></section>`).join('')}</div>
-   <details open class="rm-reading-links"><summary>${I('BookOpen',17)} ${t('مراجع إضافية للتوسع','Additional reading')}</summary><div class="rm-node-resources">
-   ${material.sources.map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span><bdi>${esc(r.provider)}</bdi> · ${type[r.kind]}</span><b>${esc(r.title[lang])}</b><small>${esc(r.focus[lang])}</small>${I('ArrowUpRight',17)}</a>`).join('')}
-   <small class="rm-note">${t('هذه روابط إضافية، وقد يغطي كل مرجع جزءاً من العقدة فقط. بعض الروابط لم يكن نصها متاحاً أثناء المراجعة؛ الدورات والفيديوهات حسب إتاحة المصدر.','These are supplementary links; some cover only part of the node. Some texts were unavailable during review; courses and videos depend on availability.')}</small></div></details>${offer(m,i)}</div>`;
+  const cleanRows=rows.filter((r,j)=>r[1]&&rows.findIndex(x=>x[1]===r[1])===j);
+  const primer=primerFor(m,i,english());
+  const main=primer?[t('شرح مبسط','Plain-language explanation'),primer]:cleanRows[0],rest=primer?cleanRows:cleanRows.slice(1);
+  const renderRow=([label,value],heading=true)=>`<section class="study-reading-row">${heading?`<h3>${esc(label)}</h3>`:''}<p dir="auto">${esc(value)}</p></section>`;
+  const sources=!m.edited&&(isDetailed||m.constructionGuide)?referencesFor(m.id):material.sources;
+  const direct=material.isCheck?'':citedLesson(m,i);
+  const body=`<div class="rm-node-study" id="study-reading-${i}" data-node-study="${i}">
+    ${main?`<section class="study-core"><span class="study-section-label">${I('BookOpen',18)} ${t('ابدأ بالفكرة','Start with the concept')}</span>${renderRow(main,false)}</section>`:''}
+    ${!material.isCheck&&!m.edited?learningVisual(m,i,!!english(),esc):''}
+    ${rest.length?`<section class="study-reading"><h3 class="study-section-label">${I('ListChecks',18)} ${t('التفسير الهندسي والتطبيق','Engineering explanation & application')}</h3><div class="rm-node-explanation">${rest.map(r=>renderRow(r)).join('')}</div></section>`:''}
+   </div>`;
+  const refs=direct||sources.length?`<details id="study-sources-${i}" class="rm-reading-links study-sources"><summary>${I('BookOpen',19)} <span>${t('المصادر العلمية والقراءة الإضافية','Scientific sources & further reading')}</span></summary>${direct}<div class="rm-node-resources">
+    ${sources.map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer"><span><bdi>${esc(r.provider)}</bdi> · ${type[r.kind]}</span><b>${esc(r.title[lang])}</b><small>${esc(r.focus[lang])}</small>${I('ArrowUpRight',17)}</a>`).join('')}
+    <small class="rm-note">${t('قد يغطي المرجع جزءاً من الموضوع فقط، وبعض النصوص غير متاحة بالكامل.','Some references cover only part of the topic and may not be available in full.')}</small></div></details>`:'';
+  return {body,refs};
  }
  function constructionChecklist(m,i){
   if(!m.constructionGuide)return '';
@@ -532,26 +545,31 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   return `<fieldset class="construction-checklist"><legend>${t('قائمة تحقق تدريبية','Practice inspection checklist')}</legend>${rows.map((x,j)=>`<label><input type="checkbox" id="construction-check-${i}-${j}"><span>${esc(x)}</span></label>`).join('')}<small>${t('ضع علامة بعد مراجعة المثال فقط. العلامات مؤقتة، وليست سجل فحص أو توقيع اعتماد. استخدم نقاط الفحص الخاصة بالمعدة أعلاه.','Tick after reviewing the example only. Checks are temporary, not an inspection record or acceptance signature. Use equipment-specific points above.')}</small></fieldset>`;
  }
  function stepCard(m,s,i,v){
-  const done=i<v.count,active=i===v.count;
+  const done=i<v.count,active=i===v.count,studyContent=nodeStudy(m,i);
   const label=s.route.startsWith('roadmap/')?t('تدرّب على البند','Study this field'):s.route.startsWith('lab/')?t('حل الحالة','Open case'):s.route.startsWith('management/register')?t('افتح السجل','Open register'):s.route.startsWith('management/tools/')?t('جرّب الحاسبة','Try calculator'):t('افتح التطبيق العملي','Open activity');
   return `<li class="rm-step${active?' rm-now':''}${done?' rm-done':''}" ${active?'aria-current="step"':''}>
    <span class="rm-pin">${done?I('Check',18):i+1}</span>
    <div class="rm-block">
     <h2 tabindex="-1" id="rm-heading-${i}">${esc(graphLabels(m,!!english())[i])}</h2>
-    ${nodeStudy(m,i)}
+    <nav class="study-jump" aria-label="${t('انتقل داخل الدرس','Jump within this lesson')}">${btn('map-section',t('الشرح','Explanation'),'BookOpen','bare','reading-'+i)}${btn('map-section',t('التمرين','Practice'),'Target','bare','practice-'+i)}${studyContent.refs?btn('map-section',t('المصادر','Sources'),'ListChecks','bare','sources-'+i):''}</nav>
+    ${studyContent.body}
+    <div id="study-practice-${i}" class="study-practice">
     ${constructionChecklist(m,i)}
-    <div class="rm-task"><strong>${t("التمرين العملي","Practice exercise")}</strong><p>${esc(s.body)}</p></div>
+    <div class="rm-task"><h3 class="study-section-label">${I('Target',18)} ${t("اختبر فهمك","Apply what you learned")}</h3><p>${esc(s.body)}</p></div>
     ${s.record?`<div class="rm-record" dir="auto">${esc(s.record)}</div>`:''}
     ${s.hint?`<details class="rm-hint"><summary>${t('الحل المشروح • افتحه بعد المحاولة','Worked answer • open after trying')}</summary><p dir="auto">${esc(s.hint)}</p></details>`:''}
     <div class="actions">
-     ${s.route?link(s.route,label,'ArrowUpRight','btn soft'):''}
-     ${active?btn('map-step',t('أكملت الخطوة','Mark step complete'),'Check','btn',i):''}
+     ${s.route&&s.route!==code(m)?link(s.route,label,'BookOpen','btn soft'):''}
+     ${active?btn('map-step',t('أكملت الدرس','Mark lesson complete'),'Check','btn',i):!done?btn('map-jump',t('تابع من الدرس الحالي','Resume current lesson'),'CirclePlay','btn soft'):''}
      ${done&&i===v.count-1?btn('map-undo',t('تراجع','Undo'),'RefreshCw','bare',i):''}
     </div>
+    </div>
+    ${studyContent.refs}
+    ${mapMode==='list'?offer(m,i):''}
    </div></li>`;
  }
  function assessment(m,v){
-  const q=m.check,i=m.steps.length;
+  const q=m.check,i=m.steps.length,studyContent=nodeStudy(m,i);
   const title=t('اختبر إتقانك','Mastery check');
   const question=`<form data-form="map-check" class="rm-form" autocomplete="off" data-id="${m.id}">
    <fieldset><legend>${esc(q.ask)}</legend>
@@ -570,46 +588,39 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   return `<li class="rm-step ${v.passed?'rm-done':v.count===i?'rm-now':''}">
    <span class="rm-pin">${I(v.passed?'Check':'Target',19)}</span>
    <div class="rm-block"><h2 tabindex="-1" id="rm-heading-${i}">${title}</h2>
-    ${nodeStudy(m,i)}
+    ${studyContent.body}
     ${v.passed?complete:v.count===i?question:`<p>${t('أكمل الخطوات بالتسلسل لفتح مسألة جديدة.','Complete the steps in order to unlock a new problem.')}</p>`}
+    ${studyContent.refs}
    </div>
   </li>`;
  }
  function graph(m,v,next,related){
   const nodes=graphNodes(m,v,!!english());
   const selected=Number.isInteger(mapSelection)?mapSelection:Math.min(v.count,m.steps.length);
-  const labels={done:t('مكتمل','Done'),current:t('الآن','Current'),upcoming:t('لاحقاً','Upcoming')};
-  const iconFor=n=>n.state==='done'?'CircleCheck':n.kind==='assessment'?'Target':n.state==='current'?'CirclePlay':'BookOpen';
+  const labels={done:t('مكتمل','Done'),current:t('الخطوة الحالية','Current step'),upcoming:t('لم يكتمل','Not completed')};
   const nodeButton=n=>`<button type="button" class="rm-graph-node rm-${n.state}${n.index===selected?' rm-selected':''}" data-act="map-select" data-id="${n.index}" aria-pressed="${n.index===selected}" ${n.state==='current'?'aria-current="step"':''}>
-   <span class="rm-node-meta"><bdi>${n.index+1} / ${nodes.length}</bdi> ${I(iconFor(n),17)} ${labels[n.state]}</span><strong>${esc(n.title)}</strong></button>`;
-  const branchLabel=route=>route.startsWith('roadmap/')?t('خريطة فرعية','Sub-roadmap'):route.startsWith('lab/')?t('حالة عملية','Practice case'):route.startsWith('management/tools/')?t('أداة وحاسبة','Calculator'):route.startsWith('management/register')?t('سجل العمل','Work register'):route.startsWith('lesson/')?t('الدرس','Lesson'):route.startsWith('library/')?t('المسألة','Problem'):route.startsWith('stage/')?t('التطبيق الهندسي','Engineering activity'):t('التطبيق العملي','Practical activity');
-  const branchLink=n=>n.route?link(n.route,branchLabel(n.route),'BookOpen','rm-graph-branch'):
-    n.kind==='assessment'?link('tutor/'+m.id,t('مراجعة مع AI','Review with AI'),'Sparkles','rm-graph-branch'):'';
-  const branch=(html,side)=>html?`<div class="rm-graph-side rm-side-${side}">${html}</div>`:'';
+   <span class="study-node-marker">${n.state==='done'?I('Check',17):n.kind==='assessment'?I('Target',17):n.index+1}</span><span class="study-node-copy"><strong>${esc(n.title)}</strong><small>${labels[n.state]}</small></span>${n.index===selected?I('CirclePlay',18):''}</button>`;
   const relatedNodes=[...(next?[next]:[]),...related];
   const panel=selected===m.steps.length?assessment(m,v):stepCard(m,m.steps[selected],selected,v);
-  return `<div class="rm-map-layout">
+  return `<div class="rm-map-layout study-workspace">
    <section class="rm-map-board" id="rm-map-board" aria-label="${t('خريطة التعلّم التفاعلية','Interactive learning map')}">
-    <div class="rm-map-legend"><span> <i class="rm-key done"></i>${labels.done}</span><span><i class="rm-key current"></i>${labels.current}</span><span><i class="rm-key upcoming"></i>${labels.upcoming}</span></div>
-    <div class="rm-graph-row rm-root-row">
-      ${branch(btn('map-reference',t('المراجع الخارجية','References'),'BookOpen','rm-graph-branch'),'start')}
-      <div class="rm-graph-root"><small>${t('ابدأ من هنا','Start here')}</small><strong>${esc(m.title)}</strong></div>
-      ${branch(link('tutor/'+m.id,t('المساعد الذكي','AI tutor'),'Sparkles','rm-graph-branch'),'end')}
-    </div>
-    <div class="rm-graph-spine">${nodes.map((n,i)=>`<div class="rm-graph-row"><span class="rm-graph-line" aria-hidden="true"></span>
-      ${i%2===1?branch(branchLink(n,i),'start'):''}${nodeButton(n)}${i%2===0?branch(branchLink(n,i),'end'):''}
-    </div>`).join('')}</div>
-    ${relatedNodes.length?`<div class="rm-graph-finish"><div class="rm-graph-root rm-related-root">${t('واصل المسار','Continue learning')}</div><div class="rm-graph-children">${relatedNodes.map(x=>link(code(x),`<small>${x===next?t('الخطوة التالية','Up next'):t('موضوع مرتبط','Related topic')}</small><strong>${esc(x.title)}</strong><span>${esc(x.series)}</span>`,'','rm-child-node')).join('')}</div></div>`:''}
+    <header class="study-map-heading"><h2>${t('مسار الموضوع','Learning path')}</h2><small>${m.steps.length} ${t('دروس + اختبار','lessons + check')}</small></header>
+    <div class="rm-map-legend"><span><i class="rm-key done"></i>${t('مكتمل','Done')}</span><span><i class="rm-key current"></i>${t('الحالي','Current')}</span></div>
+    <ol class="study-spine">${nodes.map(n=>`<li class="study-spine-item">${nodeButton(n)}</li>`).join('')}</ol>
+    <div class="study-map-tools">${btn('map-reference',t('مراجع الموضوع','Topic references'),'BookOpen','bare')}${link('tutor/'+m.id,t('المساعد الذكي','AI tutor'),'Sparkles','bare')}</div>
+    ${relatedNodes.length?`<details class="study-map-related"><summary>${t('واصل الدراسة','Continue learning')}</summary><div class="study-related-list">${relatedNodes.map(x=>link(code(x),`<small>${x===next?t('التالي في المسار','Up next'):t('موضوع مرتبط','Related topic')}</small><strong>${esc(x.title)}</strong>`,'','rm-child-node')).join('')}</div></details>`:''}
    </section>
    <section class="rm-map-inspector" id="rm-map-inspector" aria-label="${t('تفاصيل العقدة','Node details')}">
-     <div class="rm-inspector-head"><span>${t('تفاصيل العقدة','Node details')}</span>${btn('map-top',t('الخريطة','Map'),'ListChecks','bare')}</div>
+     <div class="rm-inspector-head"><div><small>${selected===m.steps.length?t('التقييم النهائي','Final assessment'):t('الدرس','Lesson')+' '+(selected+1)+' / '+m.steps.length}</small></div>${btn('map-top',t('عرض المسار','View path'),'ListChecks','bare')}</div>
      <ol class="rm-line">${panel}</ol>
-     <div class="rm-inspector-actions">${selected>0?btn('map-select',t('السابق','Previous'),'','btn soft',selected-1):''}${selected<m.steps.length?btn('map-select',t('التالي','Next'),'','btn soft',selected+1):''}</div>
-     ${!standalone?link(m.mentor,t('اسأل خبيراً عن الموضوع','Ask a mentor about this topic'),'UsersRound','rm-back'):''}
-     <small class="rm-note">${notice()}</small>
+     <nav class="rm-inspector-actions" aria-label="${t('التنقل بين الدروس','Lesson navigation')}">
+      ${selected>0?btn('map-select',t('الدرس السابق','Previous lesson'),'','btn soft',selected-1):'<span></span>'}
+      ${selected<m.steps.length?btn('map-select',selected===m.steps.length-1?t('اذهب إلى الاختبار','Go to assessment'):t('الدرس التالي','Next lesson'),'','btn soft',selected+1):''}</nav>
+     ${!standalone?`<section class="study-help"><h3>${t('تحتاج توضيحاً؟','Need clarification?')}</h3><div class="actions">${btn('context-open',t('اسأل عن هذا الدرس','Ask about this lesson'),'Sparkles','btn soft')}${link(m.mentor,t('اسأل خبيراً','Ask a mentor'),'UsersRound','btn soft')}</div>${offer(m,selected)}</section>`:btn('context-open',t('اسأل عن هذا الدرس','Ask about this lesson'),'Sparkles','btn soft')}
    </section>
   </div>`;
  }
+
  function detail(id){
   checkOwner();
   const {byId}=data(),m=byId.get(id);
@@ -621,9 +632,10 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const related=[...new Set(m.related)].filter(key=>key!==m.next).map(key=>byId.get(key)).filter(Boolean);
   const label=x=>`<span><small>${esc(x.series)}</small>${esc(x.title)}</span>${arrow()}`;
   return `<article id="rm-detail" data-id="${id}" class="rm">
-   ${controlsFor(id)}<div class="row rm-top">${link('roadmaps/path-'+effectiveSection(m,layout()),esc(menuItems(layout(),t).find(x=>x.id===effectiveSection(m,layout()))?.name||m.series),t('ArrowRight','ArrowLeft'),'bare')}<bdi>${progress(m)}</bdi></div>
-   ${(m.turbineStudy||['construction-mechanical-turbines','commissioning-mechanical-turbines','operation-mechanical-turbines'].includes(m.id))?link('roadmaps/turbine-study',t('مسار التوربين الغازي وبنك الأسئلة','Gas turbine study path & question bank'),'BookOpen','btn soft'):''}
-   ${m.constructionGuide?`<section class="construction-topic-intro"><h2>${esc(m.title)}</h2><p>${esc(m.goal)}</p><div class="construction-flow"><span>${t('اختيار حسب التصميم','Design selection')}</span><span>MIR · ${t('استلام','Receipt')}</span><span>${t('تنصيب','Installation')}</span><span>WIR · ${t('فحص','Inspection')}</span></div><small>${t('أمثلة تعليمية. القيم الفعلية وحدود القبول من ITP وIFC ودليل المصنع المعتمد؛ لا يمنح هذا الدليل تصريح عمل أو تغذية.','Educational examples. Actual limits and acceptance follow approved ITP, IFC and OEM documentation; this guide is not authorization to work or energize.')}</small></section>`:''}
+   <div class="row rm-top">${controlsFor(id)}${link('roadmaps/path-'+effectiveSection(m,layout()),esc(menuItems(layout(),t).find(x=>x.id===effectiveSection(m,layout()))?.name||m.series),t('ArrowRight','ArrowLeft'),'bare')}<bdi>${progress(m)}</bdi></div>
+   <header class="study-topic-header"><div><p class="study-breadcrumb">${esc(m.series)}</p><h1>${esc(m.title)}</h1><p class="study-topic-goal">${esc(m.goal)}</p></div><div class="study-topic-progress"><strong><bdi>${Math.round(v.count/v.total*100)}%</bdi></strong><small>${t('تقدّمك في الموضوع','Topic progress')}</small><progress value="${v.count}" max="${v.total}" aria-label="${t('نسبة التقدم','Progress')}"></progress><span><bdi>${v.count} / ${v.total}</bdi> ${t('مكتمل','complete')}</span></div></header>
+   ${(m.turbineStudy||['construction-mechanical-turbines','commissioning-mechanical-turbines','operation-mechanical-turbines'].includes(m.id))?link('roadmaps/turbine-study',t('مسار التوربين الغازي وبنك الأسئلة','Gas turbine study path & question bank'),'BookOpen','bare'):''}
+   ${m.constructionGuide?`<div class="study-safety-note construction-topic-intro">${t('تدريب فقط؛ حدود القبول الفعلية من ITP وIFC ودليل المصنع المعتمد.','Training only; actual acceptance limits come from approved ITP, IFC and OEM documents.')}</div>`:''}
    <div class="rm-map-toolbar"><div><h2>${t('خريطة التعلّم','Learning map')}</h2><p>${t('اضغط أي عقدة لفتح تفاصيلها. أكمل العقد بالترتيب لتفعيل الاختبار.','Select a node for details. Complete nodes in order to unlock the assessment.')}</p></div><div class="rm-view-toggle" aria-label="${t('طريقة العرض','View mode')}"><button type="button" data-act="map-view" data-id="graph" aria-pressed="${mapMode==='graph'}">${I('CircuitBoard',18)} ${t('مخطط','Diagram')}</button><button type="button" data-act="map-view" data-id="list" aria-pressed="${mapMode==='list'}">${I('ListChecks',18)} ${t('قائمة','List')}</button></div></div>
    ${mapMode==='graph'?graph(m,v,next,related):`<div class="rm-cols"><ol class="rm-line">${m.steps.map((s,i)=>stepCard(m,s,i,v)).join('')}${assessment(m,v)}</ol>
    <aside class="rm-aside">
@@ -645,7 +657,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const v=book.state(m);
   const h=$('#rm-heading-'+(mapMode==='graph'?mapSelection:Math.min(v.count,m.steps.length)));
   h?.focus({preventScroll:true});
-  h?.scrollIntoView({block:'center'});
+  h?.scrollIntoView({block:'start'});
  }
  function refresh(m){
   mapSelection=Math.min(book.state(m).count,m.steps.length);
@@ -666,6 +678,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   }
   const m=data().byId.get($('#rm-detail')?.dataset.id);
   if(!m)return;
+  if(action==='map-section'){if(!/^(reading|practice|sources)-\d+$/.test(String(value)))return;const el=$('#study-'+value);if(!el)return;if(String(value).startsWith('sources-'))el.open=true;el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});return}
   if(action==='map-reference'){const ref=$('#rm-references');ref?.querySelector('h2')?.focus({preventScroll:true});ref?.scrollIntoView({block:'start'});return}
   if(action==='map-top'){$('#rm-map-board')?.scrollIntoView({block:'start'});return}
   if(action==='map-view'&&['graph','list'].includes(value)){mapMode=value;$('#rm-detail').outerHTML=detail(m.id);$('#rm-detail').querySelector('.rm-view-toggle [aria-pressed="true"]')?.focus({preventScroll:true});return}
