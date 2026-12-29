@@ -3,6 +3,11 @@ const p=(ar,en)=>[ar,en];
 const flow=(title,items,note)=>({type:'flow',title,items,note});
 const table=(title,headers,items,note)=>({type:'table',title,headers,items,note});
 const examples={
+ 'operation-electrical-pms-study-capability':[
+ {type:'capability',title:p('كيف تقرأ منحنى القدرة؟','How to read a capability curve'),note:p('رسم تخطيطي أصلي لمولد افتراضي 50 MVA عند الجهد المقنن. المنطقة الخضراء مثال تعليمي غير مستمد من معدة حقيقية. الدائرة المتقطعة تمثل حد تيار الاستاتور النظري فقط؛ نقاط A وB متساوية في MVA، وليست بالضرورة مسموحة.','Original schematic for a fictional 50 MVA generator at rated voltage. The green region is illustrative, not an actual machine curve. The dashed arc is the theoretical stator-current limit only; A and B have equal MVA but are not necessarily permissible.')},
+ table(p('المثال: 40 MW و20 MVAr','Example: 40 MW and 20 MVAr'),[p('البند','Quantity'),p('الحساب','Calculation')],[[p('القدرة الظاهرية','Apparent power'),p('√(40² + 20²) = 44.72 MVA','√(40² + 20²) = 44.72 MVA')],[p('أقصى Q نظري عند 40 MW','Theoretical Q at 40 MW'),p('√(50² − 40²) = 30 MVAr','√(50² − 40²) = 30 MVAr')],[p('هامش التصدير النظري','Theoretical export headroom'),p('30 − 20 = 10 MVAr','30 − 20 = 10 MVAr')]],p('هذه القيم مبنية على حد الاستاتور فقط؛ لا تعتبرها احتياطياً مؤكداً.','Stator-only values; not confirmed deliverable reserve.')),
+ table(p('وظائف التحكم والحماية','Control and protection functions'),[p('الوظيفة','Function'),p('المسؤولية','Responsibility')],[[p('Governor','Governor'),p('MW والسرعة / التردد','MW and speed/frequency')],[p('AVR','AVR'),p('الجهد والإثارة وQ','Voltage, excitation and Q')],[p('OEL / UEL','OEL / UEL'),p('حدود الإثارة، لا تعني Trip بالضرورة','Excitation limits; not necessarily a trip')],[p('40 / 24 / 78 / 49','40 / 24 / 78 / 49'),p('وظائف حماية مستقلة حسب التصميم','Independent protection functions per design')],[p('PMS','PMS'),p('توزيع القدرة ضمن الحدود المتاحة','Dispatch within available capability')]],p('منحنى التشغيل الفعلي يتطلب تنسيق المحددات والحمايات وقيود الشبكة.','Actual operating capability requires coordination of limiters, protection and network constraints.'))],
+
  'operation-electrical-pms-study-power':[
  table(p('مثلث القدرة بالأرقام','Power triangle worked example'),[p('الكمية','Quantity'),p('القيمة والمعنى','Value and meaning')],[
  [p('P — القدرة الفعالة','P — active power'),p('80 MW · شغل فعلي','80 MW · useful work')],
@@ -49,10 +54,25 @@ const construction=[
 export function visualFor(m,i){
  return examples[m.id]?.[i]||(m.constructionGuide?construction[i]:null)||null;
 }
+function capabilityGraphic(en){
+ return `<div class="curve-graphic" dir="ltr"><svg viewBox="0 0 440 370" role="img" aria-label="${en?'Illustrative P-Q capability region; A and B are equal MVA points':'منطقة قدرة توضيحية، النقطتان A وB متساويتان في MVA'}">
+ <rect x="70" y="30" width="300" height="300" fill="#fff"/>
+ ${[0,10,20,30,40,50].map(p=>`<line x1="${70+6*p}" y1="30" x2="${70+6*p}" y2="330" stroke="#e0e6e9"/><text x="${70+6*p}" y="351" text-anchor="middle">${p}</text>`).join('')}
+ ${[-50,-40,-30,-20,-10,0,10,20,30,40,50].map(q=>`<line x1="70" y1="${180-3*q}" x2="370" y2="${180-3*q}" stroke="#e0e6e9"/><text x="62" y="${184-3*q}" text-anchor="end">${q>0?'+':''}${q}</text>`).join('')}
+ <path d="M70 75 Q170 76 250 94 Q295 103 310 120 L310 215 Q230 234 70 234 Z" fill="#d7efe6" stroke="#00776b" stroke-width="2"/>
+ <path d="M70 30 A300 150 0 0 1 370 180 A300 150 0 0 1 70 330" fill="none" stroke="#344f64" stroke-width="2" stroke-dasharray="6 5"/>
+ <path d="M310 30V330" stroke="#9a5a20" stroke-width="1.5" stroke-dasharray="4 5"/>
+ <path d="M70 24V334 M65 180H380" fill="none" stroke="#273b4b" stroke-width="1.5"/>
+ <circle cx="310" cy="90" r="4.5" fill="#b54b27"/><circle cx="310" cy="270" r="4.5" fill="#b54b27"/>
+ <text x="319" y="84" font-weight="700">A (+30)</text><text x="319" y="288" font-weight="700">B (−30)</text>
+ <text x="70" y="17" font-weight="700">Q (MVAr)</text><text x="386" y="351" font-weight="700">P (MW)</text>
+ <text x="185" y="172" text-anchor="middle" fill="#005e52" font-weight="700">${en?'Illustrative region':'منطقة توضيحية'}</text>
+ </svg><ul class="curve-legend"><li><i class="curve-green"></i>${en?'Illustrative capability region (field and underexcitation constraints)':'منطقة توضيحية تراعي حدود الإثارة والامتصاص'}</li><li><i class="curve-dash"></i>${en?'Theoretical 50 MVA stator-current arc':'قوس حد تيار الاستاتور النظري 50 MVA'}</li><li><i class="curve-turbine"></i>${en?'Illustrative prime-mover limit at 40 MW':'حد التوربين الافتراضي عند 40 MW'}</li></ul></div>`;
+}
 export function learningVisual(m,i,en,esc){
  const v=visualFor(m,i);if(!v)return '';
  const n=+!!en;
  const header=`<h3>${esc(v.title[n])}</h3>`;
- const body=v.type==='flow'?`<ol class="study-visual-flow">${v.items.map(x=>`<li>${esc(x[n])}</li>`).join('')}</ol>`:`<div class="study-visual-scroll"><table><thead><tr>${v.headers.map(x=>`<th scope="col">${esc(x[n])}</th>`).join('')}</tr></thead><tbody>${v.items.map(row=>`<tr>${row.map((x,j)=>j===0?`<th scope="row">${esc(x[n])}</th>`:`<td>${esc(x[n])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ const body=v.type==='capability'?capabilityGraphic(en):v.type==='flow'?`<ol class="study-visual-flow">${v.items.map(x=>`<li>${esc(x[n])}</li>`).join('')}</ol>`:`<div class="study-visual-scroll"><table><thead><tr>${v.headers.map(x=>`<th scope="col">${esc(x[n])}</th>`).join('')}</tr></thead><tbody>${v.items.map(row=>`<tr>${row.map((x,j)=>j===0?`<th scope="row">${esc(x[n])}</th>`:`<td>${esc(x[n])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
  return `<figure class="study-visual">${header}${body}<figcaption>${esc(v.note[n])}</figcaption></figure>`;
 }

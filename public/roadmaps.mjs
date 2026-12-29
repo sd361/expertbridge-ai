@@ -528,11 +528,14 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const paras=value=>String(value).split(/\n\n+/).filter(Boolean).map(x=>`<p dir="auto">${esc(x)}</p>`).join('');
   const concepts=concept.map((r,j)=>`<section class="reader-paragraph">${!isDetailed&&r[0]!==concept[j-1]?.[0]?`<h3>${esc(r[0])}</h3>`:''}${paras(r[1])}</section>`).join('');
   const visual=!material.isCheck&&!m.edited?learningVisual(m,i,!!english(),esc):'';
+  const capabilityId='operation-electrical-pms-study-capability';
+  const capabilityLink=!m.edited&&m.id!==capabilityId&&m.related.includes(capabilityId)?`<p class="reader-crosslink">${t('موضوع مكمل:','Related lesson:')} ${link('roadmap/'+capabilityId,t('منحنى قدرة المولد (Capability Curve)','Generator capability curve'),'','reader-text-link')}</p>`:'';
   const body=`<div class="reader-article" id="study-reading-${i}" data-node-study="${i}">
    ${main?`<div class="reader-lead">${paras(main)}</div>`:''}
    ${concept.length?`<section class="reader-section"><h2>${t('التفسير الهندسي','Engineering explanation')}</h2>${concepts}</section>`:''}
    ${visual}
    ${applications.length?`<section class="reader-section"><h2>${t('التطبيق في المشروع','Application in a project')}</h2>${applications.map(r=>paras(r[1])).join('')}</section>`:''}
+   ${capabilityLink}
   </div>`;
   // Reference synthesis and direct links live in the reference pane, without a second competing bibliography.
   const reviewed=m.edited||material.isCheck?[]:sourceLesson(m,i,!!english());

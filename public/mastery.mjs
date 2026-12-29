@@ -183,5 +183,12 @@ export function curriculum(en=false){
   if(children.length)m.related=[...new Set([...children.map(x=>x.id),...(m.related||[])])];
  }
  for(const a of advanced)add(a);
+ // One canonical capability lesson, cross-listed from connected disciplines.
+ const capability='operation-electrical-pms-study-capability';
+ const capabilityPeers=['operation-electrical-pms','operation-electrical-pms-study-power','operation-electrical-pms-study-modes','operation-electrical-pms-study-fault-support','operation-electrical-pms-study-excitation','operation-electrical-pms-study-underexcitation','operation-electrical-power','commissioning-electrical-power','operation-electrical-relay','operation-electrical-relay-generator-suite','operation-mechanical-turbines','operation-mechanical-turbines-governor','operation-mechanical-turbines-study-governor-physics','commissioning-mechanical-turbines-study-generator-interface','operation-mechanical-turbines-study-temperature-spread'];
+ for(const m of all){
+  if(capabilityPeers.includes(m.id))m.related=[...new Set([capability,...(m.related||[])])];
+  if(m.id===capability)m.related=[...new Set([...capabilityPeers,...(m.related||[])])];
+ }
  return all;
 }

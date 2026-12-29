@@ -29,3 +29,21 @@ test('PMS specialist questions route to the new study material and the UI render
  const ui=roadmaps({t:(a,b)=>a,english:()=>false,viewer:()=>({uid:'test',staff:'owner'}),link:(r,s)=>'<a href="#'+r+'">'+s+'</a>',btn:()=>'',esc:String,missing:()=>'DENIED'});
  for(const id of pmsIds){assert.ok(ui.detail(id).includes(pmsSupplement(id).question));assert.ok(ui.knowledgeItems().some(x=>x.id===id));}
 });
+test('capability curve is a single bilingual topic with an original P-Q diagram and reciprocal engineering cross-links',()=>{
+ const id='operation-electrical-pms-study-capability';
+ const peers=['operation-electrical-pms-study-power','operation-electrical-power','operation-electrical-pms-study-excitation','operation-electrical-pms-study-underexcitation','operation-electrical-relay-generator-suite','operation-mechanical-turbines-study-governor-physics','commissioning-mechanical-turbines-study-generator-interface'];
+ for(const en of [false,true]){
+  const all=curriculum(en),m=all.find(x=>x.id===id);
+  assert.equal(all.filter(x=>x.id===id).length,1);
+  assert.equal(m.steps.length,3);assert.ok(m.steps.every(s=>s.notes.length>650));
+  assert.ok(referencesFor(id).some(x=>x.provider==='NERC'));
+  const ui=roadmaps({t:(a,b)=>en?b:a,english:()=>en,viewer:()=>null,link:(r,s)=>'<a href="#'+r+'">'+s+'</a>',btn:()=>'',esc:String,missing:()=>'DENIED'});
+  const h=ui.detail(id);
+  assert.ok(h.includes('curve-graphic')&&h.includes('A (+30)')&&h.includes('B (−30)'));
+  for(const peer of peers){
+   assert.ok(m.related.includes(peer),peer);
+   assert.ok(all.find(x=>x.id===peer).related.includes(id),peer);
+   assert.match(ui.detail(peer),/class="reader-crosslink"/,peer);
+  }
+ }
+});

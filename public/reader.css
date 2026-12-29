@@ -110,3 +110,14 @@ body:has(#rm-detail.reader){background:#fff}
 .reader-catalog .actions .btn{background:transparent;border:none;color:#006e67;padding-inline:3px;font-size:14px}
 body:has(#rm-detail.reader) .cc-launch{display:none}
 #rm-detail.reader .reader-breadcrumb .bare,#rm-detail.reader .reader-index-tools .bare,#rm-detail.reader .reader-pager .bare,#rm-detail.reader .reader-footer .bare{color:#00695f}
+
+.curve-graphic svg{display:block;width:100%;height:auto;max-width:620px;margin:0 auto;font:12px Arial,Bridge,sans-serif;color:#263944}
+.curve-legend{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px;font-size:14px;color:#38515c}
+.curve-legend li{display:flex;align-items:center;gap:8px}
+.curve-legend i{width:24px;height:10px;flex:none;border-radius:2px}
+.curve-green{background:#d7efe6;border:1px solid #00776b}
+.curve-dash{border-top:2px dashed #344f64}
+.curve-turbine{border-top:2px dashed #9a5a20}
+:lang(ar) .curve-legend{direction:rtl}
+.reader-crosslink{border-top:1px solid var(--reader-line);margin-top:24px;padding-top:12px;font-size:15px}
+.reader-crosslink a{color:#00695f;text-decoration:underline;text-underline-offset:3px}
