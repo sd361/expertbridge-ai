@@ -1,3 +1,4 @@
+import {managementCurriculum} from './management-academy.mjs';
 import {generatorCurriculum} from './generator-protection.mjs';
 import {turbineCurriculum} from './turbine-curriculum.mjs';
 import {pmsCurriculum} from './pms-curriculum.mjs';
@@ -178,7 +179,7 @@ export function curriculum(en=false){
     ]});
   });
  }
- const advanced=[...advancedCurriculum(en,all),...constructionCurriculum(en,all),...pmsCurriculum(en,all),...turbineCurriculum(en,all),...generatorCurriculum(en,all)];
+ const advanced=[...advancedCurriculum(en,all),...constructionCurriculum(en,all),...pmsCurriculum(en,all),...turbineCurriculum(en,all),...generatorCurriculum(en,all),...managementCurriculum(en,all)];
  for(const m of all){
   const children=advanced.filter(x=>x.parent===m.id);
   if(children.length)m.related=[...new Set([...children.map(x=>x.id),...(m.related||[])])];

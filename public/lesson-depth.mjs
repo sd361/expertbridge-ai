@@ -1,3 +1,4 @@
+import {managementDepth} from './management-academy.mjs';
 import {generatorDepth} from './generator-protection.mjs';
 // Expanded bilingual engineering teaching, preserving existing topic and node IDs.
 import {construction} from './lesson-depth-construction.mjs';
@@ -13,6 +14,7 @@ import {makeCase} from './practice.mjs';
 export function lessonDepth(m,i,en=false){
  const id=m.id,lang=+!!en;
  if(m.generatorStudy)return generatorDepth(m,i,en);
+ if(m.managementStudy)return managementDepth(m,i,en);
  if(id.startsWith('ready-'))return readiness[id.slice(6)]?.[0]?.[lang];
  if(i<0||i>=m.steps.length)return '';
  let row;

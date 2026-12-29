@@ -39,7 +39,34 @@ export const tools=[
   return [stat('صافي التغيير','Net change',added-omitted),stat('القيمة المعدّلة','Revised value',base+added-omitted),stat('معلّق خارج الإجمالي','Pending, excluded',pending)];
  }}
 ];
-export const getTool=id=>tools.find(x=>x.id===id);
+// Additional academy calculators run locally, use synthetic data and never authorize contractual outcomes.
+export const academyTools=[
+ {id:'cash-flow',topic:'ipc',icon:'ChartNoAxesCombined',name:['التدفق النقدي','Cash flow'],
+ fields:fields([50000,'الرصيد الافتتاحي','Opening cash'],[80000,'المقبوضات','Cash inflows'],[110000,'المدفوعات','Cash outflows']),
+ info:['معادلة الرصيد الختامي: الافتتاحي + المقبوضات − المدفوعات. لا تستخدم الفواتير غير المدفوعة كمقبوضات.','Closing cash = opening cash + receipts − payments. Do not treat uncertified or unpaid invoices as cash receipts.'],
+ run([a,b,c]){return [stat('صافي الحركة','Net movement',b-c),stat('الرصيد الختامي','Closing cash',a+b-c)]}},
+ {id:'delay-damages',topic:'delay',icon:'CalendarClock',name:['محاكاة غرامات التأخير','Delay damages scenario'],
+ fields:fields([8,'الأيام المفترضة الخاضعة للحساب','Assumed chargeable days'],[2000,'المبلغ لكل يوم','Rate/day'],[10000,'السقف المفترض','Assumed cap']),
+ info:['حساب افتراضي فقط: الأصغر بين حاصل ضرب الأيام في المعدل والسقف. يجب التحقق من الاستحقاق والتمديد والإعفاءات والنص والقانون قبل تطبيق أي مبلغ.','Illustrative arithmetic only: lesser of days × rate and cap. Entitlement, EOT, exceptions, terms and law must be verified before applying any amount.'],
+ run([days,rate,cap]){return [stat('قبل السقف','Before cap',days*rate),stat('الحساب بعد السقف','Capped arithmetic',Math.min(days*rate,cap))]}},
+ {id:'forecast',topic:'earned',icon:'Gauge',name:['توقع الكلفة النهائية EAC','Cost forecast EAC'],
+ fields:fields([1000000,'BAC الميزانية','Budget BAC'],[400000,'AC الكلفة الفعلية','Actual cost AC'],[750000,'ETC كلفة المتبقي','Estimate to complete ETC']),
+ info:['EAC = AC + ETC؛ VAC = BAC − EAC. تقدير ETC هنا مستقل ويجب تحديثه وفق التقدم والمخاطر.','EAC = AC + ETC; VAC = BAC − EAC. ETC here is an independent estimate and should be updated for progress and risk.'],
+ run([bac,ac,etc]){return [stat('EAC','EAC',ac+etc),stat('VAC','VAC',bac-ac-etc)]}},
+ {id:'cpm',topic:'schedule',icon:'CalendarClock',name:['محاكاة المسار الحرج CPM','CPM path simulation'],
+ fields:fields([4,'مدة A','A duration'],[5,'مدة B بعد A','B after A'],[6,'مدة C متوازية','Parallel C'],[2,'مدة D بعد B وC','D after B and C']),
+ info:['شبكة تدريب ثابتة: A ثم B، بالتوازي مع C، ثم D بعد الاثنين. المدة = max(A+B,C)+D. الهامش لكل مسار = الفرق بين أطول مسار ومدته. تقويم موحد دون قيود.','Fixed training network: A then B, in parallel with C, then D after both. Duration = max(A+B,C)+D. Path float is longest path minus path duration. One calendar, no constraints.'],
+ run([a,b,c,d]){const max=Math.max(a+b,c);return [stat('مدة المشروع','Project duration',max+d),stat('هامش A-B','A-B float',max-a-b),stat('هامش C','C float',max-c)]}},
+ {id:'progress-curve',topic:'earned',icon:'ChartNoAxesCombined',name:['قياس التقدم الموزون','Weighted progress'],
+ fields:fields([20,'وزن التصميم %','Engineering weight %'],[100,'إنجاز التصميم %','Engineering completion %'],[40,'وزن الشراء %','Procurement weight %'],[50,'إنجاز الشراء %','Procurement completion %'],[40,'وزن التنفيذ %','Construction weight %'],[0,'إنجاز التنفيذ %','Construction completion %']),
+ info:['اجمع حاصل ضرب وزن كل حزمة في إنجازها مقسوماً على 100. الأوزان مجموعها 100 والإنجاز قابل للتحقق بالأدلة.','Sum each package weight times completion divided by 100. Weights total 100; progress must be supported by evidence.'],
+ run([a,b,c,d,e,f]){if(Math.abs(a+c+e-100)>1e-6||[a,b,c,d,e,f].some(x=>x>100))return null;return [stat('التقدم الكلي %','Overall progress %',(a*b+c*d+e*f)/100)]}},
+ {id:'risk-emv',topic:'risk',icon:'ShieldCheck',name:['المخاطر: القيمة النقدية المتوقعة','Risk expected monetary value'],
+ fields:fields([20,'احتمال الحدث %','Event probability %'],[100000,'أثر مالي مفترض','Assumed financial impact']),
+ info:['EMV = الاحتمال × الأثر. ليس أسوأ حالة أو تقديراً مؤكداً للاحتياطي.','EMV = probability × impact; not worst-case loss or guaranteed reserve.'],
+ run([p,x]){if(p>100)return null;return [stat('القيمة المتوقعة','Expected monetary exposure',p*x/100)]}}
+];
+export const getTool=id=>[...tools,...academyTools].find(x=>x.id===id);
 export function calculate(id,raw){
  const model=getTool(id);
  if(!model||!Array.isArray(raw)||raw.length!==model.fields.length)return null;

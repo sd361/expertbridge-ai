@@ -1,3 +1,4 @@
+import {managementReferences} from './management-academy.mjs';
 import {generatorReferences} from './generator-protection.mjs';
 import {turbineReferences} from './turbine-curriculum.mjs';
 import {pmsReferences} from './pms-curriculum.mjs';
@@ -124,7 +125,7 @@ assign('kit-cable-1','insulation resistance');
 assign('kit-ct kit-ct-0 kit-ct-1 kit-ct-3','ct ctCheck');
 assign('kit-ct-2','ct resistance');
 
-export function referencesFor(id){return Object.hasOwn(mapping,id)?mapping[id].map(key=>refs[key]):([...advancedReferences(id),...constructionReferences(id),...pmsReferences(id),...turbineReferences(id),...generatorReferences(id)])}
+export function referencesFor(id){return Object.hasOwn(mapping,id)?mapping[id].map(key=>refs[key]):([...advancedReferences(id),...constructionReferences(id),...pmsReferences(id),...turbineReferences(id),...generatorReferences(id),...managementReferences(id)])}
 export function referenceCoverage(catalog){return {topics:catalog.length,covered:catalog.filter(m=>referencesFor(m.id).length>0).length,sources:new Set(catalog.flatMap(m=>referencesFor(m.id).map(r=>r.url))).size}}
 
 // Prefer the material that explains the selected node; other topic sources remain
@@ -183,7 +184,7 @@ export function nodeLearning(m,index){
  const linked=name==='roadmap'?a:name==='lesson'?'lesson-'+a:name==='lab'?'practice-'+a:name==='library'?'note-'+a:name==='management'&&a==='tools'?'tool-'+b:'';
  const extra=linked?referencesFor(linked):[];
  const sources=[...new Map([...picks,...extra,...topic].map(r=>[r.url,r])).values()].slice(0,3);
- const notes=!isCheck&&(m.advanced||m.constructionGuide||m.pmsStudy||m.turbineStudy||m.generatorStudy)&&m.steps[index]?.detail?m.steps[index].detail:isCheck?['هذا التحقق يقيس استرجاع الفكرة وتطبيقها على مثال جديد؛ راجع الشرح والمراجع قبل الإجابة إن احتجت.','This check tests recall and application to a new example; review the explanation and sources before answering if needed.']:
+ const notes=!isCheck&&(m.advanced||m.constructionGuide||m.pmsStudy||m.turbineStudy||m.generatorStudy||m.managementStudy)&&m.steps[index]?.detail?m.steps[index].detail:isCheck?['هذا التحقق يقيس استرجاع الفكرة وتطبيقها على مثال جديد؛ راجع الشرح والمراجع قبل الإجابة إن احتجت.','This check tests recall and application to a new example; review the explanation and sources before answering if needed.']:
   m.group==='engineering'?(conceptNotes[branch]?.[index]||phaseNotes[phase]):stepContext[m.group]?.[Math.min(index,2)];
  return {notes:notes||stepContext.lessons[0],sources,route,isCheck};
 }

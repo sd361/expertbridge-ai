@@ -25,7 +25,7 @@ test('reviewed scientific sources appear on all base learning nodes and readines
    }
    assert.ok(ui.detail(m.id).includes(sourceLesson(m,0,en)[0].body),m.id);
   }
-  assert.equal(total,792);
+  assert.equal(total,1080);
   const ready=items.filter(x=>x.id.startsWith('ready-'));
   assert.equal(ready.length,12);
   for(const item of ready){

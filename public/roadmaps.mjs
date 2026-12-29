@@ -1,3 +1,4 @@
+import {managementGroups,managementTemplate} from './management-academy.mjs';
 import {circuitDiagram,circuitContent,circuitText} from './protection-circuits.mjs';
 import {generatorGroups} from './generator-protection.mjs';
 import {primerFor} from './learning-primers.mjs';
@@ -401,6 +402,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   return top+controlsFor(current.id)+`<article class="rd-lesson">${customSources(current.edited?.sources).map(r=>`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[0])}</a>`).join(" ")}<p>${esc(current.body)}</p>${depth?`<section class="rm-node-explanation"><strong>${t('التفسير والتطبيق العملي','Detailed practical explanation')}</strong><p dir="auto">${esc(depth)}</p></section>`:''}<details class="reader-disclosure"><summary>${t('المراجع','References')}</summary>${citedLesson(current,0)}${(guide?[{url:guide,title:['دليل HSE','HSE guide']}]:referencesFor(current.related).slice(0,2)).map(r=>`<a class="rm-node-source" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title[+!!english()])} ↗</a>`).join('')}</details><details class="reader-disclosure"><summary>${t('تمرين إضافي واستشارة خبير','Additional practice and expert support')}</summary>${offer({...base().byId.get(current.related),edited:current.edited},0,current.id)}${reviewPanel(current)}</details><h2>${esc(current.question)}</h2><div class="rd-options">${current.check.options.map((x,j)=>btn('map-ready',esc(x),'','btn soft',index+'-'+j)).join('')}</div><div id="rd-answer" role="status">${passed?esc(current.why):''}</div><div class="rd-bar">${index?link(dest(items[index-1]),t('السابق','Previous'),'','bare'):''}${next?link(dest(next),t('الموضوع التالي','Next topic'),'','btn'):back}</div>${link('roadmap/'+current.related,t('تعمّق في الموضوع','Related roadmap')+' · '+esc(base().byId.get(current.related).title),'BookOpen','bare')}${guide?`<a class="bare" href="${guide}" target="_blank" rel="noopener noreferrer">HSE ↗</a>`:''}</article>`+foot;
  }
  function study(section='',design=layout()){
+  if(section==='management'&&!design.orders[section]?.length&&!menuItems(design,t).some(x=>x.parent==='management')&&isVisible(section,design))return managementIndex();
   const topics=data().all;
   const items=menuItems(design,t),groups=items.map(x=>[x.id,x.name]);
   const rows=g=>topicsInSection(g,topics,design);
@@ -430,6 +432,16 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  function offer(m,i,topic=m.id){
   return standalone?'':`<div class="study-offer">${m.edited?.price?`<strong>${t("سعر استرشادي","Indicative rate")} · ${esc(m.edited.price)} IQD</strong>`:""}${link(m.mentor+'/quote/'+topic+'/'+i,t('اطلب سعر مكالمة مدفوعة مع خبير','Request a paid call quote'),'Video','btn soft')}<small>${t('استفسار عن السعر والمدة فقط. لا حجز أو دفع تلقائي.','Ask for price and duration. No automatic booking or charge.')}</small></div>`;
  }
+ function managementIndex(){
+  const {byId}=data(),design=layout(),groups=managementGroups.map(g=>({...g,maps:g.ids.map(id=>byId.get(id)).filter(m=>m&&isVisible(effectiveSection(m,design),design))})).filter(g=>g.maps.length);
+  const standard=groups.flatMap(g=>g.maps),known=new Set(standard.map(m=>m.id)),extras=topicsInSection('management',data().all,design).filter(m=>!known.has(m.id)),all=[...standard,...extras],done=all.filter(m=>book.state(m).passed).length;
+  return `<article class="rm study-path reader-catalog mg-academy">${link('home',t('الأقسام','Sections'),'House','bare')}<h1>${t('أكاديمية إدارة المشاريع والعقود','Project, Contract & Commercial Management Academy')}</h1><p>${t('من إعداد مشروع EPC صناعي افتراضي إلى التسليم والحساب النهائي. اختر المسار، ثم اتبع الدروس والتطبيقات بالترتيب.','From initiating a fictional industrial EPC project to turnover and final account. Choose your track and work through its lessons and exercises.')}</p><div class="mg-academy-summary"><strong>${done}/${all.length} ${t('موضوع مكتمل','topics completed')}</strong><progress value="${done}" max="${Math.max(1,all.length)}"></progress>${link('activities/management',t('الحاسبات والنماذج وسجل المتابعة','Calculators, templates & action register'),'ClipboardList','btn soft')}</div>${owner()?link('content-manager',t('تعديل الأقسام والمواضيع','Manage sections & topics'),'ListChecks','btn soft'):''}<nav class="mg-academy-nav" aria-label="${t('مسارات الأكاديمية','Academy tracks')}">${groups.map(g=>`<a href="#roadmaps/management-academy-${g.id}">${esc(g.label[+!!english()])} <small>${g.maps.length}</small></a>`).join('')}</nav>${extras.length?`<section class="study-tree"><section><h2>${t('مواضيع إضافية','Additional topics')}</h2>${extras.map(m=>`<a href="#${code(m)}"><b>${I('BookOpen',18)}</b><strong>${esc(m.title)}</strong></a>`).join('')}</section></section>`:''}</article>`;
+ }
+ function managementTrack(id){
+  const g=managementGroups.find(g=>g.id===id);if(!g)return missing();
+  const design=layout(),maps=g.ids.map(id=>data().byId.get(id)).filter(m=>m&&isVisible(effectiveSection(m,design),design));
+  return `<article class="rm study-path reader-catalog">${link('roadmaps/management-academy',t('أكاديمية الإدارة والعقود','Management Academy'),'BookOpen','bare')}<h1>${esc(g.label[+!!english()])}</h1><p>${t('ابدأ بالأساسيات ثم ادرس التطبيقات المتخصصة؛ اضغط على الموضوع لفتح خريطته.','Start with foundations, then work through specialist applications. Select a topic to open its roadmap.')}</p><div class="study-tree"><section><h2>${t('مسار التعلّم','Learning pathway')}</h2>${maps.map(m=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):I('BookOpen',18)}</b><span><strong>${esc(m.title)}</strong><small>${esc(m.series.split(' · ').at(-1))} · ${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section></div></article>`;
+ }
  function generatorIndex(){
   const {byId}=data(),groups=generatorGroups.map(g=>({...g,maps:g.ids.map(id=>byId.get(id)).filter(m=>m&&isVisible(effectiveSection(m,layout()),layout()))})).filter(g=>g.maps.length);
   return `<article class="rm study-path reader-catalog">${link('roadmaps/path-operation',t('التشغيل','Operation'),'','bare')}<h1>${t('حماية المولدات','Generator Protection Engineering')}</h1><p>${t('مسار من القياس والريليات إلى حماية الاستاتور والروتور والتنسيق والاختبارات. اختر الدرس أو تابع بالترتيب.','From measurement fundamentals through stator and rotor protection, coordination and functional testing. Choose a lesson or follow the sequence.')}</p><div class="study-tree">${groups.map(g=>`<section><h2>${esc(g.label[+!!english()])}</h2>${g.maps.map(m=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):I('BookOpen',18)}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section>`).join('')}</div></article>`;
@@ -440,11 +452,14 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  }
  function hub(section=''){
   checkOwner();
+  if(section?.startsWith('management-academy-'))return managementTrack(section.slice('management-academy-'.length));
+  if(section==='path-management')return study('management');
   if(section?.startsWith('path-'))return study(section.slice(5));
   if(section==='ready'||section?.startsWith('ready-'))return readyPage(section);
   if(section==='skills')return skills();
   if(section==='turbine-study')return turbineIndex();
   if(section==='generator-protection')return generatorIndex();
+  if(section==='management-academy'||section==='management')return managementIndex();
   const {all}=data(),groups=sections(t);
   const phases=new Map();
   for(const m of all.filter(v=>v.group==='engineering')){
@@ -506,7 +521,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const material=nodeLearning(original,m.edited?(i===m.steps.length?original.steps.length:pos>=0&&pos<original.steps.length?pos:0):i),lang=+!!english();
   if(m.edited)material.sources=[...customSources(m.steps[i]?.links),...customSources(m.edited.sources),...(m.edited.replace?[]:material.sources)];
   const type={article:t('مقال','Article'),guide:t('دليل / وثائق','Guide / documentation'),video:t('فيديو','Video'),course:t('دورة · قد تتطلب تسجيل','Course · registration may be required'),catalog:t('كتالوج · قد يتطلب اشتراك','Catalog · membership may be required')};
-  const step=m.steps[i],isDetailed=m.advanced||m.turbineStudy||m.pmsStudy||m.generatorStudy;
+  const step=m.steps[i],isDetailed=m.advanced||m.turbineStudy||m.pmsStudy||m.generatorStudy||m.managementStudy;
   let rows=m.edited?[[t('الشرح','Explanation'),step?.notes||m.goal||m.title]]:lang?[['Key idea',material.notes[1]]]:readingRows(m,i,material);
   if(!m.edited&&isDetailed&&!material.isCheck){
    const [intro,...explanation]=material.notes[lang].split('\n\n');
@@ -548,6 +563,8 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
    ${circuitHTML}
    ${applications.length?`<section class="reader-section"><h2>${t('التطبيق في المشروع','Application in a project')}</h2>${applications.map(r=>paras(r[1])).join('')}</section>`:''}
    ${capabilityLink}
+   ${m.managementStudy&&!m.edited&&!material.isCheck?`<section class="reader-section"><h2>${t('نموذج العمل','Work template')}</h2><p>${esc(m.steps[1].record)}</p><a class="btn soft" download="${esc(m.id)}.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(managementTemplate(m.id,english()))}">${t('تنزيل نموذج CSV للتدريب','Download practice CSV template')}</a></section>`:''}
+   ${m.managementStudy?link('roadmaps/management-academy',t('العودة لأكاديمية الإدارة والعقود','Back to Management Academy'),'BookOpen','bare'):''}
   </div>`;
   // Reference synthesis and direct links live in the reference pane, without a second competing bibliography.
   const reviewed=m.edited||material.isCheck?[]:sourceLesson(m,i,!!english());

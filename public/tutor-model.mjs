@@ -130,6 +130,7 @@ export function chooseTopic(q,pinned,previous=''){
  const hits=rankTopics(q),all=tutorCatalog(true).byId;
  if(pinned&&all.has(pinned))return pinned;
  const s=normalize(q);
+ if(/\bbid evaluation\b|تقييم العروض/.test(s)&&!/\btbe\b|\bcbe\b|فني فقط|تجاري فقط/.test(s))return 'mg-evaluate';
  const generatorCodes=[[/\b87g\b/,'87g'],[/\b64g\b/,'64g'],[/\b59n\b/,'59n'],[/\b64f\b/,'64f'],[/\b50bf\b/,'50bf'],[/\b50\s*\/\s*27\b/,'50-27'],[/\b50\s*\/\s*51\b|\b51v\b/,'50-51'],[/\b81[uo]\b/,'81'],[/\b27\s*\/\s*59\b/,'27-59'],[/\bansi\s*40\b/,'40'],[/\bansi\s*24\b/,'24'],[/\bansi\s*78\b/,'78'],[/\bansi\s*46\b/,'46'],[/\bansi\s*49\b/,'49'],[/\bansi\s*86\b/,'86'],[/\bansi\s*25\b/,'25']];
  const gen=generatorCodes.find(([re,key])=>re.test(s)&&all.has('operation-electrical-relay-gen-'+key));
  if(gen)return 'operation-electrical-relay-gen-'+gen[1];
@@ -278,6 +279,10 @@ export function tutorReply({question,en=false,topic='',previous='',intent='',ste
   return finish([goal,bullets(m.steps.map(s=>s.title+' — '+s.body)),t('اختبر نفسك بمسألة مستقلة ثم راجع بعد أسبوع.','Try the independent check, then revisit this in a week.')].join('\n\n'));
  }
  if(kind==='quiz')return {...finish(m.check.ask+(m.check.unit?' ('+m.check.unit+')':'')),quiz:true};
+ if(m.managementStudy){
+  if(kind==='example')return finish(m.steps[2].notes);
+  return finish((kind==='simple'?[m.steps[0]]:m.steps).map(s=>s.title+' — '+s.notes).join('\n\n'));
+ }
  if(m.pmsStudy||m.turbineStudy||m.generatorStudy){
   if(kind==="example")return finish(m.steps.map(s=>s.body+" — "+s.hint).join("\n\n"));
   const selected=kind==="simple"?[m.steps[Math.min(step,m.steps.length-1)]]:m.steps;

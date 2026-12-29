@@ -1,6 +1,6 @@
 import {I} from './icons.mjs';
 import {topics,tracks,findTopic,findTrack,matchTopics} from './project-course.mjs';
-import {calculate,tools,getTool,csv,validTask,backup,restore} from './controls.mjs';
+import {calculate,tools,academyTools,getTool,csv,validTask,backup,restore} from './controls.mjs';
 import {notes,findNote,noteAsk,searchNotes} from './academy.mjs';
 import {departments} from './phases.mjs';
 const home='management';
@@ -30,12 +30,12 @@ export function management({t,tr,btn,link,esc,viewer,render,toast,missing,go}){
  const chip=(to,txt,current)=>`<a href="#${to}"${current?' aria-current="page"':''}>${txt}</a>`;
  const topicRow=x=>`<a class="mg-row" href="#${path(x.id)}">${tr(x.name)}${arrow()}</a>`;
  const card=n=>`<a class="field-card" href="#${fieldPath(n.id)}"><small>${tr(n.route.branch.name)} · ${tr(n.route.phase.name)}</small><h3>${tr(n.name)}</h3><p>${tr(n.question)}</p><span>${t('راجع الحالة','Review case')}${arrow()}</span></a>`;
- const toolbar=(current)=>`<div class="control-links">${tools.map(x=>chip(toolPath(x.id),I(x.icon,21)+tr(x.name),x.id===current)).join('')}</div>`;
+ const toolbar=(current)=>`<div class="control-links">${[...tools,...academyTools].map(x=>chip(toolPath(x.id),I(x.icon,21)+tr(x.name),x.id===current)).join('')}</div>`;
  const learning=()=>`<div class="actions no-paper">${link('lesson/bids-0',t('دروس المشتريات','Procurement lessons'),'BookOpen','btn plain')}${link('lab/bids/0',t('تمرّن على عرضين','Practice comparing bids'),'ListChecks','btn plain')}${link('experts/bids',t('خبراء العقود','Contracts mentors'),'UsersRound','btn plain')}</div>`;
  function hub(){
   return `<div class="mg">
-  <div class="mg-cover"><small dir="ltr">PROJECT MANAGEMENT</small>${title(name())}<p>${t('مشروع تدريبي افتراضي لإنشاء مركز تعلّم، من التخطيط حتى الإقفال','A fictional learning centre, from planning through closeout')}</p><div class="actions">${openRegister()}${link(path('scope'),t('تجهيز قاعة تدريب','Classroom project'),'BookOpen','bare')}</div></div>
-  <h2>${t('أدوات المشروع','Project tools')}</h2>${toolbar()}
+  <div class="mg-cover"><small dir="ltr">PROJECT MANAGEMENT</small>${title(name())}<p>${t('أدوات تدريبية لإدارة المشروع: من التخطيط إلى الإقفال','A fictional learning centre, from planning through closeout')}</p><div class="actions">${openRegister()}${link(path('scope'),t('تجهيز قاعة تدريب','Classroom project'),'BookOpen','bare')}</div></div>
+  ${link('roadmaps/management-academy',t('أكاديمية الإدارة والعقود — المسارات المهنية','Management Academy — professional pathways'),'BookOpen','btn soft')}<h2>${t('أدوات المشروع','Project tools')}</h2>${toolbar()}
   <div class="mg-heading"><h2>${t('مسارات الإدارة والعقود','Management tracks')}</h2>${picker(t('ابحث عن موضوع أو نموذج','Search topics or templates'))}</div>
   <div id="desk-body" class="track-grid">${tracks.map(g=>`<section class="track-panel"><h3>${I(g.icon,22)}${tr(g.name)}</h3>${g.items.map(topicRow).join('')}</section>`).join('')}</div>
   <div id="desk-results" hidden></div>${learning()}</div>`;

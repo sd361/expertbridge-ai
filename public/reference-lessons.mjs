@@ -1,3 +1,4 @@
+import {managementSource} from './management-academy.mjs';
 import {generatorSource} from './generator-protection.mjs';
 import {reviewedCatalog} from './reference-review-catalog.mjs';
 import {science} from './reference-science.mjs';
@@ -103,6 +104,7 @@ export function referenceCard(k,m,i,en){
 const unique=(xs)=>[...new Set(xs.filter(x=>science[x]))];
 export function sourceLesson(m,i,en=false){
  if(m.generatorStudy)return generatorSource(m,i,en);
+ if(m.managementStudy)return managementSource(m,i,en);
  if(i<0||(!m.id.startsWith('ready-')&&i>=m.steps.length))return [];
  const explicit=idGroups[m.id];
  let candidates=explicit||unique([...(nodeLearning(m,i)?.sources||[]).map(r=>byUrl.get(r.url)),...referencesFor(m.id).map(r=>byUrl.get(r.url))]);
