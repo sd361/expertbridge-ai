@@ -22,3 +22,30 @@ test('single generator pathway groups 20 new and five existing topics with origi
  }
  for(const [question,key] of [['87G generator differential','87g'],['ANSI 40 loss of field','40'],['50BF breaker failure','50bf'],['64G','64g'],['51V','50-51']])assert.equal(chooseTopic(question),'operation-electrical-relay-gen-'+key);
 });
+import {circuitContent,circuitDiagram,circuitText} from '../public/protection-circuits.mjs';
+import {tutorReply} from '../public/tutor-model.mjs';
+test('all 25 pathway topics contain bilingual measurement, decision, feedback and test details and interactive components',()=>{
+ for(const en of [false,true]){
+  const ids=generatorGroups.flatMap(g=>g.ids);
+  const ui=roadmaps({t:(a,b)=>en?b:a,english:()=>en,viewer:()=>null,link:(r,s)=>'<a href="#'+r+'">'+s+'</a>',btn:()=>'',esc:String,missing:()=>'DENIED'});
+  const knowledge=ui.knowledgeItems();
+  for(const id of ids){
+   const h=ui.detail(id),markup=circuitDiagram(id,en,String);
+   assert.match(markup,/class="pc-diagram"/,id);
+   assert.equal((markup.match(/<details class="pc-node/g)||[]).length,5,id);
+   assert.ok(markup.includes(en?'not wiring':'ليس رسم توصيل'),id);
+   assert.ok(h.includes('pc-diagram')&&h.includes('pc-explanation'),id);
+   for(let i=0;i<3;i++){
+    const rows=circuitContent(id,i,en);
+    assert.equal(rows.length,i===0?4:2,id);
+    assert.ok(rows.every(pair=>pair.every(x=>x&&x.length>8)),id);
+    assert.ok(knowledge.find(x=>x.id===id&&x.index===i).text.includes(circuitText(id,i,en)),id);
+   }
+  }
+  const id='operation-electrical-relay-gen-87g';
+  assert.match(circuitDiagram(id,en,String),/CT-N/);
+  assert.match(circuitDiagram(id,en,String),/pc-characteristic/);
+  assert.ok(tutorReply({question:'Explain 87G',en,topic:id,intent:'explain',step:0}).text.includes(circuitText(id,0,en)));
+  assert.match(circuitDiagram('operation-electrical-relay-gen-25',en,String),/VT-B/);
+ }
+});

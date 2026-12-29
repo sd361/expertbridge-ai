@@ -121,3 +121,22 @@ body:has(#rm-detail.reader) .cc-launch{display:none}
 :lang(ar) .curve-legend{direction:rtl}
 .reader-crosslink{border-top:1px solid var(--reader-line);margin-top:24px;padding-top:12px;font-size:15px}
 .reader-crosslink a{color:#00695f;text-decoration:underline;text-underline-offset:3px}
+
+/* Educational protection circuit and collapsible components. */
+.pc-diagram,.pc-characteristic{margin:28px 0;padding:18px;border:1px solid #dce5e9;border-radius:8px;background:#f8fafb}
+.pc-topology{background:#fff;border:1px solid #e0e7eb;border-radius:6px;margin:12px 0 20px}
+.pc-topology svg,.pc-characteristic svg{display:block;width:100%;height:auto;max-width:620px;margin:0 auto;font-family:Arial,Bridge,sans-serif}
+.pc-flow{display:grid;max-width:570px;margin:0 auto}
+.pc-node{border:1px solid #a9c7c5;border-inline-start:4px solid #00776b;border-radius:5px;background:#fff}
+.pc-node summary{cursor:pointer;padding:12px 15px;font-weight:700;font-size:15px;color:#24474c;list-style-position:inside;min-height:44px}
+#rm-detail.reader .pc-node p{font-size:15px;line-height:1.8;padding:0 15px;margin:0 0 12px}
+.pc-decision{border-inline-start-color:#325b83}.pc-output{border-inline-start-color:#a76520}.pc-feedback{border-inline-start-color:#697c88}
+.pc-connector{min-height:36px;display:grid;place-items:center;text-align:center;font-size:12px;color:#326063;position:relative}
+.pc-connector::before{content:"";width:1px;height:8px;position:absolute;top:0;left:50%;background:#00776b}
+.pc-connector::after{content:"";width:1px;height:8px;position:absolute;bottom:0;left:50%;background:#00776b}
+.pc-command{color:#8d5420}.pc-command::before,.pc-command::after{background:#a76520}
+.pc-feedback.pc-connector{color:#596c77}
+.pc-diagram figcaption,.pc-characteristic figcaption{color:#52616c;font-size:13px;line-height:1.75;margin-top:12px}
+.pc-explanation{margin-top:24px}
+.pc-node summary:focus-visible{outline:2px solid #00776b;outline-offset:2px}
+@media(max-width:520px){.pc-diagram,.pc-characteristic{padding:12px}.pc-node summary{font-size:14px}.pc-topology{margin-bottom:14px}}

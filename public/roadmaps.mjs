@@ -1,3 +1,4 @@
+import {circuitDiagram,circuitContent,circuitText} from './protection-circuits.mjs';
 import {generatorGroups} from './generator-protection.mjs';
 import {primerFor} from './learning-primers.mjs';
 import {learningVisual} from './learning-visuals.mjs';
@@ -181,7 +182,7 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
  const originalList=()=>[...base().all,...baseReady()];
  function seed(m){
   const r=m.id.startsWith('ready-');
-  const nodes=r?[{title:m.title,body:m.body,notes:[sourceLessonText(m,0,english()),m.body,lessonDepth(m,0,english())].filter(Boolean).join("\n\n"),original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:[sourceLessonText(m,i,english()),english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n'),...(!m.advanced&&!m.turbineStudy&&!m.pmsStudy&&!m.constructionGuide&&m.group==='engineering'?[coreExplanation(m.id.split('-').at(-1),i)?.[+!!english()]]:[]),lessonDepth(m,i,english())].filter(Boolean).join('\n\n')}});
+  const nodes=r?[{title:m.title,body:m.body,notes:[sourceLessonText(m,0,english()),m.body,lessonDepth(m,0,english())].filter(Boolean).join("\n\n"),original:0}]:m.steps.map((s,i)=>{const mat=nodeLearning(m,i);return {...s,original:i,title:graphLabels(m,english())[i],notes:[sourceLessonText(m,i,english()),english()?mat.notes[1]:readingRows(m,i,mat).map(row=>row.join(' — ')).join('\n\n'),...(!m.advanced&&!m.turbineStudy&&!m.pmsStudy&&!m.constructionGuide&&m.group==='engineering'?[coreExplanation(m.id.split('-').at(-1),i)?.[+!!english()]]:[]),lessonDepth(m,i,english()),circuitText(m.id,i,english())].filter(Boolean).join('\n\n')}});
   return {base:m.id,title:m.title,goal:m.goal||'',nodes,check:{...m.check,ask:m.question||m.check.ask,why:m.why||m.check.why},rank:0,sources:'',expert:'',price:''}
  }
  function knowledgeItems(){
@@ -534,12 +535,17 @@ export function roadmaps({t,esc,btn,link,english,viewer,standalone,missing,api,c
   const paras=value=>String(value).split(/\n\n+/).filter(Boolean).map(x=>`<p dir="auto">${esc(x)}</p>`).join('');
   const concepts=concept.map((r,j)=>`<section class="reader-paragraph">${!isDetailed&&r[0]!==concept[j-1]?.[0]?`<h3>${esc(r[0])}</h3>`:''}${paras(r[1])}</section>`).join('');
   const visual=!material.isCheck&&!m.edited?learningVisual(m,i,!!english(),esc):'';
+  const circuit=!m.edited&&!material.isCheck?circuitContent(m.id,i,!!english()):[];
+  const diagram=circuit.length&&i===0?circuitDiagram(m.id,!!english(),esc):'';
+  const circuitHTML=circuit.map(([title,body])=>`<section class="reader-section pc-explanation"><h2>${esc(title)}</h2><p dir="auto">${esc(body)}</p></section>`).join('');
   const capabilityId='operation-electrical-pms-study-capability';
   const capabilityLink=!m.edited&&m.id!==capabilityId&&m.related.includes(capabilityId)?`<p class="reader-crosslink">${t('موضوع مكمل:','Related lesson:')} ${link('roadmap/'+capabilityId,t('منحنى قدرة المولد (Capability Curve)','Generator capability curve'),'','reader-text-link')}</p>`:'';
   const body=`<div class="reader-article" id="study-reading-${i}" data-node-study="${i}">
    ${main?`<div class="reader-lead">${paras(main)}</div>`:''}
    ${concept.length?`<section class="reader-section"><h2>${t('التفسير الهندسي','Engineering explanation')}</h2>${concepts}</section>`:''}
    ${visual}
+   ${diagram}
+   ${circuitHTML}
    ${applications.length?`<section class="reader-section"><h2>${t('التطبيق في المشروع','Application in a project')}</h2>${applications.map(r=>paras(r[1])).join('')}</section>`:''}
    ${capabilityLink}
   </div>`;
