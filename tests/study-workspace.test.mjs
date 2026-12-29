@@ -32,3 +32,13 @@ test('explanatory visuals and plain-language primers are bilingual, meaningful a
  const ui=mk(true),html=ui.detail('operation-electrical-pms-study-power');
  assert.ok(html.includes('80 ÷ 100 = 0.8')&&html.includes('Think of a generator'));
 });
+test('reading comes first and practice and bibliography are initially hidden, preserving their content',()=>{
+ for(const en of [false,true])for(const m of curriculum(en)){
+  const h=mk(en).detail(m.id);
+  assert.match(h,/data-pane="reading"\s*>/);
+  assert.match(h,/data-pane="practice" hidden>/);
+  assert.match(h,/data-pane="sources" hidden>/);
+  assert.match(h,/class="reader-index-toggle"/);
+  assert.match(h,/aria-controls="reader-pane-reading-0"/);
+ }
+});
