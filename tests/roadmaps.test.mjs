@@ -177,7 +177,7 @@ test('skills assessment has a reachable bilingual page with all questions and no
  }
 });
 
-test('all 339 diagrams have one node per existing step plus assessment and preserve sequence',()=>{
+test('all 351 diagrams have one node per existing step plus assessment and preserve sequence',()=>{
  for(const en of [false,true]){
   const ui=roadmaps({t:(a,b)=>en?b:a,esc:s=>String(s??''),english:()=>en,standalone:false,viewer:()=>null,missing:()=>'-',
    btn:(act,txt,icon,css,id)=>'<button data-act="'+act+'" data-id="'+(id??'')+'">'+txt+'</button>',link:(url,text)=>'<a href="#'+url+'">'+text+'</a>'});

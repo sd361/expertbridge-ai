@@ -64,7 +64,27 @@ export const academyTools=[
  {id:'risk-emv',topic:'risk',icon:'ShieldCheck',name:['المخاطر: القيمة النقدية المتوقعة','Risk expected monetary value'],
  fields:fields([20,'احتمال الحدث %','Event probability %'],[100000,'أثر مالي مفترض','Assumed financial impact']),
  info:['EMV = الاحتمال × الأثر. ليس أسوأ حالة أو تقديراً مؤكداً للاحتياطي.','EMV = probability × impact; not worst-case loss or guaranteed reserve.'],
- run([p,x]){if(p>100)return null;return [stat('القيمة المتوقعة','Expected monetary exposure',p*x/100)]}}
+ run([p,x]){if(p>100)return null;return [stat('القيمة المتوقعة','Expected monetary exposure',p*x/100)]}},
+ {id:'evm-scenarios',topic:'earned',icon:'ChartNoAxesCombined',name:['EVM — توقعات EAC وTCPI','EVM — EAC scenarios and TCPI'],
+ fields:fields([10000,'BAC','BAC'],[5000,'PV','PV'],[4200,'EV','EV'],[5000,'AC','AC'],[6300,'ETC من الحزم','Bottom-up ETC']),
+ info:['تحليل تدريبي متعدد الفرضيات: EAC عند كلفة متبقية مخططة، استمرار CPI، ضغط CPI×SPI، وAC+ETC. TCPI لهدف BAC أو EAC يتطلب مقاماً موجباً مع العمل المتبقي؛ الشرطة تعني أن الحساب غير قابل للتطبيق. لا تمثل السيناريوهات توقعاً مؤكداً أو استحقاقاً عقدياً.','Training scenarios: remaining budget, continued CPI, CPI×SPI stress, and AC+bottom-up ETC. TCPI for BAC or EAC requires positive remaining target resources and remaining work; a dash means not applicable. Scenarios do not establish a forecast certainty or contract entitlement.'],
+ run([bac,pv,ev,ac,etc]){
+  if(!bac||pv>bac||ev>bac)return null;
+  const remain=bac-ev,cpi=ac>0?ev/ac:null,spi=pv>0?ev/pv:null,eac=ac+etc;
+  const finished=remain===0;
+  return [stat('CV','CV',ev-ac),stat('SV','SV',ev-pv),stat('CPI','CPI',cpi),stat('SPI','SPI',spi),
+   stat('EAC — المتبقي بميزانيته','EAC — remaining at budget',ac+remain),
+   stat('EAC — استمرار CPI','EAC — CPI persists',finished?ac:cpi>0?bac/cpi:null),
+   stat('EAC — ضغط CPI×SPI','EAC — combined stress',finished?ac:cpi>0&&spi>0?ac+remain/(cpi*spi):null),
+   stat('EAC — Bottom-up','EAC — bottom-up',eac),stat('VAC','VAC',bac-eac),
+   stat('TCPI — BAC','TCPI — BAC',!finished&&bac>ac?remain/(bac-ac):null),
+   stat('TCPI — EAC','TCPI — EAC',!finished&&etc>0?remain/etc:null)];
+ }},
+ {id:'earned-schedule',topic:'earned',icon:'CalendarClock',name:['Earned Schedule — المؤشرات الزمنية','Earned Schedule — time indices'],
+ fields:fields([5,'زمن النقطة الأولى','Lower PV time'],[4000,'PV عند النقطة الأولى','Lower PV'],[6,'زمن النقطة الثانية','Upper PV time'],[5000,'PV عند النقطة الثانية','Upper PV'],[4200,'EV التراكمي','Cumulative EV'],[6,'AT الزمن المنقضي','Actual time elapsed'],[12,'PD المدة المخططة','Planned duration']),
+ info:['يجب أن يكون EV بين قيمتي PV متزايدتين والتاريخان ضمن الأفق المخطط. ES=t1+(EV−PV1)/(PV2−PV1)×(t2−t1). SV(t)=ES−AT وSPI(t)=ES/AT. المدة PD/SPI(t) مثال افتراضي إذا استمرت الكفاءة الزمنية، وليست موعد CPM أو استحقاق EOT.','Use bracketing increasing PV values within planned horizon. ES=t1+(EV−PV1)/(PV2−PV1)×(t2−t1), SV(t)=ES−AT and SPI(t)=ES/AT. PD/SPI(t) is illustrative only under persistent time efficiency, not a CPM finish or EOT entitlement.'],
+ run([t1,p1,t2,p2,ev,at,pd]){if(t2<=t1||p2<=p1||ev<p1||ev>p2||!at||!pd||t2>pd)return null;const es=t1+(ev-p1)/(p2-p1)*(t2-t1),spi=es/at;return [stat('ES','ES',es),stat('SV(t)','SV(t)',es-at),stat('SPI(t)','SPI(t)',spi),stat('مدة السيناريو','Scenario duration',spi>0?pd/spi:null)];}
+ }
 ];
 export const getTool=id=>[...tools,...academyTools].find(x=>x.id===id);
 export function calculate(id,raw){

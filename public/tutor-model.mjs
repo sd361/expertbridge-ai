@@ -110,9 +110,10 @@ export function rankTopics(question){
  if(!tokens.length)return [];
  const result=[];
  for(const m of index.docs){
-  let score=0;
-  for(const w of tokens)score+=(m.vec.get(w)||0)*index.idf.get(w);
-  if(score>=5)result.push({id:m.id,score:score/m.norm});
+  let score=0, matches=0, anchor=false;
+  for(const w of tokens){const weight=m.vec.get(w)||0;if(weight){matches++;anchor||=weight>=3;score+=weight*index.idf.get(w)}}
+  // A lone word from lesson prose is insufficient evidence of a topic match.
+  if(score>=5&&(anchor||matches>=2))result.push({id:m.id,score:score/m.norm});
  }
  return result.sort((a,b)=>b.score-a.score);
 }

@@ -185,6 +185,16 @@ export function curriculum(en=false){
   if(children.length)m.related=[...new Set([...children.map(x=>x.id),...(m.related||[])])];
  }
  for(const a of advanced)add(a);
+ const evmLinks={
+ 'mg-schedule':['mg-pro-evm-earned-schedule','mg-pro-evm-director-report'],
+ 'mg-ipc':['mg-pro-evm-accrual-commercial','mg-pro-senior-contract-cash-margin'],
+ 'mg-change':['mg-pro-evm-baseline-change'],
+ 'mg-delay':['mg-pro-senior-claim-dossier','mg-pro-evm-earned-schedule'],
+ 'mg-evaluate':['mg-pro-senior-tco-award'],
+ 'mg-earned-evm-analysis':['mg-pro-evm-control-accounts','mg-pro-evm-variance-analysis','mg-pro-evm-forecast-scenarios','mg-pro-evm-director-report'],
+ 'mg-types':['mg-pro-senior-contract-redline']
+ };
+ for(const m of all)if(evmLinks[m.id])m.related=[...new Set([...evmLinks[m.id],...(m.related||[])])];
  // One canonical capability lesson, cross-listed from connected disciplines.
  const capability='operation-electrical-pms-study-capability';
  const capabilityPeers=['operation-electrical-pms','operation-electrical-pms-study-power','operation-electrical-pms-study-modes','operation-electrical-pms-study-fault-support','operation-electrical-pms-study-excitation','operation-electrical-pms-study-underexcitation','operation-electrical-power','commissioning-electrical-power','operation-electrical-relay','operation-electrical-relay-generator-suite','operation-mechanical-turbines','operation-mechanical-turbines-governor','operation-mechanical-turbines-study-governor-physics','commissioning-mechanical-turbines-study-generator-interface','operation-mechanical-turbines-study-temperature-spread'];
