@@ -303,5 +303,13 @@ export function createTutor({t,esc,btn,link,english,viewer,config,api,maps,progr
   const check=quizFeedback(r.topic,data.get('answer'),r.en);
   if(check){r.solved=check.passed;r.hint=check.text;refresh(true)}
  }
- return {page,identity,act,submit,input,finish,detectDevice};
+ function practice(id,text){
+  identity();
+  if(!all().byId.has(id))return;
+  if(draft&&draft!==text&&!confirm(t('استبدال مسودة سؤالك بسؤال التمرين؟','Replace your draft with the scenario question?')))return;
+  if(scope!==id){clear();scope=id}
+  draft=text.slice(0,700);
+  go(route(id));
+ }
+ return {page,identity,act,submit,input,finish,detectDevice,practice};
 }

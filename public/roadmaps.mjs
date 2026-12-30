@@ -39,7 +39,7 @@ export function matches(m,query){
 }
 
 // Nothing entered in a question, report, or project form is stored in this book.
-export function progressBook(viewer,storage=()=>localStorage,now=()=>Date.now()){
+export function progressBook(viewer,storage=()=>localStorage,now=()=>Date.now(),onChange=()=>{}){
  const memory=new Map();
  let owner='',rows={},temporary=false;
  function account(){
@@ -52,7 +52,8 @@ export function progressBook(viewer,storage=()=>localStorage,now=()=>Date.now())
    rows=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:{};
   }catch{rows={};temporary=true}
  }
- function save(){
+ function save(silent=false){
+  if(!silent)onChange();
   try{storage().setItem(owner,JSON.stringify(rows));temporary=false;memory.delete(owner)}
   catch{temporary=true;memory.set(owner,rows)}
  }
@@ -82,7 +83,7 @@ export function progressBook(viewer,storage=()=>localStorage,now=()=>Date.now())
   save();
  }
  function clear(){account();rows={};save()}
- return {state,advance,rewind,check,clear,temporary:()=>{account();return temporary}};
+ return {reload:()=>{owner='';account()},snapshot:()=>{account();return {...rows}},adopt:next=>{account();rows=next;save(true)},state,advance,rewind,check,clear,temporary:()=>{account();return temporary}};
 }
 // A bounded diagnostic, deliberately separate from completion and certification.
 export const skillDomains=[
@@ -141,8 +142,8 @@ export function routeMap(parts){
  return '';
 }
 
-export function roadmaps({shelf,t,esc,btn,link,english,viewer,standalone,missing,api,config=()=>({})}){
- const book=progressBook(viewer);
+export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,standalone,missing,api,config=()=>({})}){
+ const book=progressBook(viewer,undefined,undefined,onStudyChange);
  let editions=[],cache=null;
  const owner=()=>!standalone&&viewer()?.staff==='owner'&&!viewer()?.trial;
  const langKey=()=>english()?'en':'ar';
@@ -286,7 +287,7 @@ export function roadmaps({shelf,t,esc,btn,link,english,viewer,standalone,missing
  })[m.group];
  const progress=m=>{const v=book.state(m);return '<bdi>'+v.count+' / '+v.total+'</bdi>'};
  const stats=m=>{const v=book.state(m);return `<progress value="${v.count}" max="${v.total}" aria-label="${esc(m.title)}"></progress>`};
- const notice=()=>book.temporary()?t('تعذّر الحفظ الدائم. التقدّم مؤقت في هذا التبويب.','Storage unavailable. Progress lasts for this tab only.'):t('يُحفظ تقدّم الخرائط في هذا المتصفح على هذا الجهاز فقط.','Roadmap progress is saved only in this browser on this device.');
+ const notice=()=>book.temporary()?t('تعذّر الحفظ الدائم. التقدّم مؤقت في هذا التبويب.','Storage unavailable. Progress lasts for this tab only.'):standalone?t('تقدّم هذه النسخة محلي.','This edition stores progress locally.'):t('تُحفظ الخطوات محلياً. المزامنة اختيارية من مكتبتي.','Steps are stored locally. Sync is optional in My library.');
  const status=m=>{
   const v=book.state(m);
   return v.due?t('حان وقت المراجعة','Review due'):v.passed?t('مكتمل','Completed'):v.count?t('قيد التعلّم','In progress'):t('ابدأ','Start');
@@ -492,9 +493,9 @@ export function roadmaps({shelf,t,esc,btn,link,english,viewer,standalone,missing
   if(section?.startsWith('path-'))return study(section.slice(5));
   if(section==='ready'||section?.startsWith('ready-'))return readyPage(section);
   if(section==='skills')return skills();
-  if(section==='pms-study')return pmsIndex();
-  if(section==='turbine-study')return turbineIndex();
-  if(section==='generator-protection')return generatorIndex();
+  if(section==='pms-study')return link('sim/pms',t('حاكي فقد مولد','Simulate generator loss'),'Gauge','btn soft')+pmsIndex();
+  if(section==='turbine-study')return link('sim/turbine',t('حلّل تفاوت حرارة العادم','Explore exhaust spread'),'Gauge','btn soft')+turbineIndex();
+  if(section==='generator-protection')return link('sim/protection',t('حلّل تيار الحماية التفاضلية','Explore differential current'),'Gauge','btn soft')+generatorIndex();
   if(section==='management-academy'||section==='management')return managementIndex();
   const {all}=data(),groups=sections(t);
   const phases=new Map();
@@ -808,7 +809,7 @@ export function roadmaps({shelf,t,esc,btn,link,english,viewer,standalone,missing
   const id=page==='roadmap'||page==='roadmaps'&&a?.startsWith('ready-')||page==='tutor'?a||'':routeMap(parts);
   return {id,step:id===mapTopic&&Number.isInteger(mapSelection)?mapSelection:-1};
  }
- return {readiness:readyItems,manager,content,knowledge,knowledgeItems,reviewPage,topics:()=>data().all,chatContext,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+ return {reload:book.reload,snapshot:book.snapshot,adopt:x=>{book.adopt(x);mapTopic="";mapSelection=null},temporary:book.temporary,readiness:readyItems,manager,content,knowledge,knowledgeItems,reviewPage,topics:()=>data().all,chatContext,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
 
 // Arabic field notes. Each row links a principle to its consequence and a common misreading.

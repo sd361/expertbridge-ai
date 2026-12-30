@@ -34,7 +34,7 @@ export function ranked(rows,query){
 }
 
 // Only the browser has access to this notebook. Never include it in prompts or reports.
-export function createShelf(viewer,storage=()=>localStorage){
+export function createShelf(viewer,storage=()=>localStorage,onChange=()=>{}){
  let current='',rows=new Map();
  const volatile=new Map();
  const key=()=>'eb-notebook-v1:'+String(viewer()?.uid||'guest');
@@ -51,7 +51,8 @@ export function createShelf(viewer,storage=()=>localStorage){
    }
   }catch{}
  }
- function write(){
+ function write(silent=false){
+  if(!silent)onChange();
   try{
    if(rows.size)storage().setItem(current,JSON.stringify([...rows.values()]));else storage().removeItem(current);
    volatile.delete(current);return true;
@@ -62,17 +63,17 @@ export function createShelf(viewer,storage=()=>localStorage){
   const r=get(id);
   if(typeof patch.note==='string')r.note=patch.note.trim().slice(0,2000);
   if(typeof patch.pinned==='boolean')r.pinned=patch.pinned;
-  r.updated=Date.now();
+  r.updated=Math.max(Date.now(),r.updated+1);
   if(!r.pinned&&!r.note)rows.delete(id);else rows.set(id,r);
   return write();
  }
- return {get,change,key,temporary:()=>volatile.has(key()),clear:()=>{sync();rows.clear();return write()}};
+ return {reload:()=>{current='';sync()},snapshot:()=>{sync();return [...rows.values()]},adopt:items=>{sync();rows=new Map(items.map(x=>[x.id,x]));write(true)},get,change,key,temporary:()=>volatile.has(key()),clear:()=>{sync();rows.clear();return write()}};
 }
 
-export function createStudio({maps,t,esc,link,btn,english,standalone,modal,toast,shelf,render}){
+export function createStudio({mirror,maps,t,esc,link,btn,english,standalone,modal,toast,shelf,render}){
  const arrow=()=>I(t('ChevronLeft','ChevronRight'),17);
  const libraryName=()=>t('مكتبتي','My library');
- const localNote=()=>t('تُحفظ الملاحظات والعلامات في هذا المتصفح فقط. تجنّب تسجيل معلومات خاصة أو بيانات الموقع.','Bookmarks and notes stay in this browser. Leave out private or site information.');
+ const localNote=()=>mirror?.enabled()?t('المزامنة مفعّلة. تُرسل تغييراتك إلى حسابك. لا تكتب معلومات خاصة.','Sync is on. Changes are sent to your account. Leave out private information.'):t('تُحفظ الملاحظات والعلامات محلياً بشكل افتراضي. تجنّب تسجيل معلومات خاصة أو بيانات الموقع.','Bookmarks and notes stay in this browser by default. Leave out private or site information.');
  const topics=()=>{
   const design=maps.layout(),visible=new Set(menuItems(design,t).filter(x=>isVisible(x.id,design)).map(x=>x.id));
   return maps.topics().filter(m=>visible.has(effectiveSection(m,design)));
@@ -112,16 +113,16 @@ export function createStudio({maps,t,esc,link,btn,english,standalone,modal,toast
    <section class="st-catalog"><div class="st-title"><h2>${t('مسارات المشروع','Project paths')}</h2>${link('academy',t('كل الأقسام','All subjects')+arrow(),'','bare')}</div>
     <div class="st-cards">${main.map(x=>`<a href="#roadmaps/path-${x.id}" class="st-card st-${x.id}"><span>${I(icons[x.id],24)}</span><strong>${esc(x.name)}</strong><small>${topicsInSection(x.id,ms,design).length} ${t('موضوع','topics')}${arrow()}</small></a>`).join('')}</div></section>
    <div class="st-pairs">${subjects().length?group(t('مسارات متخصصة','Specialist paths'),subjects().map(([id,name,icon])=>row('roadmaps/'+id,name,icon)).join('')):''}
-   ${group(t('أدوات سريعة','Quick tools'),row('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard')+row('field',t('فحص ميداني','Field inspection'),'ListChecks')+row('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target')+row('career',t('الاستعداد المهني','Career readiness'),'GraduationCap'))}</div>
+   ${group(t('أدوات سريعة','Quick tools'),row('sim/pms',t('محاكاة أعطال المحطة','Plant scenarios'),'Gauge')+row('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard')+row('field',t('فحص ميداني','Field inspection'),'ListChecks')+row('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target')+row('career',t('الاستعداد المهني','Career readiness'),'GraduationCap'))}</div>
   </div>`;
  }
  function workspace(){
   return `<div class="studio">${pageHeader(t('مساحة العمل','Workspace'),t('اختر المهمة التي تريد إنجازها.','Choose a task to get started.'))}
    <div class="st-pairs">
    ${group(t('العمل الميداني','Fieldwise'),row('field',t('فحص وتشخيص','Inspect and diagnose'),'Gauge')+row('reports',t('تقارير الفحص','Inspection reports'),'ClipboardList')+row('field-analysis',t('تحليل ملف CSV','Analyse a CSV file'),'ChartNoAxesCombined'))}
-   ${group(t('المختبر والتدريب','Lab and practice'),row('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard')+row('activities/practice',t('تمارين عملية','Practical exercises'),'ListChecks')+row('activities/library',t('مكتبة التمارين','Practice library'),'LibraryBig'))}
+   ${group(t('المختبر والتدريب','Lab and practice'),row('sim/pms',t('محاكاة أعطال المحطة','Plant scenarios'),'Gauge')+row('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard')+row('activities/practice',t('تمارين عملية','Practical exercises'),'ListChecks')+row('activities/library',t('مكتبة التمارين','Practice library'),'LibraryBig'))}
    ${group(t('العقود والمشاريع','Contracts and projects'),row('management/register',t('سجل المتابعة','Action register'),'ClipboardList')+row('management/tools/earned',t('حاسبة القيمة المكتسبة','Earned value calculator'),'ChartNoAxesCombined')+row('activities/management',t('النماذج وأدوات الإدارة','Templates and management tools'),'BriefcaseBusiness'))}
-   ${group(t('التطوير المهني','Career development'),row('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target')+row('career',t('الاستعداد المهني','Career readiness'),'GraduationCap')+row('plan',t('خطتي','My plan'),'Goal'))}
+   ${group(t('التطوير المهني','Career development'),row('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target')+row('career',t('الاستعداد المهني','Career readiness'),'GraduationCap')+row('plan',t('خطتي','My plan'),'Goal')+(standalone?'':row('pilot',t('تجربة المهندسين','Engineer pilot'),'ListChecks')))}
    </div><details class="st-calcs"><summary>${t('جميع حاسبات المشاريع','All project calculators')} (${calculators.length})</summary><div>${calculators.map(x=>row('management/tools/'+x.id,calcName(x),x.icon)).join('')}</div></details></div>`;
  }
  function saved(){
@@ -153,7 +154,7 @@ export function createStudio({maps,t,esc,link,btn,english,standalone,modal,toast
   }
   return rows;
  }
- let index=[],picking=false,limit=12,noteOwner='';
+ let index=[],picking=false,limit=12,noteOwner='',originalNote='';
  function showResults(){
   const input=document.getElementById('studio-query');
   const results=ranked(index,input.value),hasQuery=!!input.value.trim();
@@ -201,7 +202,7 @@ export function createStudio({maps,t,esc,link,btn,english,standalone,modal,toast
    limit+=12;showResults();document.querySelectorAll('#studio-results a')[start]?.focus();return;
   }
   if(action==='studio-clear'){
-   if(confirm(t('مسح كل علاماتك وملاحظاتك من هذا المتصفح؟','Clear all your bookmarks and notes in this browser?'))){
+   if(confirm(mirror?.enabled()?t('حذف جميع الملاحظات والعلامات من هذا الجهاز والحساب المتزامن؟','Delete ALL notes and bookmarks here and on your synced account?'):t('مسح كل علاماتك وملاحظاتك من هذا المتصفح؟','Clear all your bookmarks and notes in this browser?'))){
     const ok=shelf.clear();if(!ok)toast(warning());return render();
    }return;
   }
@@ -209,7 +210,7 @@ export function createStudio({maps,t,esc,link,btn,english,standalone,modal,toast
   if(!m)return;
   const current=shelf.get(id);
   if(action==='studio-note'){
-   noteOwner=shelf.key();
+   noteOwner=shelf.key();originalNote=current.note;
    modal(t('ملاحظتي','My note'),`<div class="stack"><label for="studio-text">${esc(m.title)}</label><textarea id="studio-text" dir="auto" rows="6" maxlength="2000" autocomplete="off">${esc(current.note)}</textarea><small>${localNote()}</small><div class="actions">${btn('studio-save',t('حفظ الملاحظة','Save note'),'Check','btn',id)}${current.note?btn('studio-delete',t('حذف الملاحظة','Delete note'),'','bare',id):''}</div></div>`);
    document.getElementById('studio-text').focus();return;
   }
@@ -220,6 +221,7 @@ export function createStudio({maps,t,esc,link,btn,english,standalone,modal,toast
   }else if(action==='studio-save'||action==='studio-delete'){
    if(noteOwner!==shelf.key()){document.getElementById('dialog').close();return toast(t('تغيّر الحساب. افتح الموضوع من جديد.','Account changed. Open this topic again.'))}
    const note=action==='studio-delete'?'':document.getElementById('studio-text').value.trim();
+   if(current.note!==originalNote&&!confirm(t('تغيّرت الملاحظة أثناء التحرير. هل تريد استبدال النسخة الأحدث بمسودتك؟','The saved note changed while editing. Replace the newer note with your draft?')))return;
    if(!note&&current.note&&!confirm(t('حذف هذه الملاحظة؟','Delete this note?')))return;
    if(!note&&!current.note){document.getElementById('studio-text').focus();return}
    ok=shelf.change(id,{note});label=note?t('حُفظت الملاحظة','Note saved'):t('حُذفت الملاحظة','Note deleted');

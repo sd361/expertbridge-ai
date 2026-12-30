@@ -126,7 +126,7 @@ async function handler(req,res){
    && (!req.headers['sec-fetch-site']||req.headers['sec-fetch-site']==='same-origin'),'forbidden',403);
  const op=path.slice(5);
  limited('post'+ip,450);
- const a=await body(req,op==='editor-agent'?48000:op==='topic-edit'?65000:op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
+ const a=await body(req,op==='study'?58000:op==='editor-agent'?48000:op==='topic-edit'?65000:op==='signal'?70000:op==='expert-maps'?32000:op==='fieldwise'?24000:op==='coach'?14000:op==='admin'?40000:6000);
  if(op==='logout'){
   if(s&&!s.guest)await cloud.sb('/auth/v1/logout?scope=local',{},s.access,'POST').catch(()=>{});
   drop(handle);attach(res,null);return json(res,{ok:true});
@@ -144,6 +144,13 @@ async function handler(req,res){
   const user=await cloud.action(t,'dashboard');attach(res,{...t,user:user.uid});return json(res,{ok:true});
  }
  insist(s,'sign_in',401);
+ if(op==='study'){
+  insist(!s.guest&&a.viewer===s.user,'forbidden',403);
+  insist(['read','write','pilot','pilot-summary','join','leave'].includes(a.op)&&a.payload&&typeof a.payload==='object'&&!Array.isArray(a.payload));
+  limited('study'+handle,110);
+  if(a.op==='pilot-summary')requireOwner(await cloud.action(s,'dashboard'),s.user);
+  return json(res,await cloud.action(s,'study',{op:a.op,payload:a.payload}));
+ }
  if(op==='owner-claim'){
   insist(!s.guest&&s.user===a.viewer&&typeof a.ticket==='string'&&/^[a-f0-9]{64}$/.test(a.ticket),'forbidden',403);
   limited('owner'+handle,4,600);

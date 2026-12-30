@@ -88,18 +88,68 @@ const records=[workflow,raw,more,mechanical,finalRows].join('\n').trim().split('
 export const constructionIds=Object.freeze(records.map(r=>r.id));
 const byId=new Map(records.map(r=>[r.id,r]));
 const stageNames=[['ما هو؟ وكيف أختاره؟','What is it? How to select'],['الاستلام MIR والتخزين','MIR receiving & preservation'],['متطلبات التنصيب','Installation requirements'],['فحص WIR والتسليم','WIR inspection & turnover']];
-const tasks=[
- ['اكتب جدول اختيار من بطاقة البيانات: المتطلب، المعروض، المرجع، نتيجة المطابقة.','Make a selection matrix: requirement, offered value, reference and compliance.'],
- ['أنشئ MIR تدريبي: هوية المعدة، شهادة، فحص بصري، بند ناقص، قرار Hold/Accept.','Draft a practice MIR: identity, certificate, visual check, missing item and hold/accept decision.'],
- ['اكتب متطلبات ما قبل التركيب ونقاط تحقق من النص وحدد الواجهات والمستندات اللازمة.','List installation prerequisites, inspection points, interfaces and necessary drawings.'],
- ['أنشئ WIR تدريبي: نقاط الفحص والأدلة المفتوحة والمرجع ومن يطلق المرحلة التالية.','Draft a WIR with inspection items, open evidence, references and release authority.']
-];
-const hints=[
- ['لا تعتمد على القيمة الاسمية وحدها؛ اربط كل اختيار بالتصميم والمواصفة المعتمدة.','Do not rely on a single nameplate value; trace selection to approved design and specification.'],
- ['الاستلام الفني ليس مجرد عد الكميات؛ اعزل عدم المطابقة ووثق الحالة والحفظ.','Technical receipt is more than counting; quarantine mismatches and document condition/preservation.'],
- ['التنصيب الفعلي يتطلب خطة وتصاريح وكفاءة ومراجع سارية، وليس خطوات عامة من الدرس.','Real installation requires approved methods, permits, competence and current references, not generic lesson steps.'],
- ['لا تخلط فحص تركيب مع تصريح تشغيل. اعتمد ITP والـOEM والمعيار الساري.','Do not confuse installation acceptance with operating authorization; use ITP, OEM and applicable standard.']
-];
+// One fictional discrepancy and its review evidence per construction item.
+const findings={
+ 'site-quality':['خطة الفحص تحمل مراجعة أقدم من الرسم','سجل المراجعات ونقطة التوقف الموقعة','Inspection plan cites an obsolete drawing','revision register and signed hold point'],
+ transformer:['رقم ملحقات المحول لا يطابق قائمة التعبئة','تقرير المصنع وقائمة الملحقات برقم المحول','Accessory numbers differ from the packing list','factory report and accessories tied to the transformer serial'],
+ 'relay-install':['كود دخل التيار للريلي يختلف عن أمر الشراء','كود الطراز وشهادة الاختبار ومخطط CT','Relay current input code differs from the order','model code, test certificate and CT schematic'],
+ switchgear:['عربة القاطع تحمل كود خلية أخرى','جدول الخلايا ورقم العربة ومخطط التعشيق المعتمد','Breaker truck is marked for another cubicle','cubicle schedule, truck serial and interlock drawing'],
+ panels:['فتحة دخول الكابل في الجهة المعاكسة للرسم','رسم اللوحة العام ومسار الانحناء وصورة الفتحة','Cable entry is on the opposite side','panel layout, bend space and entry photograph'],
+ 'power-cable':['علامة طول البكرة أقل من طول المسار المحسوب','سجل البكرة والحصر الفعلي وطول النهايات','Drum marking is shorter than the calculated run','drum record, surveyed route and termination allowances'],
+ 'control-cable':['رقم زوج الإشارة متطابق لكن وسم الشاشة مختلف','جدول الأزواج ورسم النهايات وفلسفة تأريض الشاشة','Pair number matches but screen tag differs','pair schedule, termination drawing and screen grounding scheme'],
+ tray:['موضع وصلة التمدد غير ظاهر في مخطط الحوامل','تفصيل التمدد المعتمد وسجل مواقع الحوامل','Expansion joint location is absent from the support layout','approved expansion detail and support location record'],
+ trunking:['حاجز الفصل ينقطع عند الانعطاف','مقطع المجرى وتفصيل الزاوية وصورة استمرارية الفصل','Segregation barrier stops at a bend','trunking section, bend detail and segregation evidence'],
+ terminations:['مقطع الموصل صحيح لكن طقم النهاية لفئة عزل أخرى','نطاق أبعاد العزل في كتالوج الطقم وبطاقة الكابل','Conductor size matches but insulation class differs','kit insulation range and cable data sheet'],
+ glands:['قطر الكابل خارج نطاق إحكام الكلاند المورّد','كتالوج نطاق الإحكام ونوع التدريع وشهادة الملاءمة','Cable diameter falls outside the supplied gland seal range','seal range, armour type and applicable certificate'],
+ earthing:['وصلة مدفونة لا يظهر رقمها في سجل الفحص','مخطط شبكة الأرضي وإحداثية الوصلة وصورة ما قبل الردم','Buried joint lacks an inspection identifier','grid drawing, joint location and pre-backfill photograph'],
+ 'ct-vt-install':['وظيفة القلب المكتوبة لا توافق جدول الريلي','جدول الأنوية ولوحة النسب ومخطط القطبية','Core designation conflicts with the relay schedule','core assignment, ratio plate and polarity drawing'],
+ motor:['اتجاه صندوق الأطراف يحجب مسار الصيانة','اتجاهات الرسم العام ومخطط الوصول للصيانة','Terminal box orientation obstructs maintenance access','general arrangement orientation and maintenance access layout'],
+ 'dc-ups':['رمز دفعة البطاريات غير مدوّن بسجل الحفظ','تاريخ التصنيع وسجل التخزين وتعليمات المصنع','Battery lot is missing from preservation records','manufacture date, storage log and vendor instructions'],
+ lighting:['كود المصباح يختلف عن جدول إنارة الطوارئ','جدول وحدات الإنارة ومخطط الدائرة وشهادة المنتج','Luminaire code differs from the emergency schedule','fixture list, circuit drawing and product certificate'],
+ 'ex-equipment':['لاحقة شهادة الجهاز لا تطابق الملحق المرفق','نسخة الشهادة وشروطها الخاصة وتصنيف المنطقة','Equipment certificate suffix differs from its annex','certificate revision, special conditions and area classification'],
+ 'instruments-fit':['وحدة القياس على البطاقة تخالف قائمة الأجهزة','ورقة البيانات ومجال القياس وقائمة الأجهزة','Instrument units differ from the index','data sheet, measuring range and instrument index'],
+ 'impulse-tubing':['تغيّر منسوب المسار عن رسم التوصيل','مخطط التوصيل ومناسيب المسار ونقاط التجمع المحتملة','Tube elevation differs from the hook-up drawing','hook-up, surveyed elevations and potential pockets'],
+ 'junction-box':['رقم الطرف مكرر على شريطين دون تعريف الشريط','جدول التوصيل وترقيم الشريط وصورة الملصقات','Two terminal strips reuse a number without strip identifiers','termination schedule, strip identifier and label photograph'],
+ 'control-valve-fit':['اتجاه سهم الجسم يخالف رسم العملية','رسم العملية وورقة الصمام واتجاه السريان المعتمد','Body arrow conflicts with the process drawing','process drawing, valve sheet and verified flow direction'],
+ 'dcs-plc-cabinets':['الرف المورّد يختلف عن توزيع البطاقات','مخطط الرف ورقم الوحدة وقائمة نقاط الإدخال والإخراج','Delivered rack differs from the card layout','rack drawing, module number and I/O allocation'],
+ 'pump-fit':['سجل المحاذاة مؤرخ قبل توصيل الأنابيب فقط','تسلسل القياسات وسجل المحاذاة النهائي ومراجعة أحمال الفوهات','Only a pre-piping alignment record exists','measurement sequence, final alignment and nozzle load review'],
+ 'compressor-fit':['غلاف الحفظ متضرر ولا توجد صورة عند الاستلام','تقرير الشحن وسجل الحفظ وتقييم المورد','Preservation wrap is damaged with no arrival photo','shipping report, preservation log and vendor assessment'],
+ 'turbine-fit':['مرجع منسوب القاعدة يختلف بين تقريرين','شهادة المسح ونقطة المرجع وتفاوتات المصنع','Two reports use different foundation datums','survey certificate, common benchmark and OEM tolerances'],
+ 'pipe-spools':['رقم الصهرة غير منقول إلى الجزء المقطوع','شهادة المادة وسجل تتبع القطع ورقم السبول','Cut pipe piece has lost its heat number','material certificate, cut traceability and spool ID'],
+ 'flange-joints':['رقم دفعة الحشية غير موجود في سجل الفلنجة','فئة الخط وشهادة الحشية وسجل الوصلة','Gasket lot is absent from the flange record','line class, gasket certificate and joint log'],
+ 'pipe-supports':['رقم الحامل صحيح ونوع التقييد مختلف','رسم الحامل وجدول الإجهاد ووظيفة الحركة المطلوبة','Support tag matches but restraint type differs','support detail, stress schedule and intended movement'],
+ 'fire-gas':['اتجاه الكاشف لا يوافق دراسة التغطية','مخطط التغطية واتجاه العدسة وصور العوائق','Detector orientation differs from the coverage study','coverage layout, lens direction and obstructions'],
+ 'cable-trenches':['نقطة تقاطع خدمات غير مدرجة في مقطع الخندق','مسح التقاطع والمقطع المعتمد وتوثيق ما قبل الردم','Service crossing is missing from the trench section','crossing survey, approved section and pre-backfill record'],
+ 'pms-fit':['قائمة الإشارات تسمي حالة القاطع أمراً','مخطط القاطع ومصدر التغذية الراجعة وجدول الإشارات','Signal list labels breaker status as a command','breaker schematic, feedback source and signal list'],
+ 'test-tools':['شهادة المعايرة تخص رقماً تسلسلياً آخر','رقم الجهاز ونطاق المعايرة وشهادة سارية مطابقة','Calibration certificate belongs to a different serial','instrument serial, calibration range and matching current certificate'],
+ 'manual-valves':['لوحة الصمام تحمل فئة ضغط مختلفة عن فئة الخط','مواصفة الخط ولوحة الصمام وشهادة التتبع','Valve pressure designation differs from the line class','line specification, valve plate and traceability certificate']
+};
+function inspection(d,k,en){
+ const [a,b,c,e]=findings[d.key],name=d.title[+en];
+ const work=en?[
+  'Compare the order with the design. Which parameter would settle this discrepancy?',
+  'Draft the MIR entry. Identify the affected lot, record what is observed and mark any missing evidence.',
+  'Map the affected interface before installation. Which drawing and field observation must agree?',
+  'Write the WIR close-out. State what remains open and who can sign the inspection point.'
+ ]:[
+  'قارن طلب الشراء بالتصميم. أي خاصية تحسم المطابقة؟',
+  'صِغ بند الاستلام MIR. حدّد الدفعة المشمولة وسجّل المشاهدة والدليل الناقص.',
+  'تتبّع الواجهة المتأثرة قبل التنصيب. ما الذي يجب أن يتطابق بين الرسم والموقع؟',
+  'اكتب بنداً بطلب الفحص WIR يوضّح ما بقي مفتوحاً ومن يوقّع على نقطة الفحص.'
+ ];
+ const stage=en?[
+  'Compare revisions and record the conflicting requirement.',
+  'Trace it to the affected item and refer missing evidence to quality control.',
+  'Check the latest approved detail before the dependent work proceeds.',
+  'Keep the item open until the authorized inspector verifies the correction against the ITP. Installation inspection confers no operating authority.'
+ ]:[
+  'قارن أرقام المراجعات وسجّل المتطلب المختلف.',
+  'اربط الدليل بهوية القطعة وارفع النقص إلى مسؤول الجودة.',
+  'تحقّق من آخر تفصيل معتمد قبل العمل المرتبط به.',
+  'يبقى البند مفتوحاً إلى أن يتحقق المخوّل من التصحيح وفق خطة الفحص ITP. فحص التنصيب لا يمنح إذن تشغيل.'
+ ];
+ return {body:name+' · '+(en?c:a)+'. '+work[k],hint:stage[k]+' '+(en?'Evidence to reconcile includes '+e:'الأدلة المطلوب مطابقتها تشمل '+b)+'.'};
+}
 export function constructionReferences(id){return (byId.get(id)?.refs||[]).map(k=>sources[k]);}
 export function constructionSupplement(id,en=false){const d=byId.get(id);if(!d)return null;const i=+en;return {note:d.steps[0][i],question:en?'Which evidence closes WIR for '+d.title[1]+'?':'ما الأدلة المطلوبة لإغلاق WIR لموضوع '+d.title[0]+'؟',answer:d.steps[3][i]};}
 export function constructionCurriculum(en,base){
@@ -108,7 +158,7 @@ export function constructionCurriculum(en,base){
   const p=parents.get(d.parent);if(!p)throw Error('Unknown construction parent '+d.parent);
   const title=L(d.title),next=records.find((x,j)=>j>records.indexOf(d)&&x.parent===d.parent)?.id||p.id;
   return {id:d.id,parent:d.parent,constructionGuide:true,group:p.group,series:p.series,title,goal:en?'Select, receive, install and verify '+title+' against the approved construction documents.':'تعلم اختيار واستلام وتنصيب وفحص '+title+' حسب وثائق الإنشاء المعتمدة.',keywords:d.title.join(' ')+' MIR WIR ITP material inspection construction نصب استلام تنصيب اختيار',source:p.source,mentor:p.mentor,next,related:[p.id,...records.filter(x=>x.parent===d.parent&&x!==d).slice(0,4).map(x=>x.id)],
-   steps:d.steps.map((detail,k)=>({title:L(stageNames[k]),detail,notes:L(detail),body:L(tasks[k]),hint:L(hints[k]),record:'',route:'roadmap/'+p.id})),
+   steps:d.steps.map((detail,k)=>({title:L(stageNames[k]),detail,notes:L(detail),...inspection(d,k,!!en),record:'',route:'roadmap/'+p.id})),
    check:{ask:L(d.question),options:[L(d.answer),en?'Accept immediately based on appearance or previous receipt without verifying conformity.':'اعتمد البند مباشرةً بالاعتماد على الشكل أو الاستلام السابق دون التحقق من المطابقة.'],answer:0,why:L(d.answer)}
   };
  });

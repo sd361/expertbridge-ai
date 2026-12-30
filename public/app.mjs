@@ -1,4 +1,7 @@
 import {adjustLab} from './mini-labs.mjs';
+import {learningSync} from './learning-sync.mjs';
+import {scenarioLab} from './scenario-lab.mjs';
+import {createPilot} from './pilot.mjs';
 import {createStudio,createShelf} from './studio.mjs';
 import {engineeringSuite} from './engineering-suite.mjs';
 import {createContextChat} from './context-chat.mjs';
@@ -35,7 +38,7 @@ let en=get('eb-en',false), local=get('eb-learn',{}), conf={cloud:false,ai:false}
 let selected='all', version=0, off=false, busy=false, call=null, toastTimer, current=12;
 const t=(a,b)=>en?b:a, tr=pair=>pair[+en], esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const url=()=>location.hash.slice(1).split('/'), progress=()=>user?.progress||local;
-const ownerPages=new Set(['admin','content-manager','curriculum-review','knowledge-agent','site-agent','edit-topic']);
+const ownerPages=new Set(['admin','pilot-dashboard','content-manager','curriculum-review','knowledge-agent','site-agent','edit-topic']);
 const ownerAccess=()=>!standalone&&!off&&isOwnerAccount(user);
 const trustedViewer=()=>isOwnerAccount(user)&&!ownerAccess()?{...user,staff:null}:user;
 const score=c=>c.units.filter((u,i)=>progress()[unitKey(c,i)]===true).length;
@@ -86,7 +89,7 @@ async function api(op,data){
   throw Error('offline');
  }
  let r;
- try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(14000):undefined}:{method:'POST',headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
+ try{r=await fetch('/api/'+op,data===undefined?{cache:'no-store',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(14000):undefined}:{method:'POST',signal:op==='study'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(24000):undefined,headers:{'Content-Type':'application/json','X-Bridge':'1'},body:JSON.stringify(data)})}
  catch{throw Error('offline')}
  const answer=await r.json().catch(()=>({error:'offline'}));
  if(!r.ok||answer.error)throw Error(answer.error||'offline');
@@ -98,7 +101,7 @@ async function sync(){
  let r;
  try{r=await api('state')}catch(e){if(request===syncSequence)throw e;return}
  if(request!==syncSequence)return;
- user=r.user;lab.setUser(r.practice);conf={cloud:r.cloud,ai:r.ai,tutorLinked:r.tutorLinked};off=false;
+ user=r.user;lab.setUser(r.practice);conf={cloud:r.cloud,ai:r.ai,tutorLinked:r.tutorLinked};off=false;mirror.identity();
 }
 function toast(msg){
  clearTimeout(toastTimer);const el=$('#toast');el.hidden=false;el.textContent=msg;
@@ -293,13 +296,14 @@ async function render(top=false){
  $('#dialog').close?.();
  if(section!=='admin')ops.forget();
  if($('#dialog').querySelector?.('.op-confirm'))$('#dialog').replaceChildren();
- if(section==='admin'||$('#main').querySelector?.('.ops'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
+ if(section==='admin'||section==='pilot-dashboard'||$('#main').querySelector?.('.ops,.ex-report'))$('#main').innerHTML=`<p role="status">${t('جارٍ التحميل…','Loading…')}</p>`;
  chrome(section);
+ mirror.identity();
  fw.checkUser();ask.identity();desk.check();tutor.identity();em.identity();
- const routes={home,academy:()=>maps.study(),workspace:studio.workspace,saved:studio.saved,'content-manager':()=>maps.content.page(),'curriculum-review':()=>maps.reviewPage(),'engineering-lab':()=>suite.lab(a),career:()=>suite.career(),'field-analysis':()=>suite.analysisPage(),'site-agent':()=>maps.manager.page(),'knowledge-agent':()=>url().length>1?missing():maps.knowledge.page(),'edit-topic':()=>maps.editor(a,b),activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:()=>ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,academy:()=>maps.study(),workspace:studio.workspace,saved:()=>'<div id="mirror-panel">'+mirror.panel()+'</div>'+studio.saved(),pilot:pilot.page,'pilot-dashboard':pilot.report,sim:()=>cases.page(a),'content-manager':()=>maps.content.page(),'curriculum-review':()=>maps.reviewPage(),'engineering-lab':()=>suite.lab(a),career:()=>suite.career(),'field-analysis':()=>suite.analysisPage(),'site-agent':()=>maps.manager.page(),'knowledge-agent':()=>url().length>1?missing():maps.knowledge.page(),'edit-topic':()=>maps.editor(a,b),activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:async()=>pilot.adminLink()+await ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
-  const onlineOnly=['content-manager','curriculum-review','knowledge-agent','site-agent','edit-topic','expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
+  const onlineOnly=['pilot','pilot-dashboard','content-manager','curriculum-review','knowledge-agent','site-agent','edit-topic','expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
   const studyGroup=({__proto__:null,management:'management',library:'library',lab:'practice',courses:'lessons'})[section];
   html=ownerPages.has(section)&&!ownerAccess()?missing():studyGroup&&!a?maps.study(studyGroup):standalone&&onlineOnly.includes(section)?offlineInfo():await (Object.hasOwn(routes,section)?routes[section]():missing());
  }
@@ -314,7 +318,7 @@ async function render(top=false){
  if(top){window.scrollTo(0,0);$('#main').focus({preventScroll:true})}
 }
 const dialog=$('#dialog');
-dialog.addEventListener('close',()=>{if(!dialog.open){contextChat.close();if(dialog.querySelector('#context-chat,#studio-text,#studio-query'))dialog.replaceChildren()}});
+dialog.addEventListener('close',()=>{if(!dialog.open){contextChat.close();if(dialog.querySelector('#context-chat,#studio-text,#studio-query,.ex-compare'))dialog.replaceChildren()}});
 function modal(title,body){
  dialog.innerHTML=`<div class="row"><h2 id="dialogTitle">${title}</h2>${btn('close',t('إغلاق','Close'),'X','bare')}</div>${body}<p class="red" id="formError" role="alert"></p>`;
  if(!dialog.open)dialog.showModal();
@@ -356,10 +360,25 @@ function applyForm(){
 const ops=operatorConsole({t,esc,btn,link,viewer:trustedViewer,api,modal,toast,render,cat,missing});
 const adminLink=()=>ownerAccess()?link('admin',t('لوحة المالك','Owner dashboard'),'ShieldCheck','btn soft'):'';
 const em=expertMapUI({t,esc,api,viewer:()=>user,btn,link,go:dest=>go(dest),render,toast});
-const shelf=createShelf(trustedViewer);
-const maps=roadmaps({shelf,config:()=>conf,api,t,esc,btn,link,english:()=>en,viewer:trustedViewer,standalone,missing});
+let mirror;
+const onStudyChange=()=>mirror?.schedule();
+const shelf=createShelf(trustedViewer,undefined,onStudyChange);
+const maps=roadmaps({onStudyChange,shelf,config:()=>conf,api,t,esc,btn,link,english:()=>en,viewer:trustedViewer,standalone,missing});
 const suite=engineeringSuite({t,esc,btn,link,maps});
-const studio=createStudio({maps,t,esc,link,btn,english:()=>en,standalone,modal,toast,shelf,render});
+mirror=learningSync({viewer:trustedViewer,maps,shelf,t,esc,btn,modal,toast,render,api,standalone});
+const cases=scenarioLab({coach:(id,text)=>tutor.practice(id,text),viewer:trustedViewer,maps,t,esc,btn,link,standalone,missing,toast});
+const pilot=createPilot({viewer:trustedViewer,ownerAccess,t,esc,btn,link,missing,api,render,toast});
+window.addEventListener('online',()=>mirror.schedule(250));
+window.addEventListener('storage',e=>{
+ const uid=trustedViewer()?.uid;
+ if(uid&&[null,'eb-sync-v1:'+uid,'eb-roadmaps-v1:'+uid,'eb-notebook-v1:'+uid].includes(e.key)){
+  maps.reload();shelf.reload();mirror.external();
+ }
+});
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!dialog.open&&['saved','home','academy',''].includes(url()[0]))mirror.schedule(400);
+});
+const studio=createStudio({mirror,maps,t,esc,link,btn,english:()=>en,standalone,modal,toast,shelf,render});
 const contextChat=createContextChat({t,esc,link,btn,api,maps,viewer:trustedViewer,config:()=>conf,english:()=>en,modal,dialog,parts:url});
 const tutor=createTutor({t,esc,btn,link,english:()=>en,viewer:trustedViewer,config:()=>conf,api,maps,progress,standalone,missing,go:dest=>go(dest),modal,toast});
 const desk=management({t,tr,btn,link,esc,viewer:()=>user,render,toast,missing,go:dest=>go(dest)});
@@ -374,6 +393,9 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act.startsWith('mirror-'))return mirror.act(act,id);
+ if(act.startsWith('pilot-'))return pilot.act(act,id);
+ if(act.startsWith('case-'))return cases.act(act,id,el);
  if(/^(adm|ka|cm|sa|te)-/.test(act)&&!ownerAccess())return;
  if(act.startsWith('studio-'))return studio.act(act,id,el);
  if(act==='context-open')return contextChat.open();
@@ -416,8 +438,8 @@ async function click(act,id,el){
  if(act==='withFriend')return slotForm(id);
  if(act==='close')return dialog.close();
  if(act==='lang'){en=!en;save('eb-en',en);return render()}
- if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${t('مدرّب المنهج محلي. إذا اخترت نموذجاً سحابياً، يُرسل سؤالك مع موضوع الدراسة وآخر حوارين إلى المزوّد المعروض. لا تُرفق تقاريرك أو بيانات حسابك تلقائياً.','Course tutor runs locally. If you choose a cloud model, your question, learning topic and up to two prior exchanges go to the displayed provider. Reports and account details are never attached automatically.')}</p><p>${trialNote()}</p><p>${t('يحفظ المتصفح اللغة وتقدّم الزائر والملاحظات والعلامات المحلية. امسح الملاحظات من «مكتبتي» عند استخدام جهاز مشترك. قراءات Fieldwise وسجل الإدارة ونتائج الحاسبات مؤقتة في التبويب. احتفظ بملفات التصدير بمكان خاص. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','Browser storage holds language, visitor results, bookmarks and notes. Clear notes in My library on shared devices. Fieldwise readings, action register and calculators are temporary in this tab. Keep exports private. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
- if(act==='erase'){if(confirm(t('مسح التقدّم والملاحظات والعلامات المحلية؟','Clear local progress, notes and bookmarks?'))){local={};save('eb-learn',{});lab.erase();maps.clear();shelf.clear();return render()}return}
+ if(act==='privacy')return modal(t('الخصوصية والبيانات','Privacy & data'),`<div class="stack"><p>${t('مدرّب المنهج محلي. إذا اخترت نموذجاً سحابياً، يُرسل سؤالك مع موضوع الدراسة وآخر حوارين إلى المزوّد المعروض. لا تُرفق تقاريرك أو بيانات حسابك تلقائياً.','Course tutor runs locally. If you choose a cloud model, your question, learning topic and up to two prior exchanges go to the displayed provider. Reports and account details are never attached automatically.')}</p><p>${trialNote()}</p><p>${t('يمكنك مزامنة تقدم الخرائط وملاحظاتك وعلاماتك اختيارياً من مكتبتي. يحفظ المتصفح اللغة وتقدّم الزائر والملاحظات والعلامات المحلية. امسح الملاحظات من «مكتبتي» عند استخدام جهاز مشترك. قراءات Fieldwise وسجل الإدارة ونتائج الحاسبات مؤقتة في التبويب. احتفظ بملفات التصدير بمكان خاص. عند اختيار الحفظ بالحساب يُرسل التقرير إلى قاعدة البيانات الخاصة. يستخدم تسجيل الدخول ملف ارتباط محمياً. تحفظ Supabase بيانات الحساب والتعلّم والحجز. يرى طرفا الجلسة الاسم والموضوع والوقت. الرسائل الخاصة تُحفظ للمشاركين، ومحادثة الجلسة مؤقتة. لا تضع معلومات شخصية أو سرية في الحقول.','My library offers opt-in sync for roadmap progress, notes and bookmarks. Browser storage holds language, visitor results, bookmarks and notes. Clear notes in My library on shared devices. Fieldwise readings, action register and calculators are temporary in this tab. Keep exports private. Only saving to your account sends the report to the private database. A protected cookie manages sign-in. Supabase stores account, study and booking data. Both participants see names, topic and time. Direct messages are stored for participants. Room chat is temporary. Omit personal or confidential details.')}</p>${!user?btn('erase',t('مسح تقدّم الزائر','Clear visitor progress'),'','btn plain'):''}</div>`);
+ if(act==='erase'){if(confirm(t('مسح التقدّم والملاحظات والعلامات ونتائج المحاكاة المحلية وإيقاف المزامنة هنا؟ تبقى نسخ الحساب المحفوظة.','Delete local progress, notes, bookmarks and simulation results and stop sync here? Saved account copies will remain.'))){local={};save('eb-learn',{});mirror.reset();cases.clear();lab.erase();maps.clear();shelf.clear();return render()}return}
  if(act==='account')return modal(esc(user.name),`<div class="stack">${adminLink()}${link('saved',t('مكتبتي','My library'),'Bookmark','btn soft')}${link('plan',t('خطتي','My plan'),'Target','btn soft')}${link('sessions',t('جلساتي','My sessions'),'CalendarDays','btn soft')}${ask.inboxLink()}${note(user.trial?trialNote():t('حساب دائم. سجّل الخروج عند استخدام جهاز مشترك.','Account session. Sign out on shared devices.'))}${btn('logout',t('تسجيل الخروج','Sign out'),'LogOut','btn plain red')}</div>`);
  if(act==='logout'){await api('logout',{});syncSequence++;ops.forget();user=null;lab.setUser(null);inviteCases.clear();conf.ai=false;conf.tutorLinked=false;tutor.identity();em.identity();dialog.close();return go('home')}
  if(act==='auth'||act==='guest'||act==='signup')return logForm(act==='auth'?'login':act==='guest'?'trial':act,id);
@@ -451,6 +473,7 @@ async function click(act,id,el){
 }
 async function submit(form){
  const {form:op,next}=form.dataset;
+ if(op==='pilot-join')return pilot.submit(form);
  if(/^(adm|ka|cm|sa|te)-/.test(op||'')&&!ownerAccess())return;
  if(op==='engineering-sim'||op==='engineering-csv')return suite.submit(form);
  if(op==='context-chat')return contextChat.submit(form);
@@ -516,6 +539,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('submit',e=>{e.preventDefault();guard(e.submitter||e.target,()=>submit(e.target))});
 document.addEventListener('input',e=>{
+ if(e.target.id==='ex-signal')return cases.input(e.target);
  if(e.target.dataset?.mini)return adjustLab(e.target,!en);
  if(e.target.id?.startsWith('studio-'))return studio.input(e.target);
  if(e.target.id==='cm-search')return maps.content.search(e.target.value);
@@ -558,7 +582,7 @@ async function poll(){
   if(id!==version||dialog.open||busy)return;
   const changed=JSON.stringify(r.user)!==before||off;
   if(user?.uid!==r.user?.uid){lab.setUser(r.practice);inviteCases.clear()}
-  user=r.user;conf={cloud:r.cloud,ai:r.ai,tutorLinked:r.tutorLinked};off=false;
+  user=r.user;conf={cloud:r.cloud,ai:r.ai,tutorLinked:r.tutorLinked};off=false;mirror.identity();
   if(changed||url()[0]==='sessions'&&user?.bookings.some(b=>b.status==='confirmed')&&!document.querySelector('.copy input:focus'))await render();
  }catch{if(!off){off=true;toast(message('offline'));if(isOwnerAccount(user)){ops.forget();chrome(url()[0]||'home');if(ownerPages.has(url()[0]))await render()}}}
 }

@@ -1,0 +1,52 @@
+/* Scoped additions keep the course reader and the management console independent. */
+.ex-lab,.ex-card,.ex-sync,.ex-compare{min-width:0;overflow-wrap:anywhere;line-height:1.75;color:#102d44}
+.ex-lab{max-width:1160px;margin-inline:auto}
+.ex-lab>header{margin:20px 0 10px}
+.ex-lab h1,.ex-card h1{font-size:clamp(1.55rem,3vw,2.2rem);line-height:1.4;letter-spacing:normal;margin:6px 0}
+.ex-card h2{font-size:1.2rem;margin:8px 0}
+.ex-card,.ex-sync,.ex-compare{padding:clamp(14px,2vw,25px);border:1px solid #d9e5ea;background:#fff;border-radius:18px;margin-block:14px}
+.ex-lab p,.ex-card p,.ex-compare p{margin:8px 0 14px;max-width:74ch}
+.ex-card ol{padding-inline-start:22px}
+.ex-card li+li{margin-top:7px}
+.ex-lab small,.ex-card small,.ex-sync small{display:block;font-size:.87rem;color:#445d6c;line-height:1.55}
+.ex-card small,.ex-sync small{margin-top:8px}
+.ex-grid,.ex-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.ex-grid>.ex-card{scroll-margin-top:108px}
+.ex-fields label{display:grid;gap:6px;min-width:0}
+.ex-fields select,.ex-card select,.ex-card textarea{max-width:100%;font:inherit;font-size:16px;width:100%}
+.ex-card label{font-weight:650}
+.ex-links,.ex-sync,.ex-consent{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ex-sync{justify-content:space-between;background:#f0faf8}
+.ex-sync>div:first-child{flex:1 1 250px}
+.ex-sync .actions{margin:0}
+.ex-card .ex-consent{display:flex;flex-wrap:nowrap;font-weight:400;cursor:pointer}
+.ex-consent input[type=checkbox]{width:19px;height:19px;flex-shrink:0;accent-color:#006e67}
+.ex-lab input[type=range]{display:block;box-shadow:none;padding:0;width:100%;accent-color:#006e67;height:38px;background:transparent;cursor:pointer}
+.ex-lab output{font-size:1.18rem;font-weight:800;color:#006e67;font-variant-numeric:tabular-nums}
+.ex-graph{display:block;width:100%;max-height:218px;background:#0f3045;color:#85edd4;border-radius:13px;padding:9px}
+.ex-graph :is(path,circle,rect){stroke:currentColor;fill:none;stroke-width:2}
+.ex-graph text{fill:white;font:600 13px system-ui,sans-serif}
+.ex-graph .ex-loss{color:#ffb784}
+.ex-graph .ex-loss text{fill:#ffcca9}
+.ex-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(96px,100%),1fr));gap:8px;margin:12px 0}
+.ex-metrics div{border-radius:11px;background:#eef5f7;padding:11px;text-align:center}
+.ex-metrics bdi{font-weight:750;direction:ltr;font-variant-numeric:tabular-nums}
+.ex-metrics small{margin-top:3px}
+.ex-card details summary{font-weight:700;cursor:pointer;color:#006e67;padding:10px 0}
+.ex-card>a[dir=ltr]{display:inline-block;margin-top:10px;text-decoration:underline;font-size:.9rem;color:#225777}
+.ex-choices{display:grid;gap:10px}
+.ex-choices .btn,.ex-lab .bare,.ex-card .bare,.ex-links .btn{height:auto;min-height:44px;white-space:normal;text-align:start;line-height:1.65}
+.ex-choices .btn{justify-content:start;padding:12px 15px}
+.ex-comment{background:#eaf7f2;border-inline-start:4px solid #007a67;border-radius:10px;padding:13px;margin-block:13px}
+.ex-comment.ex-missed{background:#fff5e7;border-color:#b6771a}
+.ex-compare p{white-space:pre-wrap;max-height:200px;overflow:auto}
+@media(max-width:780px){
+ .ex-grid,.ex-fields{grid-template-columns:minmax(0,1fr);gap:0}
+ .ex-fields{gap:13px}
+ .ex-lab nav .btn{flex:1 1 auto;padding:8px 10px;min-width:0;font-size:.9rem}
+ .ex-lab nav{gap:6px}
+ .ex-metrics div{padding:7px}
+ .ex-metrics bdi{font-size:.92rem}
+ .ex-grid>.ex-card{margin-block:7px}
+}
+@media(prefers-reduced-motion:reduce){.ex-lab *{transition:none!important}}

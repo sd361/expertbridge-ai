@@ -144,3 +144,8 @@ test('private expert map API rejects anonymous and trial sessions',async()=>{
  const anon=client();await anon('expert-maps',{op:'list',viewer:'other'},401);
  const guest=client();await guest('trial',{name:'Guest tester'});await guest('expert-maps',{op:'list',viewer:'other'},403);
 });
+test('learning records and pilot require a permanent account',async()=>{
+ const c=client();const read={viewer:'visitor',op:'read',payload:{}};
+ await c('study',read,401);await c('trial',{name:'Study guest'});
+ await c('study',read,403);await c('study',{...read,op:'pilot-summary'},403);
+});

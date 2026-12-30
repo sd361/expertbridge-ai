@@ -42,6 +42,7 @@ export async function action(session,op,args={}) {
   session.sync??=sb('/auth/v1/token?grant_type=refresh_token',{refresh_token:session.refresh}).then(d=>Object.assign(session,tokens(d))).finally(()=>{delete session.sync});
   await session.sync;
  }
+ if(op==='study')return sb('/rest/v1/rpc/eb_study',args,session.access);
  if(op==='ai-reserve')return sb('/rest/v1/rpc/eb_ai_reserve',args,session.access);
  if(op==='admin')return sb('/rest/v1/rpc/eb_console',args,session.access);
  if(op==='discuss')return sb('/rest/v1/rpc/eb_discuss',args,session.access);
