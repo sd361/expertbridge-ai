@@ -1,6 +1,6 @@
 import {I} from './icons.mjs';
 import {tutorCatalog} from './tutor-model.mjs';
-import {menuItems,topicsInSection,effectiveSection,isVisible} from './content-structure.mjs';
+import {menuItems,learningSection,effectiveSection,isVisible} from './content-structure.mjs';
 import {tools,academyTools} from './controls.mjs';
 
 const calculators=[...tools,...academyTools];
@@ -86,7 +86,7 @@ export function createStudio({mirror,maps,t,esc,link,btn,english,standalone,moda
   ['pms-study',t('نظام إدارة القدرة PMS','Power management system (PMS)'),'Bolt','operation','PMS'],
   ['turbine-study',t('التوربين الغازي','Gas turbine'),'Gauge','operation','GT turbine التوربينات الغازية'],
   ['management-evm',t('إدارة القيمة المكتسبة','Earned value management'),'ChartNoAxesCombined','management','EVM earned value CPI SPI قيمه مكتسبه']
- ].filter(x=>isVisible(x[3],maps.layout()));
+ ].filter(x=>isVisible(x[3],maps.layout())&&(x[0]!=='pms-study'||!maps.pmsPath||maps.pmsPath().core.length||maps.pmsPath().extra.length));
  const calcName=x=>x.name[+english()];
  function history(ms){
   return ms.map(m=>({m,v:maps.state(m)})).filter(x=>x.v.count).sort((a,b)=>b.v.updated-a.v.updated);
@@ -111,8 +111,8 @@ export function createStudio({mirror,maps,t,esc,link,btn,english,standalone,moda
     <div class="st-hero-links">${link(resume,(last?.v.passed?t('مراجعة الموضوع','Review topic'):step?t('متابعة التعلّم','Continue learning'):first?t('ابدأ بالأساسيات','Start with the basics'):t('تصفّح الأكاديمية','Browse academy'))+I(t('ArrowLeft','ArrowRight'),18),'','st-start')}${link('saved',libraryName(),'Bookmark','st-quiet')}</div>
    </div></section>
    <section class="st-catalog"><div class="st-title"><h2>${t('مسارات المشروع','Project paths')}</h2>${link('academy',t('كل الأقسام','All subjects')+arrow(),'','bare')}</div>
-    <div class="st-cards">${main.map(x=>`<a href="#roadmaps/path-${x.id}" class="st-card st-${x.id}"><span>${I(icons[x.id],24)}</span><strong>${esc(x.name)}</strong><small>${topicsInSection(x.id,ms,design).length} ${t('موضوع','topics')}${arrow()}</small></a>`).join('')}</div></section>
-   <div class="st-pairs">${subjects().length?group(t('مسارات متخصصة','Specialist paths'),subjects().map(([id,name,icon])=>row('roadmaps/'+id,name,icon)).join('')):''}
+    <div class="st-cards">${main.map(x=>`<a href="#roadmaps/path-${x.id}" class="st-card st-${x.id}"><span>${I(icons[x.id],24)}</span><strong>${esc(x.name)}</strong><small>${learningSection(x.id,ms,design).length} ${t('موضوع','topics')}${arrow()}</small></a>`).join('')}</div></section>
+   <div class="st-pairs">${subjects().length?group(t('مسارات متخصصة','Specialist paths'),subjects().map(([id,name,icon])=>row('roadmaps/'+id,name,icon,id==='pms-study'?t('مسار اختياري','Optional path'):'')).join('')):''}
    ${group(t('أدوات سريعة','Quick tools'),row('sim/pms',t('محاكاة أعطال المحطة','Plant scenarios'),'Gauge')+row('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard')+row('field',t('فحص ميداني','Field inspection'),'ListChecks')+row('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target')+row('career',t('الاستعداد المهني','Career readiness'),'GraduationCap'))}</div>
   </div>`;
  }

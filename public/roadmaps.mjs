@@ -9,7 +9,8 @@ import {sourceLesson,sourceLessonText} from './reference-lessons.mjs';
 import {lessonDepth} from './lesson-depth.mjs';
 import {coreExplanation} from './deep-lessons.mjs';
 import {contentManager} from './content-manager.mjs';
-import {menuItems,topicsInSection,isVisible,effectiveSection} from './content-structure.mjs';
+import {pmsIds} from './pms-curriculum.mjs';
+import {menuItems,topicsInSection,learningSection,isPmsTopic,isVisible,effectiveSection} from './content-structure.mjs';
 import {expertSupplement} from './expert-supplements.mjs';
 import {knowledgeAgent,KNOWLEDGE_ID} from './knowledge-agent.mjs';
 import {siteAgent,layoutOf} from './site-agent.mjs';
@@ -87,7 +88,7 @@ export function progressBook(viewer,storage=()=>localStorage,now=()=>Date.now(),
 }
 // A bounded diagnostic, deliberately separate from completion and certification.
 export const skillDomains=[
- ['electrical','الكهرباء','Electrical',['construction-electrical-relay','commissioning-electrical-pms','commissioning-electrical-lab']],
+ ['electrical','الكهرباء','Electrical',['construction-electrical-relay','commissioning-electrical-power','commissioning-electrical-lab']],
  ['instrumentation','الأجهزة والتحكم','Instrumentation & control',['commissioning-instrumentation-instruments','commissioning-instrumentation-loops','operation-instrumentation-controls']],
  ['mechanical','الميكانيك','Mechanical',['operation-mechanical-pumps','operation-mechanical-compressors','operation-mechanical-turbines']],
  ['management','الإدارة والعقود','Management & contracts',['mg-schedule','mg-evaluate','mg-change']]
@@ -358,13 +359,15 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
   return data().all.filter(m=>{const v=book.state(m);return v.count&&!v.passed}).sort((a,b)=>book.state(b).updated-book.state(a).updated);
  }
  function byGroup(m,g){
+  if(g==='pms-track')return isPmsTopic(m);
+  if(g&&isPmsTopic(m))return false;
   return !g||m.group===g||(m.group==='engineering'&&(m.edited?.base||m.id).startsWith(g+'-'));
  }
  function option(k,text,value){
   return `<option value="${esc(k)}"${k===value?' selected':''}>${esc(text)}</option>`;
  }
  function list(){
-  const labels=sections(t),all=data().all;
+  const labels={...sections(t),'pms-track':t('مسار PMS الاختياري','Optional PMS path')},all=data().all;
   const items=all.filter(m=>{
    if(!byGroup(m,group)||(!matches(m,term)&&!clean(m.title).includes(clean(term))))return false;
    const v=book.state(m);
@@ -372,9 +375,9 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
   });
   if(!items.length)return `<div class="panel rm-empty"><p>${t('لم نجد خريطة بهذه الخيارات.','No roadmaps match these filters.')}</p>${btn('map-clear',t('إظهار الكل','Show all'),'RefreshCw','bare')}</div>`;
   return `<div class="rm-count" role="status">${t('النتائج','Results')} · ${items.length}</div>`+Object.entries(labels).map(([g,label])=>{
-   const rows=items.filter(x=>x.group===g);
+   const rows=items.filter(x=>(isPmsTopic(x)?'pms-track':x.group)===g);
    if(!rows.length)return '';
-   return `<section class="rm-group"><h2>${I(symbols[g],21)} ${label} <small>${rows.length}</small></h2><div class="rm-grid">${rows.map(m=>{
+   return `<section class="rm-group"><h2>${I(g==='pms-track'?'Bolt':symbols[g],21)} ${label} <small>${rows.length}</small></h2><div class="rm-grid">${rows.map(m=>{
     const v=book.state(m);
     return `<a class="rm-card${v.passed?' rm-done':''}" href="#${code(m)}"><small>${esc(m.series)}</small><strong>${esc(m.title)} ${arrow()}</strong><span>${v.passed?I('CircleCheck',16):''}${status(m)} ${progress(m)}</span>${stats(m)}</a>`;
    }).join('')}</div></section>`;
@@ -408,7 +411,7 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
   if(section==='management'&&!design.orders[section]?.length&&!menuItems(design,t).some(x=>x.parent==='management')&&isVisible(section,design))return managementIndex();
   const topics=data().all;
   const items=menuItems(design,t),groups=items.map(x=>[x.id,x.name]);
-  const rows=g=>topicsInSection(g,topics,design);
+  const rows=g=>learningSection(g,topics,design);
   const route=g=>'roadmaps/path-'+g;
   const tile=([g,title])=>{const ms=rows(g);return `<a href="#${route(g)}"><strong>${esc(title)}</strong><small>${ms.length} ${t('موضوع','topics')}</small></a>`};
   const roots=items.filter(x=>!x.parent&&isVisible(x.id,design)),phases=new Set(['construction','commissioning','operation','management']);
@@ -417,6 +420,7 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
    return `<div class="studio st-academy" id="path-content"><header class="st-head"><div><h1>${esc(design.heading||t('الأكاديمية','Academy'))}</h1><p>${t('اختر قسماً لرؤية المسار، أو ابحث عن درس مباشرة.','Choose a subject to see its path, or search for a lesson.')}</p></div>${owner()?link('content-manager',t('إدارة الأقسام والمواضيع','Manage sections & topics'),'ListChecks','btn soft'):''}</header>
    <div class="st-shortcuts">${link('roadmaps/ready',t('أساسيات الموقع','Site essentials'),'GraduationCap','btn')}${link('saved',t('مكتبتي','My library'),'Bookmark','btn plain')}${link('roadmaps',t('فهرس المواضيع','Topic index'),'ListChecks','btn plain')}${link('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target','btn plain')}</div>
    <h2>${t('مسارات المشروع','Project paths')}</h2><div class="st-grid">${renderTiles(roots.filter(x=>phases.has(x.id)))}</div>
+   ${optionalPaths(design)}
    <h2>${t('التخصصات والمهارات','Subjects and skills')}</h2><div class="st-grid">${renderTiles(roots.filter(x=>!phases.has(x.id)))}</div>
    <div class="st-shortcuts">${link('career',t('الاستعداد المهني','Career readiness'),'BriefcaseBusiness','bare')}${!standalone?link('resources',t('الموارد الإضافية','Additional resources'),'BookOpen','bare'):''}</div></div><div id="path-results" hidden></div>`;
   }
@@ -473,17 +477,64 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
   const list=data().all.filter(m=>m.turbineStudy&&isVisible(effectiveSection(m,layout()),layout()));
   return `<article class="rm study-path reader-catalog">${link('academy',t('الأقسام','Sections'),'GraduationCap','bare')}<h1>${t('التوربين الغازي · من الأساسيات إلى الخبرة','Gas turbine · fundamentals to advanced')}</h1><p>${t('بنك أسئلة هندسية مع تفسير وأمثلة ومراجع عامة وتمارين. اتبع المسار بالترتيب أو اختر أي موضوع.','Engineering question bank with explanations, examples, public references and exercises. Follow the sequence or choose any topic.')}</p><div class="study-tree"><section><h2>${t('مسار التوربين الغازي','Gas turbine study path')}</h2>${list.map((m,i)=>`<a href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):i+1}</b><span><strong>${esc(m.title)}</strong><small>${book.state(m).count}/${book.state(m).total} ${t('مكتمل','complete')}</small></span></a>`).join('')}</section></div></article>`;
  }
+ // Keep source ids (including the original phase prefixes) so bookmarks, sync
+ // and owner edits continue to resolve. Availability follows the owner layout.
+ function pmsPath(design=layout()){
+  const {all,byId}=data();
+  const visible=m=>m&&isVisible(effectiveSection(m,design),design);
+  const core=pmsIds.map(id=>byId.get(id)).filter(visible);
+  const extra=all.filter(m=>isPmsTopic(m)&&!pmsIds.includes(m.id)&&visible(m));
+  return {core,extra,done:core.filter(m=>book.state(m).passed).length};
+ }
+ function optionalPaths(design){
+  const {core,extra,done}=pmsPath(design);
+  const turbines=data().all.filter(m=>m.turbineStudy&&isVisible(effectiveSection(m,design),design));
+  const tile=(id,title,icon,count,total)=>`<a href="#roadmaps/${id}" class="st-card"><span>${I(icon,22)}</span><strong>${title}</strong><small>${id==='pms-study'?t('اختياري · ','Optional · '):''}<bdi>${count} / ${total}</bdi> ${t('مكتمل','completed')}</small></a>`;
+  const cards=[
+   core.length||extra.length?tile('pms-study',t('نظام إدارة القدرة PMS','Power management system (PMS)'),'Bolt',done,core.length):'',
+   turbines.length?tile('turbine-study',t('التوربين الغازي','Gas turbine'),'Gauge',turbines.filter(m=>book.state(m).passed).length,turbines.length):''
+  ].join('');
+  return cards?`<h2>${t('مسارات تخصصية','Specialist paths')}</h2><div class="st-specialties">${cards}</div>`:'';
+ }
  function pmsIndex(){
-  const design=layout(),byId=data().byId;
-  const topics=base().all.filter(m=>m.pmsStudy).map(m=>byId.get(m.id)).filter(m=>m&&isVisible(effectiveSection(m,design),design));
-  if(!topics.length)return missing();
-  const next=topics.find(m=>!book.state(m).passed);
-  const done=topics.filter(m=>book.state(m).passed).length;
-  return `<article class="studio st-path">${link('academy',t('الأكاديمية','Academy'),'GraduationCap','bare')}
-    <header class="st-head"><div><h1>${t('نظام إدارة القدرة PMS','Power management system (PMS)')}</h1><p>${t('ابدأ بالمخطط ووثائق المشروع، ثم تتبّع توزيع الأحمال والتزامن وحدود المولد.','Start with project drawings and documents, then trace load sharing, synchronisation and generator limits.')}</p></div></header>
-    <div class="st-shortcuts">${next?link(code(next),done?t('تابع التعلّم','Continue'):t('ابدأ المسار','Start path'),'CirclePlay','btn'):''}${link('engineering-lab/reserve',t('مختبر الاحتياطي','Reserve lab'),'Gauge','btn soft')}<small><bdi>${done} / ${topics.length}</bdi> ${t('مكتمل','complete')}</small></div>
-    <div class="st-group"><div>${topics.map((m,i)=>`<a class="st-row" href="#${code(m)}"><b>${book.state(m).passed?I('CircleCheck',18):String(i+1).padStart(2,'0')}</b><span><strong dir="auto">${esc(m.title)}</strong></span>${arrow()}</a>`).join('')}</div></div>
-   </article>`;
+  const {core,extra,done}=pmsPath();
+  if(!core.length&&!extra.length)return missing();
+  const active=core.filter(m=>{const v=book.state(m);return v.count&&!v.passed}).sort((a,b)=>book.state(b).updated-book.state(a).updated)[0];
+  const next=active||core.find(m=>!book.state(m).passed);
+  const row=(m,i=-1)=>{
+   const state=book.state(m);
+   const label=i>=0?String(i+1).padStart(2,'0'):I('BookOpen',17);
+   const title=m.id.endsWith('-electrical-pms')&&!m.edited?m.goal:m.title;
+   return `<a class="st-row" href="#${code(m)}" ${m.id===next?.id?'aria-current="step"':''}><b>${state.passed?I('CircleCheck',18):label}</b><span><strong dir="auto">${esc(title)}</strong>${state.count&&!state.passed?`<small>${t('قيد الدراسة','In progress')} · <bdi>${state.count} / ${state.total}</bdi></small>`:''}</span>${arrow()}</a>`;
+  };
+  const stages=[
+   [0,2,t('الأساسيات وقراءة المخططات','Foundations and drawings')],
+   [2,5,t('القدرة وأنماط التشغيل والتزامن','Power, operating modes and synchronisation')],
+   [5,7,t('فصل الأحمال ومنطق التحكم','Load shedding and control logic')],
+   [7,11,t('دعم الجهد والإثارة وحدود المولد','Voltage support, excitation and generator limits')],
+   [11,13,t('الاختبارات والتأهيل المهني','Testing and career development')]
+  ].map(([start,end,name])=>{
+   const ids=pmsIds.slice(start,end),items=core.filter(m=>ids.includes(m.id));
+   return items.length?`<section class="st-group"><h2>${name}</h2><div>${items.map(m=>row(m,core.indexOf(m))).join('')}</div></section>`:'';
+  }).join('');
+  const labs=['construction','commissioning','operation','other'].map((phase,i)=>{
+   const list=extra.filter(m=>(m.id.match(/^(construction|commissioning|operation)-/)?.[1]||'other')===phase);
+   const title=[t('الإنشاء','Construction'),t('التشغيل التجريبي','Commissioning'),t('التشغيل','Operation'),t('تدريب إضافي','Additional practice')][i];
+   return list.length?`<section class="st-group"><h3>${title}</h3><div>${list.map(m=>row(m)).join('')}</div></section>`:'';
+  }).join('');
+  return `<article class="studio st-path st-pms">${link('academy',t('الأكاديمية','Academy'),'GraduationCap','bare')}
+   <section class="pms-overview">
+    <small>${t('مسار تخصصي اختياري','Optional specialist path')}</small>
+    <h1>${t('نظام إدارة القدرة PMS','Power management system (PMS)')}</h1>
+    <p>${t('اختر هذا المسار إذا كانت محطتك تستخدم النظام أو تريد التخصص به. يمكنك إكمال مسارات الكهرباء والتشغيل بدونه.','Choose this path if your plant uses PMS or you want to specialise. Electrical and operations tracks can be completed independently.')}</p>
+    ${core.length?`<div class="st-meter"><progress aria-label="PMS" max="${core.length}" value="${done}"></progress><bdi>${done} / ${core.length}</bdi> ${t('درساً','lessons')}</div>`:''}
+    ${next?link(code(next),active||done?t('تابع المسار','Continue path'):t('ابدأ المسار','Start path'),'CirclePlay','btn'):core.length?`<b>${t('أكملت دروس المسار','Path completed')}</b>`:''}
+   </section>
+   ${stages}
+   <section class="pms-applied"><h2>${t('التطبيقات الميدانية','Field practice')}</h2><p>${t('تدريبات إضافية لا تدخل في نسبة إكمال المسار.','These optional activities do not affect your completion score.')}</p>
+    <div class="st-shortcuts">${link('sim/pms',t('محاكاة فقد مولّد','Generator trip simulation'),'Gauge','btn soft')}${link('engineering-lab/reserve',t('مختبر الاحتياطي','Reserve lab'),'Bolt','btn soft')}</div>
+    ${labs?`<div class="st-pairs">${labs}</div>`:''}
+   </section></article>`;
  }
  function hub(section=''){
   checkOwner();
@@ -493,7 +544,7 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
   if(section?.startsWith('path-'))return study(section.slice(5));
   if(section==='ready'||section?.startsWith('ready-'))return readyPage(section);
   if(section==='skills')return skills();
-  if(section==='pms-study')return link('sim/pms',t('حاكي فقد مولد','Simulate generator loss'),'Gauge','btn soft')+pmsIndex();
+  if(section==='pms-study')return pmsIndex();
   if(section==='turbine-study')return link('sim/turbine',t('حلّل تفاوت حرارة العادم','Explore exhaust spread'),'Gauge','btn soft')+turbineIndex();
   if(section==='generator-protection')return link('sim/protection',t('حلّل تيار الحماية التفاضلية','Explore differential current'),'Gauge','btn soft')+generatorIndex();
   if(section==='management-academy'||section==='management')return managementIndex();
@@ -518,7 +569,7 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
    <div class="rd-bar">${link("roadmaps/ready",t("قبل دخول المشروع · 12 موقفاً عملياً","Project readiness · 12 scenarios"),"ListChecks","btn soft")}</div>
    <div class="rm-controls">
     <label>${t('ابحث بالعربية أو بالإنجليزية','Search in English or Arabic')}<span class="rm-find">${I('Search',19)}<input id="rm-search" type="search" maxlength="90" value="${esc(term)}" placeholder="${t('الريليه، PMS، العقود…','PMS, relay, contracts…')}"></span></label>
-    <label>${t('القسم','Section')}<select id="rm-group">${option('',t('كل الأقسام','All sections'),group)}${Object.entries(groups).map(([k,v])=>option(k,v,group)).join('')}<optgroup label="${t('المراحل والتخصصات','Phases & disciplines')}">${[...phases].map(([k,v])=>option(k,v,group)).join('')}</optgroup></select></label>
+    <label>${t('القسم','Section')}<select id="rm-group">${option('',t('كل الأقسام','All sections'),group)}${option('pms-track',t('مسار PMS الاختياري','Optional PMS path'),group)}${Object.entries(groups).map(([k,v])=>option(k,v,group)).join('')}<optgroup label="${t('المراحل والتخصصات','Phases & disciplines')}">${[...phases].map(([k,v])=>option(k,v,group)).join('')}</optgroup></select></label>
     <label>${t('التقدّم','Progress')}<select id="rm-state">${[['',t('الكل','All')],['new',t('لم تبدأ','Not started')],['active',t('قيد التعلّم','In progress')],['done',t('مكتمل','Completed')],['due',t('حان وقت المراجعة','Review due')]].map(([k,v])=>option(k,v,filter)).join('')}</select></label>
     ${btn('map-clear',t('مسح','Clear'),'RefreshCw','bare')}
    </div><small class="rm-note">${notice()}</small><div id="rm-results">${list()}</div>
@@ -701,7 +752,7 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
      <ol class="reader-units">${panel}</ol>
      <nav class="reader-pager" aria-label="${t('التنقل بين الدروس','Lesson navigation')}">
       ${selected>0?btn('map-select',t('السابق','Previous'),'','bare',selected-1):'<span></span>'}
-      ${selected<m.steps.length?btn('map-select',t('التالي','Next'),'','bare',selected+1):next?link(code(next),t('الموضوع التالي','Next topic'),'','bare') :''}</nav>
+      ${selected<m.steps.length?btn('map-select',t('التالي','Next'),'','bare',selected+1):next?link(code(next),t('الموضوع التالي','Next topic'),'','bare'):isPmsTopic(m)?link('roadmaps/pms-study',t('العودة لمسار PMS','Back to PMS path'),'','bare'):''}</nav>
      <div class="reader-help">${btn('context-open',t('اسأل الذكاء الاصطناعي عن الدرس','Ask AI about this lesson'),'Sparkles','bare')}${!standalone?`<details class="reader-disclosure"><summary>${t('استشر خبيراً','Consult an expert')}</summary>${link(m.mentor,t('اسأل خبيراً','Ask a mentor'),'','bare')}${offer(m,selected)}</details>`:''}</div>
      ${next||related.length?`<details class="reader-disclosure reader-related"><summary>${t('مواضيع أخرى مرتبطة','Related topics')}</summary><ul>${[...(next?[next]:[]),...related].map(x=>`<li>${link(code(x),esc(x.title),'','reader-text-link')}</li>`).join('')}</ul></details>`:''}
    </section>
@@ -711,20 +762,22 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
   checkOwner();
   const {byId}=data(),m=byId.get(id);if(!m)return missing();
   lastId=id;
-  const v=book.state(m),next=byId.get(m.next);
+  const v=book.state(m),pms=isPmsTopic(m),core=pms?pmsPath().core:[];
+  const index=core.findIndex(x=>x.id===id),candidate=byId.get(m.next);
+  const next=index>=0?core[index+1]:!pms&&isPmsTopic(candidate)?undefined:candidate;
   if(mapTopic!==id){mapTopic=id;mapMode='graph';mapSelection=null;mapPane='reading';mapToc=false;}
   if(!Number.isInteger(mapSelection)||mapSelection<0||mapSelection>m.steps.length)mapSelection=Math.min(v.count,m.steps.length);
-  const related=[...new Set(m.related)].filter(key=>key!==m.next).map(key=>byId.get(key)).filter(Boolean);
+  const related=[...new Set(m.related)].filter(key=>key!==next?.id).map(key=>byId.get(key)).filter(Boolean);
   const section=effectiveSection(m,layout()),sectionName=menuItems(layout(),t).find(x=>x.id===section)?.name||m.series;
   return `<article id="rm-detail" data-id="${id}" class="rm reader">
     <header class="study-topic-header reader-topic">
-    <div class="reader-breadcrumb">${link('academy',t('الأقسام','Subjects'),'','bare')}<span>/</span>${link('roadmaps/path-'+section,esc(sectionName),'','bare')}</div>
+    <div class="reader-breadcrumb">${link('academy',t('الأقسام','Subjects'),'','bare')}<span>/</span>${pms?link('roadmaps/pms-study',t('مسار إدارة القدرة PMS','PMS study path'),'','bare'):link('roadmaps/path-'+section,esc(sectionName),'','bare')}</div>
     <div class="reader-topic-line"><div><h2>${esc(m.title)}</h2>${m.managementStudy&&!m.edited?'':`<p>${esc(m.goal)}</p>`}</div><div class="st-options">${shelf?`<div class="st-actions">${notebookButtons(id,shelf,btn,t)}</div>`:''}${controlsFor(id)}</div></div>
     </header>
     ${m.constructionGuide?`<p class="construction-topic-intro reader-note">${t('للتعلّم فقط؛ الفحص والقبول حسب وثائق المشروع المعتمدة.','Training only; inspection and acceptance follow approved project documents.')}</p>`:''}
     ${mapMode==='graph'?graph(m,v,next,related):`<div class="rm-cols reader-full"><div class="reader-full-head">${btn('map-view',t('العودة إلى درس واحد','Back to single lesson'),'','btn soft','graph')}</div><ol class="reader-units">${m.steps.map((step,i)=>stepCard(m,step,i,v)).join('')}${assessment(m,v)}</ol></div>`}
     <footer class="reader-footer">
-    ${m.pmsStudy?link('roadmaps/pms-study',t('مسار إدارة القدرة PMS','PMS study path'),'','bare'):''}
+    ${pms?link('roadmaps/pms-study',t('مسار إدارة القدرة PMS','PMS study path'),'','bare'):''}
     ${(generatorGroups.some(g=>g.ids.includes(m.id))||m.id.endsWith('-electrical-relay')||m.id==='operation-electrical-relay-generator-suite')?link('roadmaps/generator-protection',t('مسار حماية المولدات المتكامل','Generator Protection Engineering'),'','bare'):''}
     ${link(m.source,t('النشاط المرتبط','Related activity'),'','bare')}
     ${(m.turbineStudy||m.id.endsWith('-turbines'))?link('roadmaps/turbine-study',t('مسار التوربين الكامل','Full turbine path'),'','bare'):''}
@@ -809,7 +862,7 @@ export function roadmaps({onStudyChange,shelf,t,esc,btn,link,english,viewer,stan
   const id=page==='roadmap'||page==='roadmaps'&&a?.startsWith('ready-')||page==='tutor'?a||'':routeMap(parts);
   return {id,step:id===mapTopic&&Number.isInteger(mapSelection)?mapSelection:-1};
  }
- return {reload:book.reload,snapshot:book.snapshot,adopt:x=>{book.adopt(x);mapTopic="";mapSelection=null},temporary:book.temporary,readiness:readyItems,manager,content,knowledge,knowledgeItems,reviewPage,topics:()=>data().all,chatContext,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
+ return {pmsPath,reload:book.reload,snapshot:book.snapshot,adopt:x=>{book.adopt(x);mapTopic="";mapSelection=null},temporary:book.temporary,readiness:readyItems,manager,content,knowledge,knowledgeItems,reviewPage,topics:()=>data().all,chatContext,layout,agent,editor,editAction,install,study,quote,hub,detail,act,submit,banner,search,clear:book.clear,state:book.state};
 }
 
 // Arabic field notes. Each row links a principle to its consequence and a common misreading.

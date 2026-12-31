@@ -40,6 +40,18 @@ export function topicsInSection(id,topics,d){
  const order=new Map((d.orders[id]||[]).map((k,i)=>[k,i]));
  return rows.sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));
 }
+// Group PMS in the learner interface only. Keep all original owner placements,
+// source links and stable progress keys available to the content editor.
+export function isPmsTopic(m){
+ const key=m?.custom?m.edited?.base:m?.id;
+ return key==='note-charts'||/^(construction|commissioning|operation)-electrical-pms(?:-|$)/.test(key);
+}
+export function learningSection(id,topics,d){
+ const rows=topicsInSection(id,topics,d);
+ return ['construction','commissioning','operation','practice','library'].includes(id)
+  ?rows.filter(m=>!isPmsTopic(m)||d.moves.some(x=>x.id===m.id&&x.section===id)||m.edited?.placement===id)
+  :rows;
+}
 export function isVisible(id,d){
  const items=new Map([...d.main,...d.sections].map(x=>[x.id,x]));let p=id,visited=new Set();
  while(p){const m=items.get(p);if(!m||visited.has(p)||m.hidden)return false;visited.add(p);p=m.parent||'';}

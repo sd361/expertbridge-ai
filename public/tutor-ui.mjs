@@ -19,7 +19,7 @@ export function recommendStudy(en,state,progress){
  if(recent.length)return recent[0].m;
  const revisit=all.find(m=>m.group==='lessons'&&progress[m.id.slice(7)]===false);
  const related=all.find(m=>m.group==='lessons'&&m.next&&progress[m.id.slice(7)]===true&&progress[m.next.slice(7)]!==true);
- return revisit||byId.get(related?.next)||byId.get('commissioning-electrical-pms');
+ return revisit||byId.get(related?.next)||byId.get('construction-electrical-power');
 }
 
 export function createTutor({t,esc,btn,link,english,viewer,config,api,maps,progress,standalone,missing,go,modal,toast}){

@@ -70,7 +70,8 @@ export function directory({t,tr,btn,link,english}){
     <a href="#management">${I('BriefcaseBusiness',24)}<span><strong>${t('الإدارة والعقود','Management & contracts')}</strong><small>${t('النطاق والمشتريات والتغييرات','Scope, procurement and changes')}</small></span>${arrow()}</a>
     </nav>
     ${nav(phase,dept)}
-    <div class="topic-grid">${branches[dept.id].map(b=>card(section(phase.id,dept.id,b.id))).join('')}</div>
+    <div class="topic-grid">${branches[dept.id].filter(b=>b.id!=='pms').map(b=>card(section(phase.id,dept.id,b.id))).join('')}</div>
+    ${dept.id==='electrical'?`<aside class="st-shortcuts">${link('roadmaps/pms-study',t('مسار PMS الاختياري','Optional PMS path'),'Bolt','btn soft')}${link('stage/'+phase.id+'/electrical/pms',t('تطبيق PMS لهذه المرحلة','PMS activity for this phase'),'','bare')}</aside>`:''}
    </div>
    <div id="path-results" hidden></div>
    ${quick()}

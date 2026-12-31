@@ -137,7 +137,15 @@ test('every roadmap renders in both languages with activity links and offline-sa
   assert.equal(ui.hub('constructor'),'-');
   const hub=ui.hub();
   assert.equal(hub.match(/class="rm-card"/g)?.length,english.length);
-  assert.equal(ui.hub('commissioning-electrical').match(/class="rm-card"/g)?.length,11);
+  const phase=ui.hub('commissioning-electrical'),pms=ui.hub('pms-study');
+  const electrical=english.filter(m=>m.id.startsWith('commissioning-electrical-'));
+  assert.equal(electrical.length,11);
+  assert.equal(phase.match(/class="rm-card"/g)?.length,6);
+  for(const m of electrical){
+   const specialist=m.id.startsWith('commissioning-electrical-pms');
+   assert.equal(phase.includes('#roadmap/'+m.id+'"'),!specialist);
+   assert.equal(pms.includes('#roadmap/'+m.id+'"'),specialist);
+  }
   for(const m of en?english:arabic){
    const html=ui.detail(m.id);
    assert.ok(html.includes(m.title)&&html.includes('"#'+m.source+'"'));

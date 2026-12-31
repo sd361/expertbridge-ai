@@ -23,7 +23,10 @@ test('33 new construction equipment roadmaps cover every construction branch wit
    assert.ok(m.check.options.includes(m.check.why));
    assert.ok(referencesFor(m.id).length>=2);
    assert.ok(nodeLearning(m,1).notes[+en].includes('MIR')||m.steps[1].title.includes('MIR'));
-   assert.ok(page.includes('#roadmap/'+m.id));
+   if(m.parent==='construction-electrical-pms'){
+    assert.ok(!page.includes('#roadmap/'+m.id));
+    assert.ok(ui.hub('pms-study').includes('#roadmap/'+m.id));
+   }else assert.ok(page.includes('#roadmap/'+m.id));
    assert.ok(ui.detail(m.id).includes('construction-topic-intro'));assert.ok(ui.detail(m.id).includes('construction-checklist'));
    assert.ok(constructionSupplement(m.id,en).question.includes('WIR'));
   }
