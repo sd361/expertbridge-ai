@@ -72,9 +72,98 @@ export const workshopSources={
  transformer:['USBR · Transformers','https://usbr.gov/tsc/techreferences/mands/mands-pdfs/Trnsfrmr.pdf']
 };
 export function workshop(stage,area,t){
+ if(stage==='equipment')return equipmentExercise(area,t);
  const i=disciplines.findIndex(d=>d[0]===area);
  if(i<0||!Object.hasOwn(examples,stage))return null;
  const [ar,en,q,r,a,b]=examples[stage].split('\n')[i].split('|');
  const source=area==='hse'?'safety':area==='electrical'&&stage!=='fundamentals'?'transformer':stage==='maintenance'?'maintenance':['process','instrumentation','quality'].includes(area)?'process':'design';
  return {id:'workshop-'+stage+'-'+area,title:t(ar,en),question:t(q,r),reason:t(a,b),steps:[{}],source:workshopSources[source]};
+}
+
+// These exercises are specific to one lifecycle step. The asset-to-lesson
+// mapping decides where to show them, not the order of this table.
+const equipmentRefs={
+ ...workshopSources,
+ vector:['Schneider Electric · Vector groups','https://www.se.com/eg/en/faqs/FA338393/'],
+ trip:['SEL · Transformer differential protection','https://selinc.com/api/download/140360/'],
+ motor:['DOE · Motor and drive systems','https://www1.eere.energy.gov/manufacturing/tech_assistance/pdfs/motor.pdf'],
+ breaker:['Schneider Electric · Breaker selection','https://www.electrical-installation.org/enwiki/Selection_of_a_circuit-breaker'],
+ cubicle:['ABB · VM1 manual','https://library.e.abb.com/public/f3cdc60850084896ba5426626ff55f40/Ma_VM1_1VCD600182-V8773%28EN%29H.pdf#page=34'],
+ ct:['Schneider Electric · CT specification','https://download.se.com/files?p_File_Id=905255665&p_File_Name=ECT194.pdf&p_Reference=ECT194&p_enDocType=Cahier+Technique'],
+ pump:['DOE · Pumping systems','https://www1.eere.energy.gov/manufacturing/tech_assistance/pdfs/pump.pdf'],
+ air:['DOE · Compressed air systems','https://www1.eere.energy.gov/manufacturing/tech_assistance/pdfs/compressed_air_sourcebook.pdf'],
+ cable:['Schneider Electric · Cable sizing','https://www.electrical-installation.org/enwiki/General_method_for_cable_sizing'],
+ valve:['Emerson · Control valve handbook','https://www.emerson.com/en/final-control/catalog/products-and-software/valves/control-valves/control-valve-handbook']
+};
+const equipmentExercises={
+ 'transformer-selection':['vector','kit-transformer',
+  ['مقارنة لوحتي بيانات','Comparing two nameplates'],
+  ['محولان لهما السعة وجهدا الملفين نفسيهما. على الأول Dyn11 وعلى الثاني Dyn1. هل تساوي السعة يكفي لتسجيلهما كبديلين متكافئين؟','Two transformers have the same kVA and winding voltages. One is Dyn11 and the other Dyn1. Does matching capacity establish interchangeability?'],
+  ['الرقم الأخير يعبّر عن الإزاحة الطورية بطريقة الساعة. الموضعان 11 و1 بينهما ساعتان، أي 60 درجة. سجّل عدم التطابق، وقارن مجموعة التوصيل المطلوبة ونظام التأريض والممانعة والنقرات والتبريد مع ورقة البيانات المعتمدة. تطابق الجهد لا يثبت ملاءمة البديل أو إمكانية التوازي.','The clock number denotes phase displacement. Positions 11 and 1 differ by two hours, or 60 degrees. Record the discrepancy and compare the specified vector group, grounding, impedance, taps and cooling with the approved data sheet. Equal voltages do not establish interchangeability or suitability for parallel operation.']],
+ 'transformer-fault':['trip','kit-transformer-1',
+  ['تحليل فصل محوّل القدرة','Investigating a transformer trip'],
+  ['أظهر سجل الأحداث بدء حماية 87T، ثم صدور أمر الفصل، ثم تغيّر وضع القاطع. هل هذا يثبت تلف أحد الملفات؟','The event log shows 87T pickup, a trip command and a breaker state change in that order. Does this prove winding damage?'],
+  ['افصل بين ثلاثة أسئلة. أي عنصر بدأ؟ أي منطق أصدر الفصل؟ وما الدليل على زوال التيار؟ راجع الأختام الزمنية وسبب الفصل المسجّل وموجات التيار من الجانبين بعد مراعاة النسبة ومجموعة التوصيل. قارن توقيت الحدث بآخر تغذية للمحوّل، وابحث في التقرير عن تيار اندفاع أو تشبّع CT أو أدلة عطل داخلي. لا تحدّد إشارة البدء وحدها مكان العطل، ولا تمنح إذناً بإعادة التغذية.','Separate pickup, trip logic and proof of current interruption. Compare synchronized event times, the trip target and both winding current recordings with ratio and vector compensation accounted for. Relate the event to the last energization. Check the report for inrush, CT saturation and evidence of an internal fault. Pickup alone neither locates damage nor authorizes re-energization.']],
+ 'breaker-selection':['breaker','kit-breaker',
+  ['التيار المقنن وقدرة القطع','Continuous duty and interrupting capacity'],
+  ['قاطعان للجهد المنخفض بتيار مقنن 630 A. قدرة القطع القصوى Icu عند جهد المشروع هي 25 و36 kA. تيار القصر المتوقع 31 kA، من دون تنسيق احتياطي معتمد. ماذا يثبت ذلك؟','Two LV breakers are rated 630 A. Their Icu ratings at project voltage are 25 and 36 kA. Prospective short-circuit current is 31 kA with no verified cascading. What can you conclude?'],
+  ['الـ630 A تصف التيار المقنن. عند مقارنة قدرة القطع وحدها، 25 أقل من 31، والثاني يتجاوز هذا الشرط العددي فقط. يلزم أيضاً التحقق من جهد التشغيل وIcs والتنسيق والحمل الفعلي وبيئة اللوحة والدراسة المعتمدة قبل قبول أي اختيار.','630 A describes rated current. Comparing interrupting capacity alone, 25 is below 31 and the second candidate clears this single numerical check. Service breaking capacity Ics, voltage, coordination, actual loading, enclosure conditions and the approved study still matter.']],
+ 'breaker-install':['cubicle','construction-electrical-power-site-switchgear',
+  ['مطابقة دائرة تحكّم القاطع','Breaker control circuit identification'],
+  ['القاطع يطابق اسم الخلية، لكن رقم قابس الدوائر الثانوية في سجل التنصيب يختلف عن الرسم. هل تكفي المطابقة الميكانيكية؟','The breaker matches the cubicle label, but the installation record lists a different secondary plug from the drawing. Is the mechanical match enough?'],
+  ['افصل هوية القاطع عن هوية دوائر المساعدة. قارن رقم الطراز ومراجعة المخطط وجدول الأطراف وجهد دائرة التحكم في المستندات، ثم اربط كل أمر بإشارة الوضع المستقلة عنه. سجّل اختلاف القابس كبند مفتوح يتطلب حسم المصنّع أو مسؤول التصميم. لا تستنتج توصيل الأطراف من شكل القابس.','Separate breaker identity from auxiliary circuit identity. Compare model, drawing revision, terminal schedule and control voltage in the records, then pair each command with its independent position indication. Record the plug discrepancy for vendor or designer resolution. Connector shape cannot establish pin assignments.']],
+ 'motor-selection':['motor','kit-motor',
+  ['قراءة قدرة المحرّك الاسمية','Reading the motor power rating'],
+  ['محرّك قدرته الميكانيكية الاسمية 75 kW وكفاءته 93% عند الحمل المقنن. هل يكون دخله الكهربائي 75 kW عند هذه النقطة؟','A motor delivers 75 kW at its shaft with 93% efficiency at rated load. Does it draw 75 kW of electrical input at that point?'],
+  ['الكفاءة هي الخرج مقسوماً على الدخل. الدخل التقريبي 75 ÷ 0.93 أي 80.6 kW، والفواقد نحو 5.6 kW. للمقارنة مع عرض المورّد راجع العزم المطلوب ومنحنى البدء والجهد والتردد ونمط الخدمة والبيئة. معامل القدرة يدخل في حساب التيار ولا يحل محل الكفاءة.','Efficiency is output divided by input. Input is about 75 ÷ 0.93 = 80.6 kW, with about 5.6 kW of losses. Compare load torque, starting characteristics, voltage, frequency, duty and environment. Power factor enters the current calculation and is distinct from efficiency.']],
+ 'motor-operation':['motor','construction-electrical-power-site-motor',
+  ['قراءة سجل حمل المحرّك','Reading a motor load log'],
+  ['في سجل محرك مضخة ارتفع التيار من 60 إلى 72 A. هل يعني ذلك أن قدرة العمود ازدادت 20%؟','A pump motor log shows current rising from 60 to 72 A. Did shaft power necessarily rise by 20%?'],
+  ['الزيادة 12 ÷ 60 أي 20% في التيار فقط. لتقدير قدرة الدخل في حالة ثلاثية الأطوار متزنة وجيبية تحتاج أيضاً جهد الخط ومعامل القدرة في اللحظتين. قدرة العمود تعتمد على الكفاءة عند كل حمل. قارِن سجل kW والسرعة وتدفق المضخة وفرق الضغط قبل نسبة التغيّر إلى الحمل الميكانيكي.','The current change is 12 ÷ 60 = 20%. In balanced sinusoidal three-phase operation, input power also depends on line voltage and power factor at each instant. Shaft output depends on efficiency at that load. Compare logged kW, speed, pump flow and pressure rise before attributing the change to mechanical load.']],
+ 'motor-maintenance':['maintenance','kit-motor-0',
+  ['اتجاه اهتزاز محامل المحرّك','Motor bearing vibration trend'],
+  ['في سجل اهتزاز المحرّك، أول قراءتين عند محمل جهة الاقتران والثالثة عند المحمل المقابل وكانت الأعلى. هل يصلح رسمها كاتجاه تدهور واحد؟','The first two vibration readings were taken at the motor drive end. The third, higher reading is from the opposite bearing. Is this one deterioration trend?'],
+  ['قسّم السجل حسب المحمل واتجاه القياس. لا تخلط السرعة الاهتزازية بالتسارع أو قيمة RMS بالقمة. طابق سرعة الدوران والحمل ونوع الحساس وطريقة التثبيت مع خط الأساس. إذا بقي ارتفاع قابل للمقارنة، فطيف الاهتزاز وحرارة المحمل وتاريخ الصيانة تساعد على تضييق الاحتمالات. الرقم الأعلى وحده لا يثبت تلف المحمل.','Group records by bearing and measurement direction. Keep velocity separate from acceleration and RMS from peak values. Match speed, load, sensor and mounting to the baseline. If the rise persists, review the spectrum, bearing temperature and work history. One higher reading cannot establish bearing damage.']],
+ 'motor-fault':['motor','kit-motor-2',
+  ['عدم توازن تيارات المحرّك','Motor current imbalance'],
+  ['التيارات المسجّلة للأطوار الثلاثة 48 و50 و58 A في اللحظة نفسها. شخّص زميلك تلف الملف الثالث. ما الذي يمكن إثباته فعلاً؟','Simultaneous phase currents are 48, 50 and 58 A. A colleague blames a damaged third winding. What does the record actually prove?'],
+  ['المتوسط 52 A وأكبر انحراف عن المتوسط 6 A، أي نحو 11.5% بهذا التعريف الوصفي. هذا تفاوت في التيارات، وليس نسبة عدم توازن الجهد أو التيار السالب. قارن جهود الخطوط الثلاثة المسجّلة تحت الحمل نفسه وتحقّق من هوية القنوات ونسب القياس وسجل الحماية ونتائج فحوص الملفات. لا تعزل سبباً واحداً من التيار وحده.','The mean is 52 A and the largest deviation is 6 A, about 11.5% of the mean. This descriptive current spread is neither voltage unbalance nor negative-sequence current. Compare logged line voltages at the same load, channel identities, measurement ratios, relay records and winding test results. The currents alone do not isolate a cause.']],
+
+ 'cable-selection':['cable','kit-cable',
+  ['مقارنة عرضي كيبل قدرة','Comparing two feeder cable offers'],
+  ['عرضان بموصل نحاس ومساحة المقطع نفسها، أحدهما يذكر تياراً في الهواء والآخر في الأرض. كيف تقارن السعة؟','Both offers specify the same copper cross-section. One lists ampacity in air and the other underground. How would you compare them?'],
+  ['وحّد أساس المقارنة أولاً. استخرج طريقة التمديد الفعلية وعدد الموصلات المحمّلة ونوع العزل ودرجة الحرارة والتجميع، وللدفن راجع ظروف التربة. ميّز بين قيمة الجدول والقيمة بعد التصحيح. ثم طابق هبوط الجهد وتحمّل القصر وتوافق الحماية مع الدراسة. مساحة المقطع وحدها لا تضمن السعة المطلوبة.','Put the offers on the same basis. Identify installation method, loaded conductors, insulation, temperature and grouping, plus soil conditions for burial. Distinguish reference ampacity from corrected capacity. Review voltage drop, short-circuit withstand and protection coordination. Cross-section alone does not establish suitability.']],
+ 'cable-operation':['cable','kit-cable-2',
+  ['قراءة حمل مغذّي الكيبل','Interpreting cable feeder loading'],
+  ['يذكر سجل تدريبي سعة مرجعية 200 A ومعامل تصحيح إجمالي 0.80 للظروف المفترضة. التيار المسجّل 168 A. ما الخطأ في نسبة التحميل 84%؟','A training sheet lists 200 A reference ampacity and an assumed combined correction factor of 0.80. Recorded current is 168 A. Why is a reported 84% loading misleading?'],
+  ['حُسبت 84% على القيمة المرجعية. في المثال، السعة المصحّحة 200 × 0.80 = 160 A، والنسبة 168 ÷ 160 = 105%. سجّل التجاوز الحسابي وراجع مدّة الحمل وتطابق المسار مع فرضيات الدراسة. لا تطبّق التصحيح مرتين إذا كانت السعة المنشورة مصحّحة سلفاً. هذه الأرقام ليست حدود تشغيل لموقع حقيقي.','84% uses the reference rating. In this example the corrected value is 200 × 0.80 = 160 A and loading is 168 ÷ 160 = 105%. Flag the numerical exceedance and review duration and route assumptions. Do not apply the factor twice to an already corrected value. These are fictional values, not site limits.']],
+ 'ct-selection':['ct','construction-electrical-relay-ct-design',
+  ['اختيار قلب القياس أو الحماية','Metering or protection core?'],
+  ['قلبان يحملان النسبة 600/1 A، أحدهما للقياس والثاني للحماية. هل يمكن اعتبارهما متطابقين في قائمة المواد؟','Two cores are rated 600/1 A, one for metering and one for protection. Are they interchangeable on the material list?'],
+  ['النسبة تشرح التحويل الاسمي فقط. قلب القياس يقيَّم بدقته في مجال القياس المحدّد، وقلب الحماية بأدائه عند تيارات العطل والحمل الثانوي المطلوب. طابق رقم القلب وفئته وعبئه ومتطلبات التشبّع مع مواصفة الريلي والدراسة. أي غموض يستدعي مراجعة الوثائق، ولا تُفتح دائرة ثانوية لمحولة تيار موصولة بمصدر حي.','Ratio describes nominal conversion. A metering core needs accuracy over its specified measurement range. A protection core must meet fault-current performance at the specified burden. Match core number, class, burden and saturation requirements to the relay study. Resolve uncertainty from records. Never open the secondary circuit of an energized CT.']],
+ 'pump-selection':['pump','construction-mechanical-pumps-curve',
+  ['قراءة عرض المضخّة عند نقطة العمل','Comparing pump offers at duty'],
+  ['المطلوب 100 m³/h عند ارتفاع 35 m. العرض يذكر أقصى تدفق 120 m³/h وأقصى ارتفاع 40 m. هل تحققت نقطة العمل؟','Duty is 100 m³/h at 35 m head. The offer lists 120 m³/h maximum flow and 40 m maximum head. Is the duty point proven?'],
+  ['القيمتان القصويان قد تخصّان نقطتين مختلفتين. اقرأ الارتفاع عند التدفق المطلوب على منحنى السرعة وقطر الدفاعة المحددين، ثم راجع تقاطعه مع منحنى المنظومة ومجال التشغيل والكفاءة وقدرة المحرك وهامش السحب. سجّل أن الورقة المختصرة لا تثبت تحقيق الشرطين معاً.','The two maxima may come from different points. Read head at the target flow on the specified speed and impeller curve. Compare its intersection with the system curve, operating range, efficiency, motor demand and suction margin. The summary alone does not establish simultaneous duty.']],
+ 'compressor-design':['air','construction-mechanical-compressors',
+  ['أساس تدفّق ضاغط الهواء','Air compressor flow basis'],
+  ['جدول الطلب بوحدة Nm³/h وعرض الضاغط بوحدة m³/h عند السحب. هل يمكن طرح القيمتين لمعرفة الاحتياطي؟','Demand is in Nm³/h and the offer uses m³/h at suction conditions. Can their difference establish spare capacity?'],
+  ['الوحدة الأولى ترجع الحجم إلى شروط مرجعية، والثانية تصف حجماً عند ظروف المدخل. وثّق الضغط المطلق ودرجة الحرارة والرطوبة وتعريف شروط المرجع ونقطة القياس في العرضين. بعد توحيد الأساس، قارِن القدرة المتاحة عند ضغط التصريف المطلوب مع ذروة الطلب المتزامن. لا تفترض أن جميع المورّدين يستخدمون المرجع نفسه.','Normal volume refers to stated reference conditions. Inlet volume uses actual suction conditions. Record absolute pressure, temperature, humidity, reference definitions and measurement boundaries. Once normalized, compare capacity at the required discharge pressure with peak simultaneous demand. Vendors may use different references.']],
+ 'compressor-selection':['air','construction-mechanical-compressors',
+  ['مقارنة القدرة النوعية لضاغطين','Comparing compressor specific power'],
+  ['عند الضغط والظروف المرجعية نفسها، يستهلك ضاغط 90 kW لتوفير 15 m³/min، والثاني 100 kW لتوفير 20 m³/min. أيهما يستهلك قدرة أقل لكل وحدة تدفّق؟','At equal delivery pressure and reference conditions, one package uses 90 kW for 15 m³/min, another 100 kW for 20 m³/min. Which uses less power per unit of flow?'],
+  ['اقسم دخل الحزمة على تدفّقها. النتيجة 6 للأول و5 للثاني بوحدة kW لكل m³/min. الثاني أفضل في هذه النقطة فقط. راجع استهلاك الحمل الجزئي وأوقات التفريغ ونمط الطلب وحدود القياس والتجهيزات المساعدة قبل تقدير استهلاك السنة.','Divide package input by delivered flow. The figures are 6 and 5 kW per m³/min. The second performs better at this point. Annual energy still depends on part-load efficiency, unloaded hours, demand profile, measurement boundaries and auxiliaries.']],
+ 'valve-selection':['valve','commissioning-instrumentation-valves-positioner',
+  ['اختيار صمام ومشغّل','Choosing a valve and actuator'],
+  ['عرضان يطابقان قطر الأنبوب. أحدهما لا يذكر فرق الضغط عند أقصى تدفّق ولا وضع الصمام عند فقد الهواء. ما النقص؟','Two valve offers match the nominal pipe size. One omits pressure drop at maximum flow and position on air failure. What is missing?'],
+  ['راجع حالات التدفق الدنيا والعادية والقصوى مع ضغوط المنبع والمصب وخواص المائع لتقييم السعة ومجال التحكم. راجع فرق ضغط الإغلاق والقوة المطلوبة لاختيار المشغل. خذ وضع الفشل من فلسفة سلامة العملية المعتمدة، فقد يختلف أثر فقد الهواء عن فقد إشارة التحكم. تطابق القطر وحده لا يكفي.','Compare minimum, normal and maximum flow with upstream and downstream pressures and fluid properties for capacity and controllability. Actuator sizing needs shutoff differential and force requirements. The approved process safety basis defines failure behavior. Air loss can differ from signal loss. Nominal size alone is insufficient.']],
+ 'valve-maintenance':['valve','commissioning-instrumentation-valves-positioner',
+  ['فرق الموضع عند عكس الاتجاه','Travel difference on reversal'],
+  ['في تقرير اختبار مسجّل، عند طلب 50% استقر الموضع عند 47% صعوداً و53% نزولاً. هل المشكلة انحراف صفري ثابت؟','In a recorded travel test, a 50% demand settles at 47% on the way up and 53% on the way down. Is this a fixed zero offset?'],
+  ['الفرق بين القراءتين ست نقاط مئوية عند الطلب نفسه. انقلاب إشارة الخطأ مع الاتجاه لا ينسجم وحده مع إزاحة ثابتة. راجع تكرار الدورة وزمن الاستقرار ومصدر قراءة الموضع وضغط الهواء ونتيجة القياس المستقل. قارن احتمالات الاحتكاك والخلوص ومشكلة القياس قبل نسبة السبب إلى المعايرة.','The readings differ by six percentage points at one demand. Error changing sign with direction is inconsistent with a simple fixed offset alone. Compare repeated cycles, settling time, travel feedback source, air pressure and independent position evidence. Consider friction, backlash and measurement issues before blaming calibration.']]
+};
+function equipmentExercise(key,t){
+ if(!Object.hasOwn(equipmentExercises,key))return null;
+ const [source,related,title,question,reason]=equipmentExercises[key];
+ return {id:'workshop-equipment-'+key,related,title:t(...title),question:t(...question),reason:t(...reason),steps:[{}],source:equipmentRefs[source]};
 }

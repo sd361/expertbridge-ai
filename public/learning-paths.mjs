@@ -38,22 +38,22 @@ export const lifeStages=[['التصميم','Design'],['الاختيار','Select
 // Each row follows the same eight stages. An empty role is never auto-filled
 // with an unrelated topic if the owner retires a lesson.
 export const assets52=[
- ['transformer','محوّل القدرة','Power transformer','Bolt',['@design/electrical','kit-transformer',installed+'transformer',installed+'earthing','kit-transformer-0','@operation/electrical','@maintenance/electrical','field-power'],
- 'الطلب الظاهري|الجهد ومجموعة التوصيل|هوية الملحقات|الربط الأرضي|نسبة التحويل|الحمل والتيار|الزيت والتبريد|سجل الاضطراب','Apparent demand|Voltage and vector group|Accessory records|Earthing|Turns ratio|Load and current|Oil and cooling|Disturbance log'],
- ['breaker','القاطع الكهربائي','Circuit breaker','CircuitBoard',[ce+'relay-coordination','kit-breaker',installed+'switchgear',installed+'panels','kit-breaker-1','kit-breaker-2','kit-breaker-3',gen+'50bf'],
- 'التنسيق|بيانات القاطع|مطابقة الخلية|لوحة التحكم|مقاومة التلامس|حركة القاطع|دائرة الفصل|فشل القاطع','Coordination|Breaker data|Cubicle match|Control panel|Contact resistance|Breaker travel|Trip circuit|Breaker failure'],
- ['motor','المحرك الكهربائي','Electric motor','Gauge',[ce+'power','kit-motor',installed+'motor',installed+'terminations','kit-motor-0',oe+'power','@maintenance/mechanical','field-power'],
- 'قائمة الأحمال|بطاقة المحرك|صندوق الأطراف|النهايات|العزل|سجل التحميل|متابعة الاهتزاز|قراءات التغذية','Load list|Nameplate|Terminal box|Terminations|Insulation|Load log|Vibration trend|Supply readings'],
- ['cable','كيبل القدرة','Power cable','Cable',[installed+'cable-trenches','kit-cable',installed+'power-cable',installed+'glands','kit-cable-0','@operation/electrical','kit-cable-1','kit-cable-3'],
+ ['transformer','محوّل القدرة','Power transformer','Bolt',['@design/electrical','@equipment/transformer-selection',installed+'transformer',installed+'earthing','kit-transformer-0','@operation/electrical','@maintenance/electrical','@equipment/transformer-fault'],
+ 'الطلب الظاهري|الجهد ومجموعة التوصيل|هوية الملحقات|الربط الأرضي|نسبة التحويل|الحمل والتيار|الزيت والتبريد|تحليل فصل 87T','Apparent demand|Voltage and vector group|Accessory records|Earthing|Turns ratio|Load and current|Oil and cooling|87T trip review'],
+ ['breaker','القاطع الكهربائي','Circuit breaker','CircuitBoard',[ce+'relay-coordination','@equipment/breaker-selection',installed+'switchgear','@equipment/breaker-install','kit-breaker-1','kit-breaker-2','kit-breaker-3',gen+'50bf'],
+ 'التنسيق|بيانات القاطع|مطابقة الخلية|الدوائر الثانوية|مقاومة التلامس|حركة القاطع|دائرة الفصل|فشل القاطع','Coordination|Breaker data|Cubicle match|Secondary circuits|Contact resistance|Breaker travel|Trip circuit|Breaker failure'],
+ ['motor','المحرك الكهربائي','Electric motor','Gauge',[ce+'power','@equipment/motor-selection',installed+'motor',installed+'terminations','kit-motor-0','@equipment/motor-operation','@equipment/motor-maintenance','@equipment/motor-fault'],
+ 'مسار المغذّي|بطاقة المحرك|صندوق الأطراف|النهايات|العزل|سجل التحميل|متابعة الاهتزاز|تيارات الأطوار','Feeder route|Nameplate|Terminal box|Terminations|Insulation|Load log|Vibration trend|Phase currents'],
+ ['cable','كيبل القدرة','Power cable','Cable',[installed+'cable-trenches','@equipment/cable-selection',installed+'power-cable',installed+'glands','kit-cable-0','@equipment/cable-operation','kit-cable-1','kit-cable-3'],
  'المسار|مواصفات الكيبل|البكرة|الكلاندات|استمرارية الموصل|التحميل|حالة العزل|خلط النهايات','Routing|Cable specification|Drum records|Glands|Continuity|Loading|Insulation|End mismatch'],
- ['ct','محولة التيار CT','Current transformer','ChartNoAxesCombined',[ce+'relay-ct-design','kit-ct','kit-ct-3',ce+'relay-site-ct-vt-install','kit-ct-1','kit-ct-0',gen+'testing',te+'relay-differential'],
- 'فئة الدقة|النسبة|هوية القلب|تطابق المخطط|القطبية|قراءة التيار|اختبارات الحماية|التيار التفاضلي','Accuracy class|Ratio|Core ID|Drawing match|Polarity|Current reading|Protection tests|Differential current'],
- ['pump','المضخة','Pump','RefreshCw',['@design/mechanical',cm+'pumps-curve',cm+'pumps-site-pump-fit','@construction/mechanical',tm+'pumps',om+'pumps','@maintenance/mechanical','field-pump'],
+ ['ct','محولة التيار CT','Current transformer','ChartNoAxesCombined',[ce+'relay-ct-design','@equipment/ct-selection','kit-ct-3',ce+'relay-site-ct-vt-install','kit-ct-1','kit-ct-0',gen+'testing',te+'relay-differential'],
+ 'الدقة والتشبّع|وظيفة القلب|هوية القلب|تطابق المخطط|القطبية|قراءة التيار|اختبارات الحماية|التيار التفاضلي','Accuracy and saturation|Core function|Core ID|Drawing match|Polarity|Current reading|Protection tests|Differential current'],
+ ['pump','المضخة','Pump','RefreshCw',['@design/mechanical','@equipment/pump-selection',cm+'pumps-site-pump-fit','@construction/mechanical',tm+'pumps',om+'pumps','@maintenance/mechanical','field-pump'],
  'نقطة العمل|منحنى المضخة|مستندات المعدّة|المحاذاة|سجل الفحص|الأداء|الاتجاهات|تحليل العطل','Duty point|Pump curve|Equipment records|Alignment|Test log|Performance|Trends|Fault investigation'],
- ['compressor','الضاغط','Compressor','Gauge',['@design/process',cm+'compressors','@construction/quality',cm+'compressors-site-compressor-fit',tm+'compressors',om+'compressors','@operation/mechanical',om+'compressors-unloader'],
- 'التدفق التصميمي|نوع الضاغط|وثائق القبول|حالة الحفظ|الجاهزية|التحميل|مراقبة الأداء|خلل التفريغ','Design flow|Compressor type|Acceptance records|Preservation|Readiness|Loading|Performance monitoring|Unloader fault'],
- ['valve','صمام التحكّم','Control valve','SlidersHorizontal',[ci+'instruments-pid-drawings',ci+'valves','@construction/instrumentation',ci+'valves-site-control-valve-fit',ti+'valves-positioner',oi+'valves','@maintenance/instrumentation','@operation/instrumentation'],
- 'رموز الصمام|نوع المشغل|هوية الأطراف|اتجاه السريان|محدّد الموضع|الاستجابة|انحراف المعايرة|فقدان التأكيد','Valve symbols|Actuator type|Terminal identity|Flow direction|Positioner|Response|Calibration drift|Missing feedback']
+ ['compressor','الضاغط','Compressor','Gauge',['@equipment/compressor-design','@equipment/compressor-selection','@construction/quality',cm+'compressors-site-compressor-fit',tm+'compressors',om+'compressors','@operation/mechanical',om+'compressors-unloader'],
+ 'التدفق التصميمي|القدرة النوعية|وثائق القبول|حالة الحفظ|الجاهزية|التحميل|مراقبة الأداء|خلل التفريغ','Design flow|Specific power|Acceptance records|Preservation|Readiness|Loading|Performance monitoring|Unloader fault'],
+ ['valve','صمام التحكّم','Control valve','SlidersHorizontal',[ci+'instruments-pid-drawings','@equipment/valve-selection','@construction/instrumentation',ci+'valves-site-control-valve-fit',ti+'valves-positioner',oi+'valves','@equipment/valve-maintenance','@operation/instrumentation'],
+ 'رموز الصمام|نوع المشغل|هوية الأطراف|اتجاه السريان|محدّد الموضع|الاستجابة|فرق الموضع|فقدان التأكيد','Valve symbols|Actuator type|Terminal identity|Flow direction|Positioner|Response|Travel deviation|Missing feedback']
 ];
 export const virtualStages=['fundamentals','design','maintenance'];
 const isPhase=id=>phases52.slice(0,6).some(x=>x[0]===id);
@@ -93,6 +93,12 @@ export function learningPaths({t,esc,link,btn,topics,layout,state,standalone,mis
 
 
  const phaseVisible=id=>isPhase(id)&&(virtualStages.includes(id)||isVisible(id,layout()));
+ const caseVisible=id=>id==='equipment'?isVisible(id,layout()):phaseVisible(id);
+ const assetCases=()=>!caseVisible('equipment')?[]:assets52.flatMap(asset=>asset[4].flatMap((token,i)=>{
+  if(!token.startsWith('@equipment/'))return [];
+  const key=token.split('/')[1];
+  return [{asset,i,key,item:workshop('equipment',key,t),route:'case/equipment/'+key}];
+ }));
  const chapter=(phase,area)=>'case/'+phase+'/'+area;
  function phasePage(id){
   if(!phaseVisible(id))return missing();
@@ -121,23 +127,33 @@ export function learningPaths({t,esc,link,btn,topics,layout,state,standalone,mis
     <div class="ea-actions">${id==='operation'?link('roadmaps/generator-protection',t('حمايات المولد','Generator protection'),'ShieldCheck','bare'):''}${link('equipment',t('تتبّع معدّة','Explore equipment'),'CircuitBoard','bare')}${link('specialty',t('المسارات التخصصية','Specialist paths'),'GraduationCap','bare')}</div></article>`;
  }
  function session(id,k,origin){
-  const via=trail(origin,'@'+id+'/'+k);
-  const item=workshop(id,k,t);
-  if(!item||!phaseVisible(id))return missing();
-  const p=getPhases().find(x=>x[0]===id),d=disciplines.find(x=>x[0]===k),reviewed=!!state(item).count;
-  const sequence=getPhases().filter(x=>isPhase(x[0])),next=sequence[sequence.findIndex(x=>x[0]===id)+1];
-  return `<article class="studio ea ea-case">${header(item.title,esc(p[1])+' · '+text(d),via?.route||'roadmaps/path-'+id,esc(via?.title||p[1]))}
+  if(!caseVisible(id))return missing();
+  const item=workshop(id,k,t);if(!item)return missing();
+  const via=id==='equipment'?null:trail(origin,'@'+id+'/'+k),reviewed=!!state(item).count;
+  let caption,up,upTitle,follow='';
+  if(id==='equipment'){
+   const found=assetCases().find(x=>x.key===k);if(!found)return missing();
+   const {asset,i}=found;
+   up='equipment/'+asset[0];upTitle=text(asset);caption=upTitle+' · '+t(...lifeStages[i]);
+   const lesson=index().get(item.related);
+   if(lesson)follow=link('roadmap/'+lesson.id,t('درس مرتبط · ','Related lesson · ')+esc(lesson.title),'BookOpen','btn soft');
+  }else{
+   const sequence=getPhases().filter(x=>isPhase(x[0])),pos=sequence.findIndex(x=>x[0]===id),next=sequence[pos+1];
+   upTitle=sequence[pos][1];up='roadmaps/path-'+id;caption=upTitle+' · '+text(disciplines.find(x=>x[0]===k));
+   if(next)follow=link(chapter(next[0],k),t('نفس التخصص في ','Same discipline in ')+esc(next[1]),'BookOpen','btn soft');
+  }
+  return `<article class="studio ea ea-case">${header(item.title,esc(caption),via?.route||up,esc(via?.title||upTitle))}
    <section class="ea-paper"><small>${t('حالة تدريبية افتراضية','Fictional case study')}</small><h2>${item.question}</h2>
    <p>${t('قبل كشف الإجابة، حدّد المشاهدة والدليل الناقص وما تكتبه في تقريرك.','Before revealing the reasoning, identify the observation, missing evidence and what you would record.')}</p>
    <details ${reviewed?'open':''}><summary>${t('قارن تحليلك بالشرح','Compare your analysis')}</summary><p>${item.reason}</p>
-    <a class="ea-source" target="_blank" rel="noopener noreferrer" href="${item.source[1]}"><bdi>${item.source[0]}</bdi> ↗</a>
+    <a class="ea-source" target="_blank" rel="noopener noreferrer" href="${esc(item.source[1])}"><bdi>${item.source[0]}</bdi> ↗</a>
     <div class="ea-actions">${btn('ea-review',reviewed?t('تمت المراجعة · تراجع','Reviewed · undo'):t('سجّل مراجعتي','Mark reviewed'),reviewed?'CircleCheck':'Check','btn',id+'/'+k)}</div></details></section>
    <p class="ea-hint">${t('للتدريب فقط. القرارات الميدانية تتبع إجراءات الموقع والجهة المخوّلة.','Training only. Field decisions require approved site procedures and authorization.')}</p>
-   <div class="ea-actions">${next?link(chapter(next[0],k),t('نفس التخصص في ','Same discipline in ')+esc(next[1]),'BookOpen','btn soft'):''}${!standalone?link('experts',t('تواصل مع خبير','Contact an expert'),'UsersRound','bare'):''}</div></article>`;
+   <div class="ea-actions">${follow}${!standalone?link('experts',t('تواصل مع خبير','Contact an expert'),'UsersRound','bare'):''}</div></article>`;
  }
  function mark(id){
   const [p,k]=id.split('/'),item=workshop(p,k,t);
-  if(item&&phaseVisible(p))saveReview(item);
+  if(item&&caseVisible(p))saveReview(item);
  }
  function trackPage(id){
   const by=index(),options=tracks(by);
@@ -160,7 +176,7 @@ export function learningPaths({t,esc,link,btn,topics,layout,state,standalone,mis
   const a=assets52.find(x=>x[0]===id);if(!a)return missing();
   const focus=t(a[5],a[6]).split('|');
   const rows=a[4].map((key,i)=>{
-   const [stage,k]=key.slice(1).split('/'),w=key.startsWith('@')&&phaseVisible(stage)?workshop(stage,k,t):null;
+   const [stage,k]=key.slice(1).split('/'),w=key.startsWith('@')&&caseVisible(stage)?workshop(stage,k,t):null;
    const m=w||by.get(key);if(!m)return '';
    return row(w?chapter(stage,k):'roadmap/'+key,t(...lifeStages[i])+' · '+focus[i],m.title,i+1,w?!!state(m).count:state(m).passed,m.edited);
   }).join('');
@@ -175,6 +191,7 @@ export function learningPaths({t,esc,link,btn,topics,layout,state,standalone,mis
   if(item){
    const ids=page==='equipment'?item[4]:idsFor(item),pos=ids.indexOf(id);
    if(pos>=0)return {route:hash,title:text(item),ids,pos};
+   if(page==='equipment'&&(id==='kit-'+x||assetCases().some(c=>c.asset[0]===x&&c.item.related===id)))return {route:hash,title:text(item)};
   }
   if(page==='roadmaps'&&x?.startsWith('path-')){
    const stage=getPhases().find(a=>a[0]===x.slice(5));
@@ -185,6 +202,7 @@ export function learningPaths({t,esc,link,btn,topics,layout,state,standalone,mis
  function progressPanel(){
   const lessons=all(),done=lessons.filter(m=>state(m).passed).length;
   const cases=getPhases().filter(([p])=>isPhase(p)).flatMap(([p])=>disciplines.map(([k])=>({item:workshop(p,k,t),route:chapter(p,k)})));
+  cases.push(...assetCases());
   const reviews=cases.filter(x=>state(x.item).count).sort((a,b)=>state(b.item).updated-state(a.item).updated);
   const meter=(dest,label,n,total)=>`<a class="ea-meter" href="#${dest}"><span>${label}</span><bdi>${n} / ${total}</bdi><progress aria-label="${label}" value="${n}" max="${total||1}"></progress></a>`;
   return `<section class="ea ea-progress"><h2>${t('تقدّمي في الأكاديمية','Academy progress')}</h2>
@@ -194,6 +212,7 @@ export function learningPaths({t,esc,link,btn,topics,layout,state,standalone,mis
  function findEntries(){
   return [...getPhases().filter(([k])=>virtualStages.includes(k)).map(([k,title,icon])=>['roadmaps/path-'+k,title,k,icon]),
     ...tracks().filter(x=>x[5]).map(x=>[trackURL(x),text(x),x[1]+' '+x[2],x[3]]),
+    ...assetCases().map(({asset,key,item,route})=>[route,item.title,[asset[1],asset[2],key,workshop('equipment',key,(ar,en)=>t(en,ar)).title].join(' '),asset[3]]),
     ...assets52.map(x=>['equipment/'+x[0],text(x),x[1]+' '+x[2],x[3]]),
     ...getPhases().filter(([k])=>isPhase(k)).flatMap(([p,name])=>disciplines.map(d=>{
      const w=workshop(p,d[0],t);return [chapter(p,d[0]),w.title,[name,d[1],d[2],workshop(p,d[0],(a,b)=>b).title,workshop(p,d[0],a=>a).title].join(' '),d[3]]

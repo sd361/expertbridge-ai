@@ -77,7 +77,7 @@ test('Case review is reversible, scoped to the viewer and distinct from lesson m
  const {maps}=setup(true,()=>({uid})),path='design/electrical',key='workshop-design-electrical';
  const topic=maps.topics().find(x=>x.id==='kit-transformer'),prior={[topic.id]:{count:topic.steps.length+1,updated:12}};
  maps.adopt({...prior});maps.paths.mark(path);
- assert.equal(maps.snapshot()[key].count,1);assert.match(maps.paths.progressPanel(),/1 \/ 48/);
+ assert.equal(maps.snapshot()[key].count,1);assert.match(maps.paths.progressPanel(),/1 \/ 64/);
  assert.match(maps.paths.session('design','electrical','equipment/transformer'),/#equipment\/transformer/);
  assert.match(maps.study('design'),/1 \/ 8/);
  maps.from('equipment/transformer');assert.match(maps.detail(topic.id),/#equipment\/transformer/);
@@ -120,3 +120,27 @@ test('Both training diagrams resolve the selected symbol, display the evidence a
  }
 });
 
+test('Equipment cases match their own asset, link a valid reference lesson and avoid generator log fallbacks',()=>{
+ for(const en of [false,true]){
+  const {maps,args,studio}=setup(en);
+  const topics=new Set(maps.topics().map(x=>x.id)),index=new Set(studio.makeIndex(false).map(x=>x.to));
+  const ids=new Set();
+  for(const [asset,,,,keys] of assets52){
+   assert.equal(keys[1],'@equipment/'+asset+'-selection');
+   assert.ok(!keys.includes('field-power'));
+   for(const key of keys.filter(x=>x.startsWith('@equipment/'))){
+    const k=key.split('/')[1],item=workshop('equipment',k,args.t),page=maps.paths.session('equipment',k);
+    assert.ok(k.startsWith(asset+'-')&&index.has('case/equipment/'+k));
+    assert.ok(item.question.length>30&&item.reason.length>80&&page.includes(item.reason));
+    assert.ok(topics.has(item.related)&&links(page).includes('roadmap/'+item.related),item.related);
+    assert.ok(links(page).includes('equipment/'+asset));
+    assert.match(item.source[1],/^https:\/\//);ids.add(item.id);
+   }
+  }
+  assert.equal(ids.size,16);
+  maps.paths.mark('equipment/transformer-fault');
+  assert.match(maps.paths.progressPanel(),/1 \/ 64/);
+  assert.match(maps.paths.assetPage('transformer'),/#case\/equipment\/transformer-fault/);
+  assert.equal(maps.paths.session('equipment','__proto__'),'-');
+ }
+});
