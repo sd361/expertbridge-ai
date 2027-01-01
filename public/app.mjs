@@ -1,3 +1,4 @@
+import {diagramPage} from './diagram-lab.mjs';
 import {adjustLab} from './mini-labs.mjs';
 import {learningSync} from './learning-sync.mjs';
 import {scenarioLab} from './scenario-lab.mjs';
@@ -120,18 +121,18 @@ function chrome(section){
  const items=[
   ['home','House',t('الرئيسية','Home')],
   ['academy','GraduationCap',t('الأكاديمية','Academy')],
-  ['workspace','BriefcaseBusiness',t('مساحة العمل','Workspace'),t('الأدوات','Tools')],
-  ['tutor','Sparkles',t('المساعد','AI tutor')],
-  standalone?['saved','Bookmark',t('مكتبتي','My library')]:['experts','UsersRound',t('الخبراء','Experts')]];
+  ['workspace','Gauge',t('المختبر','Lab')],
+  ['tutor','Sparkles',t('المساعد','Assistant')],
+  ['profile','CircleUserRound',t('حسابي','Account')]];
  const active=ownerPages.has(section)?'admin':items.some(x=>x[0]===section)?section:
-  ['sessions','ask','invite','discussion','expert-maps','book','inbox','room'].includes(section)?'experts':
-  ['field','engineering-lab','field-analysis','reports','record','inspection','review','activities'].includes(section)||section==='management'&&url()[1]?'workspace':'academy';
+  ['saved','plan','downloads','pilot','experts','sessions','ask','invite','discussion','expert-maps','book','inbox','room'].includes(section)?'profile':
+  ['fieldwise','field','engineering-lab','field-analysis','reports','record','inspection','review','activities','sim','lab','diagrams'].includes(section)||section==='management'&&url()[1]?'workspace':'academy';
  const pageTitle=items.find(x=>x[0]===active)?.[2]||'ExpertBridge';
  document.title=(section==='saved'?t('مكتبتي','My library'):pageTitle)+' | ExpertBridge';
  const brand=`<a class="brand" dir="ltr" href="#home" aria-label="ExpertBridge"><img src="mark.svg" alt=""><span>ExpertBridge<small>FIELDWISE</small></span></a>`;
  const find=t('ابحث عن موضوع أو أداة','Search topics or tools'),more=t('المزيد','More');
  $('#header').innerHTML=`<div class="rail">${brand}<nav class="studio-nav" aria-label="${t('التنقل الرئيسي','Main navigation')}">
- ${items.map(([p,ic,txt,short])=>`<a href="#${p}" ${active===p?'aria-current="page"':''}>${I(ic,20)}<span>${txt}</span>${short?`<span class="st-abbr">${short}</span>`:''}${p==='experts'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}</nav>
+ ${items.map(([p,ic,txt,short])=>`<a href="#${p}" ${active===p?'aria-current="page"':''}>${I(ic,20)}<span>${txt}</span>${short?`<span class="st-abbr">${short}</span>`:''}${p==='profile'&&upcoming().length?`<i>${upcoming().length}</i>`:''}</a>`).join('')}</nav>
  <div class="rail-end">${adminLink()}${!standalone?link('saved',t('مكتبتي','My library'),'Bookmark','bare'):''}${link('plan',t('خطتي','My plan'),'Target','bare')}${btn('privacy',t('الخصوصية والبيانات','Privacy & data'),'ShieldCheck','bare')}</div></div>
  <div class="wrap top st-top">${brand}
  <button type="button" class="st-find" data-act="studio-search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" aria-label="${find}">${I('Search',20)}<span>${find}</span><kbd dir="ltr">Ctrl K</kbd></button>
@@ -147,6 +148,17 @@ function gallery(){
    ${n?`<progress max="3" value="${n}"></progress>`:''}
    <div class="row"><span class="when">${I('BookOpen',16)} ${n?`${n} / 3 ${t('مكتمل','complete')}`:t('٣ دروس','3 lessons')}</span><span class="circle">${arrow()}</span></div></div></a>`;
  }).join('')}</div>`;
+}
+function profile(){
+ const entry=standalone?btn('offline-info',t('النسخة المحلية','Offline edition'),'Info','btn soft'):user?btn('account',t('إعدادات الحساب','Account settings'),'CircleUserRound','btn'):btn('auth',t('تسجيل الدخول','Sign in'),'CircleUserRound','btn');
+ const item=(to,text,ic)=>link(to,I(ic,20)+'<span><strong>'+text+'</strong></span>'+arrow(),'','st-row');
+ const block=(name,body)=>`<section class="st-group"><h2>${name}</h2><div>${body}</div></section>`;
+ return `<article class="studio ea"><header class="st-head"><div><h1>${t('حسابي','My account')}</h1><p dir="auto">${esc(user?.name||t('التعلّم على هذا الجهاز','Learning on this device'))}</p></div>${entry}</header>
+  <div class="st-pairs">
+  ${block(t('تعلّمي','My learning'),item('saved',t('مكتبتي وملاحظاتي','Library and notes'),'Bookmark')+item('plan',t('خطتي والتقدّم','Plan and progress'),'Target')+item('career',t('الاستعداد المهني','Career readiness'),'GraduationCap')+item('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'ListChecks'))}
+  ${standalone?'':block(t('الخبراء والتواصل','Experts and messages'),item('experts',t('دليل الخبراء','Find experts'),'UsersRound')+item('sessions',t('جلساتي','My sessions'),'CalendarDays')+item('inbox',t('رسائلي','Messages'),'Send')+(expertMapAllowed(user)?item('expert-maps',t('خرائطي الخاصة','My private roadmaps'),'BookOpen'):''))}
+  ${block(t('أدواتي','My tools'),item('fieldwise','Fieldwise AI','Gauge')+item('reports',t('تقاريري','My reports'),'ClipboardList')+(standalone?'':item('downloads',t('التنزيلات والتحديثات','Downloads and updates'),'RefreshCw')+item('pilot',t('تجربة المهندسين','Engineer pilot'),'ListChecks')))}
+  </div><div class="ea-actions">${adminLink()}${btn('privacy',t('الخصوصية والبيانات','Privacy and data'),'ShieldCheck','bare')}</div></article>`;
 }
 function home(){
  const b=upcoming()[0],prompt=nextLesson(progress(),user?.enrolled.at(-1)),started=Object.keys(progress()).length>0;
@@ -189,8 +201,8 @@ function lesson(x){
 }
 function plan(){
  let p=progress(), count=Object.values(p).filter(Boolean).length, next=nextLesson(p,user?.enrolled.at(-1)), x=lookup(next||'loop-0');
- return head(t('خطتي التعليمية','My learning plan'),t('الأولوية للأسئلة التي أخطأت فيها، ثم الدروس المتبقية.','Review missed questions first, then continue unfinished lessons.'))+lab.summary()+
- `<div class="split"><aside class="panel stack"><h2>${count} / 12 ${t('درساً','lessons')}</h2>
+ return head(t('خطتي التعليمية','My learning plan'),t('الأولوية للأسئلة التي أخطأت فيها، ثم الدروس المتبقية.','Review missed questions first, then continue unfinished lessons.'))+maps.paths.progressPanel()+lab.summary()+
+ `<div class="split"><aside class="panel stack"><h2>${t('الدروس القصيرة','Short lessons')} · <bdi>${count} / 12</bdi></h2>
  ${courses.map(c=>`<a class="line" href="#lesson/${unitKey(c,0)}"><span class="row">${tr(c.title)} <small>${score(c)}/3</small></span><progress max="3" value="${score(c)}"></progress></a>`).join('')}
  ${user?`<form class="stack" data-form="goal"><label>${t('هدفي هذا الأسبوع','My goal this week')}<textarea name="goal" maxlength="160">${esc(user.goal)}</textarea></label><button class="btn soft">${t('حفظ الهدف','Save goal')}</button></form>`:note(t('نتائج الزائر تبقى على هذا الجهاز.','Visitor progress stays on this device.'))+btn('erase',t('امسح التقدّم المحلي','Clear local progress'),'','bare')}</aside>
  <div class="stack"><article class="panel article"><small>${next?p[next]===false?t('بحاجة إلى مراجعة','Needs review'):t('الخطوة المقترحة','Recommended next'):t('أكملت جميع الدروس','All lessons complete')}</small>
@@ -289,8 +301,17 @@ async function downloads(){
  <p>${t('استخدم التثبيت من المتصفح الآن، أو نزّل حزمة منشورة بعد مراجعة متطلبات التوقيع.','Install the web app now, or choose a published package after reviewing its signing requirements.')}</p><p><a class="btn" href="/install.html">${t('تثبيت تطبيق الويب','Install web app')}</a></p>
  ${d.rows.filter(r=>validReleaseLink(r.download_url)).map(r=>`<article class="platform-edit"><h3><bdi>${esc(r.platform)} · ${esc(r.version)}</bdi> · ${r.stage==='preview'?t('تجريبي','Preview'):t('مستقر','Stable')}</h3><p class="platform-body">${esc(t(r.notes_ar,r.notes_en))}</p><a class="btn plain" href="${esc(r.download_url)}" target="_blank" rel="noopener noreferrer">${t('فتح رابط GitHub','Open GitHub link')}</a></article>`).join('')||`<p>${t('لا توجد حزم أصلية منشورة بعد.','No native packages published yet.')}</p>`}</section>`;
 }
+let studyOrigin='';
 async function render(top=false){
  const id=++version,[page='home',a,b]=url(), section=page||'home';
+ if((['equipment','specialty'].includes(section)&&a)||(section==='roadmaps'&&a?.startsWith('path-')))studyOrigin=section+'/'+a;
+ else if(['case','roadmap'].includes(section)){
+  // Keep the return link for each history entry, including reloads and back navigation.
+  const h=history.state;
+  if(typeof h?.studyOrigin==='string')studyOrigin=h.studyOrigin;
+  else if(studyOrigin){try{history.replaceState({...h,studyOrigin},'')}catch{}}
+ }else studyOrigin='';
+ maps.from(studyOrigin);
  if(call){call.close();call=null}
  contextChat.close();
  $('#dialog').close?.();
@@ -300,7 +321,12 @@ async function render(top=false){
  chrome(section);
  mirror.identity();
  fw.checkUser();ask.identity();desk.check();tutor.identity();em.identity();
- const routes={home,academy:()=>maps.study(),workspace:studio.workspace,saved:()=>'<div id="mirror-panel">'+mirror.panel()+'</div>'+studio.saved(),pilot:pilot.page,'pilot-dashboard':pilot.report,sim:()=>cases.page(a),'content-manager':()=>maps.content.page(),'curriculum-review':()=>maps.reviewPage(),'engineering-lab':()=>suite.lab(a),career:()=>suite.career(),'field-analysis':()=>suite.analysisPage(),'site-agent':()=>maps.manager.page(),'knowledge-agent':()=>url().length>1?missing():maps.knowledge.page(),'edit-topic':()=>maps.editor(a,b),activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:async()=>pilot.adminLink()+await ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
+ const routes={home,profile,
+  specialty:()=>url().length<=2?maps.paths.trackPage(a):missing(),
+  equipment:()=>url().length<=2?maps.paths.assetPage(a):missing(),
+  case:()=>url().length===3?maps.paths.session(a,b,studyOrigin):missing(),
+  diagrams:()=>url().length<=3?diagramPage(a,b,{t,link,missing}):missing(),
+  fieldwise:studio.fieldwiseHub,academy:()=>maps.study(),workspace:studio.workspace,saved:()=>'<div id="mirror-panel">'+mirror.panel()+'</div>'+studio.saved(),pilot:pilot.page,'pilot-dashboard':pilot.report,sim:()=>cases.page(a),'content-manager':()=>maps.content.page(),'curriculum-review':()=>maps.reviewPage(),'engineering-lab':()=>suite.lab(a),career:()=>suite.career(),'field-analysis':()=>suite.analysisPage(),'site-agent':()=>maps.manager.page(),'knowledge-agent':()=>url().length>1?missing():maps.knowledge.page(),'edit-topic':()=>maps.editor(a,b),activities:()=>({__proto__:null,management:()=>desk.route(),library:()=>desk.library(),practice:()=>lab.catalogue(),lessons:coursePage}[a]?.()||missing()),'expert-maps':()=>url().length>2?missing():em.page(a),resources,downloads,admin:async()=>pilot.adminLink()+await ops.route(a,url().length>2),tutor:()=>url().length>2?missing():tutor.page(a),roadmaps:()=>url().length>2?missing():maps.hub(a),roadmap:()=>url().length===2?maps.detail(a):missing(),management:()=>desk.route(a,b,url().length>3),library:()=>url().length>2?missing():desk.library(a),stage:()=>url().length>5?missing():url().length>3?directoryUI.detail(a,b,url()[3],url()[4]):directoryUI.landing(a,b),ask:()=>{const u=url(),q=u[4]==='quote'?maps.quote(u[5],u[6]):null;return u.length>4&&(!q||q.mentor!==u.slice(0,4).join('/')||u.length!==7)?missing():ask.ask(a,b,u[3],q)},inbox:ask.inbox,discussion:()=>ask.conversation(a),field:()=>directoryUI.strip()+fw.review(a),reports:fw.reports,record:fw.record,inspection:fw.editor,lab:()=>a?lab.page(a,b):directoryUI.strip()+lab.catalogue(),review:()=>lab.review(a),courses:coursePage,lesson:()=>lookup(a)?lesson(lookup(a)):missing(),experts,sessions,plan,book:()=>book('cloud',a,true),invite:()=>book(a,b),room:()=>room(a)};
  let html;
  try{
   const onlineOnly=['pilot','pilot-dashboard','content-manager','curriculum-review','knowledge-agent','site-agent','edit-topic','expert-maps','downloads','resources','admin','sessions','experts','book','invite','inbox','discussion','room'];
@@ -393,6 +419,7 @@ async function join(course){
  await render();$('.clip')?.scrollIntoView({block:'center'});
 }
 async function click(act,id,el){
+ if(act==='ea-review'){maps.paths.mark(id);await render();if(maps.temporary())toast(t('الحفظ مؤقت على هذا الجهاز','Storage is temporary on this device'));return}
  if(act.startsWith('mirror-'))return mirror.act(act,id);
  if(act.startsWith('pilot-'))return pilot.act(act,id);
  if(act.startsWith('case-'))return cases.act(act,id,el);
@@ -599,7 +626,7 @@ if(installer)watchShell(window,ready=>{
 // Show the public workspace while the account service starts. Never wipe a draft
 // that was opened during a slow connection.
 const initialRoute=url()[0]||'home';
-const localFirst=!tutorReturn&&!standalone&&['home','academy','workspace','management','library','stage','field','roadmaps','roadmap'].includes(initialRoute);
+const localFirst=!tutorReturn&&!standalone&&['home','academy','specialty','equipment','diagrams','fieldwise','workspace','management','library','stage','field','roadmaps','roadmap'].includes(initialRoute);
 const feedRequest=standalone?Promise.resolve():api('topic-feed').then(rows=>maps.install(rows)).catch(()=>{});
 if(localFirst)await render();
 const initialVersion=version;

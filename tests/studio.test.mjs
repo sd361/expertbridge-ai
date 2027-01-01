@@ -23,7 +23,9 @@ test('new visitor, readiness and returning-reader home point at the right next s
   const first=app.home();
   assert.match(first,/#roadmaps\/ready/);
   assert.doesNotMatch(first,/#admin|#edit-topic|#site-agent/);
-  assert.equal((first.match(/href="#roadmaps\/path-/g)||[]).length,4);
+  for(const dest of ['academy','specialty','equipment','fieldwise','plan'])assert.equal(first.split('href="#'+dest+'"').length,2);
+  assert.doesNotMatch(first,/#roadmaps\/path-|st-pairs/);
+  assert.match(first,/studio-search/);
   const ready=maps.readiness();
   maps.state=m=>({count:+(m.id===ready[0].id),passed:m.id===ready[0].id,updated:1,total:1});
   assert.ok(app.home().includes('#roadmaps/'+ready[1].id));

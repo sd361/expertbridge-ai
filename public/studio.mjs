@@ -1,6 +1,6 @@
 import {I} from './icons.mjs';
 import {tutorCatalog} from './tutor-model.mjs';
-import {menuItems,learningSection,effectiveSection,isVisible} from './content-structure.mjs';
+import {menuItems,effectiveSection,isVisible} from './content-structure.mjs';
 import {tools,academyTools} from './controls.mjs';
 
 const calculators=[...tools,...academyTools];
@@ -102,28 +102,37 @@ export function createStudio({mirror,maps,t,esc,link,btn,english,standalone,moda
   const title=last?last.m.title:start?(design.heading||t('من المخطط إلى الموقع','From drawing to job site')):first?first.title:t('اختر مسارك التالي','Choose your next path');
   const sub=last?(last.v.passed?t('حان وقت مراجعة هذا الموضوع.','This topic is due for review.'):last.m.steps[last.v.count]?.title||t('اختبار إتقان الموضوع','Topic assessment')):start?t('ابدأ بأساسيات العمل في المشاريع، ثم اختر تخصصك.','Learn the essentials of project work, then choose a specialty.'):first?t('أساسيات العمل في الموقع','Site essentials'):t('تصفّح المواضيع من الأكاديمية.','Browse subjects in the academy.');
   const step=last?[last.v.count,last.v.total]:first&&done.length?[done.length,ready.length]:null;
-  const icons={construction:'BriefcaseBusiness',commissioning:'CircuitBoard',operation:'Gauge',management:'ClipboardList'};
-  const main=menuItems(design,t).filter(x=>Object.hasOwn(icons,x.id)&&isVisible(x.id,design));
+  const door=(to,title,detail,icon)=>`<a href="#${to}" class="ea-tile"><span class="ea-icon">${I(icon,24)}</span><span><strong>${title}</strong><small>${detail}</small></span>${arrow()}</a>`;
   return `<div class="studio st-home"><section class="st-hero"><div>
     <span class="st-kicker">${I(step?'BookOpenCheck':'GraduationCap',18)} ${last?.v.passed?t('مراجعة','Review'):step?t('تابع من حيث توقفت','Continue learning'):t('الأكاديمية الهندسية','Engineering academy')}</span>
     <h1 dir="auto">${esc(title)}</h1><p dir="auto">${esc(sub)}</p>
     ${step?`<div class="st-meter"><progress value="${step[0]}" max="${step[1]}" aria-label="${t('التقدم','Progress')}"></progress><bdi>${step.join(' / ')}</bdi></div>`:''}
-    <div class="st-hero-links">${link(resume,(last?.v.passed?t('مراجعة الموضوع','Review topic'):step?t('متابعة التعلّم','Continue learning'):first?t('ابدأ بالأساسيات','Start with the basics'):t('تصفّح الأكاديمية','Browse academy'))+I(t('ArrowLeft','ArrowRight'),18),'','st-start')}${link('saved',libraryName(),'Bookmark','st-quiet')}</div>
+    <div class="st-hero-links">${link(resume,(last?.v.passed?t('مراجعة الموضوع','Review topic'):step?t('متابعة التعلّم','Continue learning'):first?t('ابدأ بالأساسيات','Start with the basics'):t('تصفّح الأكاديمية','Browse academy'))+I(t('ArrowLeft','ArrowRight'),18),'','st-start')}${link('plan',t('خطتي','My plan'),'Target','st-quiet')}</div>
    </div></section>
-   <section class="st-catalog"><div class="st-title"><h2>${t('مسارات المشروع','Project paths')}</h2>${link('academy',t('كل الأقسام','All subjects')+arrow(),'','bare')}</div>
-    <div class="st-cards">${main.map(x=>`<a href="#roadmaps/path-${x.id}" class="st-card st-${x.id}"><span>${I(icons[x.id],24)}</span><strong>${esc(x.name)}</strong><small>${learningSection(x.id,ms,design).length} ${t('موضوع','topics')}${arrow()}</small></a>`).join('')}</div></section>
-   <div class="st-pairs">${subjects().length?group(t('مسارات متخصصة','Specialist paths'),subjects().map(([id,name,icon])=>row('roadmaps/'+id,name,icon,id==='pms-study'?t('مسار اختياري','Optional path'):'')).join('')):''}
-   ${group(t('أدوات سريعة','Quick tools'),row('sim/pms',t('محاكاة أعطال المحطة','Plant scenarios'),'Gauge')+row('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard')+row('field',t('فحص ميداني','Field inspection'),'ListChecks')+row('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target')+row('career',t('الاستعداد المهني','Career readiness'),'GraduationCap'))}</div>
-  </div>`;
+   <section class="st-catalog ea-home">
+    <div class="ea-title"><h2>${t('ماذا تريد أن تتعلّم؟','What would you like to learn?')}</h2>${btn('studio-search',t('بحث','Search'),'Search','bare')}</div>
+    <div class="ea-grid">
+    ${door('academy',t('مراحل المشروع','Project stages'),t('من الأساسيات إلى الصيانة والإدارة','From fundamentals to maintenance and management'),'GraduationCap')}
+    ${door('specialty',t('المسارات التخصصية','Specialist paths'),t('التوربينات والحمايات وPMS وغيرها','Turbines, protection, PMS and more'),'Target')}
+    ${door('equipment',t('دورة حياة المعدّات','Equipment lifecycle'),t('تتبّع معدّة من التصميم إلى تحليل العطل','Follow an asset from design to fault analysis'),'CircuitBoard')}
+    ${door('fieldwise','Fieldwise AI',t('الفحص والتشخيص وإعداد التقارير','Inspection, diagnosis and reporting'),'ClipboardList')}
+    </div></section></div>`;
  }
  function workspace(){
-  return `<div class="studio">${pageHeader(t('مساحة العمل','Workspace'),t('اختر المهمة التي تريد إنجازها.','Choose a task to get started.'))}
+  return `<div class="studio">${pageHeader(t('المختبر الهندسي','Engineering lab'),t('اختر تجربة أو افتح مخططاً لتتبّع وظيفة كل عنصر.','Run a scenario or trace the parts of a diagram.'),link('fieldwise','Fieldwise AI','ClipboardList','btn soft'))}
    <div class="st-pairs">
-   ${group(t('العمل الميداني','Fieldwise'),row('field',t('فحص وتشخيص','Inspect and diagnose'),'Gauge')+row('reports',t('تقارير الفحص','Inspection reports'),'ClipboardList')+row('field-analysis',t('تحليل ملف CSV','Analyse a CSV file'),'ChartNoAxesCombined'))}
-   ${group(t('المختبر والتدريب','Lab and practice'),row('sim/pms',t('محاكاة أعطال المحطة','Plant scenarios'),'Gauge')+row('engineering-lab',t('المختبر الافتراضي','Virtual lab'),'CircuitBoard')+row('activities/practice',t('تمارين عملية','Practical exercises'),'ListChecks')+row('activities/library',t('مكتبة التمارين','Practice library'),'LibraryBig'))}
-   ${group(t('العقود والمشاريع','Contracts and projects'),row('management/register',t('سجل المتابعة','Action register'),'ClipboardList')+row('management/tools/earned',t('حاسبة القيمة المكتسبة','Earned value calculator'),'ChartNoAxesCombined')+row('activities/management',t('النماذج وأدوات الإدارة','Templates and management tools'),'BriefcaseBusiness'))}
-   ${group(t('التطوير المهني','Career development'),row('roadmaps/skills',t('تقييم المهارات','Skills assessment'),'Target')+row('career',t('الاستعداد المهني','Career readiness'),'GraduationCap')+row('plan',t('خطتي','My plan'),'Goal')+(standalone?'':row('pilot',t('تجربة المهندسين','Engineer pilot'),'ListChecks')))}
+   ${group(t('المحاكاة والسيناريوهات','Simulations and scenarios'),row('sim/pms',t('فقد التوليد واحتياطي القدرة','PMS · Loss of generation'),'Bolt')+row('sim/protection',t('تحليل حالة حماية','Protection investigation'),'ShieldCheck')+row('sim/turbine',t('قراءات التوربين الغازي','Gas turbine readings'),'Gauge')+row('activities/practice',t('تمارين عملية','Practical exercises'),'ListChecks'))}
+   ${group(t('مخططات تفاعلية','Interactive diagrams'),row('diagrams/sld',t('مخطط الخط الواحد SLD','Single-line diagram · SLD'),'CircuitBoard')+row('diagrams/pid',t('مخطط الأنابيب والأجهزة P&ID','Piping and instrumentation · P&ID'),'SlidersHorizontal')+row('roadmaps/generator-protection',t('دوائر حماية المولد','Generator protection circuits'),'ShieldCheck'))}
+   ${group(t('الحسابات وتحليل البيانات','Calculations and data analysis'),row('engineering-lab',t('الحاسبات الهندسية','Engineering calculators'),'Gauge')+row('field-analysis',t('تحليل قراءات CSV','Analyse CSV readings'),'ChartNoAxesCombined')+row('activities/library',t('مكتبة التمارين','Practice library'),'LibraryBig'))}
+   ${group(t('المشاريع والعقود','Projects and contracts'),row('management/tools/earned',t('حاسبة القيمة المكتسبة','Earned value calculator'),'ChartNoAxesCombined')+row('management/register',t('سجل المتابعة','Action register'),'ClipboardList')+row('activities/management',t('النماذج وأدوات الإدارة','Templates and management tools'),'BriefcaseBusiness'))}
    </div><details class="st-calcs"><summary>${t('جميع حاسبات المشاريع','All project calculators')} (${calculators.length})</summary><div>${calculators.map(x=>row('management/tools/'+x.id,calcName(x),x.icon)).join('')}</div></details></div>`;
+ }
+ function fieldwiseHub(){
+  return `<div class="studio">${pageHeader('Fieldwise AI',t('ابدأ بالتشخيص أو وثّق ما وجدته في تقرير فحص.','Start with diagnosis or document your findings in an inspection report.'),link('tutor',t('اسأل المساعد','Ask the tutor'),'Sparkles','btn soft'))}
+   <div class="st-pairs">
+   ${group(t('التشخيص والفحص','Diagnosis and inspection'),row('field',t('التشخيص الموجّه','Guided diagnosis'),'Gauge',t('راجع الأعراض والأدلة المتاحة','Review symptoms and evidence'))+(isVisible('equipment',maps.layout())?row('roadmaps/path-equipment',t('فحوصات المعدّات','Equipment tests'),'CircuitBoard'):'')+row('inspection',t('قائمة فحص وتقرير','Checklist and report'),'ListChecks',t('اختر الفرع وسجّل نتيجة كل بند','Select a discipline and record each result')))}
+   ${group(t('التحليل والمتابعة','Analysis and follow-up'),row('reports',t('تقارير الفحص','Inspection reports'),'ClipboardList')+row('field-analysis',t('تحليل القراءات CSV','Analyse readings · CSV'),'ChartNoAxesCombined')+(standalone?'':row('experts',t('تواصل مع خبير','Contact an expert'),'UsersRound')))}
+   </div><p class="ea-hint">${t('للتدريب والمراجعة فقط. استخدم بيانات افتراضية خالية من معلومات الموقع والبيانات الشخصية.','For training and review only. Use fictional data without site or personal information.')}</p></div>`;
  }
  function saved(){
   const ms=topics(),recent=history(ms),pins=ms.map(m=>({m,r:shelf.get(m.id)})).filter(x=>x.r.pinned||x.r.note).sort((a,b)=>b.r.updated-a.r.updated);
@@ -141,6 +150,8 @@ export function createStudio({mirror,maps,t,esc,link,btn,english,standalone,moda
   const native=tutorCatalog(english()),other=tutorCatalog(!english());
   const rows=[];
   if(!pick){
+   const hubs=[['workspace',t('المختبر الهندسي','Engineering lab'),'حاسبات lab simulations','Gauge'],['fieldwise','Fieldwise AI','التشخيص الفحص التقارير checklist reports','ClipboardList'],['diagrams/sld',t('مخطط الخط الواحد','Single-line diagram'),'SLD الرسم الكهربائي','CircuitBoard'],['diagrams/pid',t('مخطط الأنابيب والأجهزة','Piping and instrumentation'),'P&ID PID الأنابيب','SlidersHorizontal']];
+   for(const [route,title,tags,icon] of [...hubs,...maps.paths.findEntries()])rows.push(indexEntry(route,title,route.startsWith('case/')?t('حالة تطبيقية','Case study'):t('دليل المنصة','Platform guide'),tags,'',icon));
    rows.push(...subjects().map(([id,title,icon,,tags])=>indexEntry('roadmaps/'+id,title,t('مسار متخصص','Specialist path'),tags,'',icon)));
    for(const m of items)rows.push(indexEntry('roadmaps/path-'+m.id,m.name,t('قسم','Subject'),m.id,'','LibraryBig'));
    for(const x of calculators)rows.push(indexEntry('management/tools/'+x.id,calcName(x),t('حاسبة','Calculator'),x.name.join(' '),x.id==='earned'?'EVM CPI SPI EV':'',x.icon));
@@ -183,7 +194,7 @@ export function createStudio({mirror,maps,t,esc,link,btn,english,standalone,moda
     for(const a of part.querySelectorAll('a')){
      const id=a.getAttribute('href').split('/').at(-1);
      const alternate=a.hasAttribute('data-edited')?'':tutorCatalog(!english()).byId.get(id)?.title||'';
-     const s=normalize([heading,a.querySelector('strong').textContent,id,alternate].join(' '));
+     const s=normalize([heading,a.querySelector('strong').textContent,a.dataset.keywords,id,alternate].join(' '));
      a.hidden=!q.every(k=>s.includes(k));if(!a.hidden)n++;
     }
     part.querySelector('summary small').textContent=String(n);
@@ -237,7 +248,7 @@ export function createStudio({mirror,maps,t,esc,link,btn,english,standalone,moda
   }
   return render();
  }
- return {home,workspace,saved,act,input,search,makeIndex};
+ return {home,workspace,fieldwiseHub,saved,act,input,search,makeIndex};
 }
 export function notebookButtons(id,shelf,btn,t){
  const r=shelf.get(id);

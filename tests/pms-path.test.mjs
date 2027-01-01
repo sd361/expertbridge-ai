@@ -15,7 +15,7 @@ test('PMS is selectable beside turbines, without requiring it in the three proje
  for(const en of [false,true]){
   const {maps,studio,suite}=setup(en),path=maps.hub('pms-study');
   assert.match(maps.study(),/roadmaps\/pms-study.*roadmaps\/turbine-study/);
-  assert.match(studio.home(),/roadmaps\/pms-study/);
+  assert.match(studio.home(),/href="#specialty"/);assert.match(maps.paths.trackPage(),/roadmaps\/pms-study/);
   assert.match(path,/sim\/pms/);assert.match(path,/engineering-lab\/reserve/);
   assert.deepEqual(maps.pmsPath().core.map(m=>m.id),pmsIds);
   assert.equal(maps.pmsPath().extra.length,8);
